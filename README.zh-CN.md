@@ -33,7 +33,7 @@
 
 ### 二、Harmony Enhanced 桌面主题
 
-详见 [CUSTOM_CHANGELOG.md](themes/Harmony_Custom_a8c4e219-7b3d-4f6a-9c12-6e5f8a2d4b01/CUSTOM_CHANGELOG.md)：
+详见 [CUSTOM_CHANGELOG.zh-CN.md](themes/Harmony_Custom_a8c4e219-7b3d-4f6a-9c12-6e5f8a2d4b01/CUSTOM_CHANGELOG.zh-CN.md)：
 
 - **PlayStation & Xbox 商店角标**：PS5 `5` / PS4 `4` / PS `PC`；Xbox `XPA` / `X|S` / `One` / `360` / `PC`。
 - **索尼官方 PlayStation Plus 矢量徽标**：覆盖列表、网格封面与详情标题栏，支持合并组共享显示。
@@ -128,5 +128,5 @@ dotnet build -c Release -p:DeployToPlaynite=true -p:DeployTheme=false
 
 ## 参与贡献与开源协议
 
-- 贡献规范见 [CONTRIBUTING.md](CONTRIBUTING.md)，更新日志见 [CHANGELOG.md](CHANGELOG.md)。
+- 贡献规范见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)，更新日志见 [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md)。
 - 采用 [MIT License](LICENSE) 开源；桌面主题衍生自 [darklinkpower/Harmony](https://github.com/darklinkpower/Harmony)（MIT）。

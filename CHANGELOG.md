@@ -1,5 +1,7 @@
 # Changelog
 
+**English** | [简体中文](CHANGELOG.zh-CN.md)
+
 All notable changes to **Playnite Toolkit** and **Harmony Enhanced** are documented in this file.
 
 ## [2.1.0] - 2026-12-27
