@@ -1,10 +1,10 @@
 <Project>
   <PropertyGroup>
     <Version>2.1.0</Version>
-    <Authors>PlayniteToolkit Contributors</Authors>
-    <Company>PlayniteToolkit Contributors</Company>
+    <Authors>Keran Mu</Authors>
+    <Company>Keran Mu</Company>
     <Product>Playnite Toolkit</Product>
-    <Copyright>Copyright (c) 2026 PlayniteToolkit Contributors</Copyright>
+    <Copyright>Copyright (c) 2026 Keran Mu</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <LangVersion>7.3</LangVersion>
     <Deterministic>true</Deterministic>
