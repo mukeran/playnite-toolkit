@@ -16,6 +16,25 @@ An open-source enhancement suite for **Playnite 10 Desktop**, built with modern 
 
 ---
 
+## Screenshots
+
+### Details View (Harmony Enhanced + Platform & PS+ Badges + Achievement Bar)
+![Details View](docs/screenshots/en/details-view.png)
+
+### PS5 Remote Control & Storage Management
+![PS5 Console & Installs](docs/screenshots/en/ps5-console.png)
+
+### Cross-Platform Merge Manager
+![Cross-Platform Merge Manager](docs/screenshots/en/merge-manager.png)
+
+### Global Multilingual Search (`m` Prefix)
+![Multilingual Search](docs/screenshots/en/multilingual-search.png)
+
+### Modular Settings (Playnite-Native Theme Adaptation)
+![Playnite Toolkit Settings](docs/screenshots/en/settings.png)
+
+---
+
 ## Features
 
 ### 1. PlayniteToolkit Plugin (8 Independent Modules)

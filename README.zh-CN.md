@@ -16,6 +16,25 @@
 
 ---
 
+## 界面预览
+
+### 详情视图（Harmony Enhanced + 平台与 PS+ 角标 + 双语标题 + 成就信息栏）
+![详情视图](docs/screenshots/zh-CN/details-view.png)
+
+### PS5 远程控制与存储管理
+![PS5 控制台与安装管理](docs/screenshots/zh-CN/ps5-console.png)
+
+### 跨平台合并管理
+![跨平台合并管理](docs/screenshots/zh-CN/merge-manager.png)
+
+### 多语言全局搜索（`m` 前缀）
+![多语言全局搜索](docs/screenshots/zh-CN/multilingual-search.png)
+
+### 模块化设置页（Playnite 原生主题自适应）
+![Playnite Toolkit 设置](docs/screenshots/zh-CN/settings.png)
+
+---
+
 ## 功能概览
 
 ### 一、PlayniteToolkit 插件（8 大模块，均可在扩展设置中独立开关）
