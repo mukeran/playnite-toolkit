@@ -1,0 +1,36 @@
+# Build & package outputs
+plugins/*/bin/
+plugins/*/obj/
+dist/
+*.pext
+*.pthm
+*.nupkg
+
+# Third-party binary dependencies (auto-restored by scripts/restore-deps.ps1)
+plugins/*/lib/*.dll
+plugins/*/lib/*.xml
+plugins/*/lib/*.pdb
+
+# Local user data, secrets & caches
+*.dat
+*.db
+*.sqlite
+config.json
+names.json
+merge_state.json
+auto_beaten_state.json
+ps5_*.json
+
+# Backups, logs & editor/OS files
+*.bak
+*.orig
+*.tmp
+*.log
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

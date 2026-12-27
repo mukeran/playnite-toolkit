@@ -1,0 +1,8 @@
+﻿ThemeId: Harmony_Custom_a8c4e219-7b3d-4f6a-9c12-6e5f8a2d4b01
+PersistentPaths:
+- Images/Banners
+BannersBySpecIdPath: Images/Banners/PlatformSpecId
+BannersByPlatformNamePath: Images/Banners/PlatformName
+BannersByPluginIdPath: Images/Banners/PluginId
+BannersBySourceNamePath: Images/Banners/SourceName
+DefaultBannerPath: Images/Banners/UnknownLibrary.png

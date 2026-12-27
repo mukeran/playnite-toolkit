@@ -1,0 +1,317 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:popt="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!--Theme settings region start-->
+    <sys:Boolean x:Key="LibraryUseLowPerformanceBlurBackground">True</sys:Boolean>
+    <sys:Double x:Key="DetailsViewDetailsMaxWidth">1024</sys:Double>
+    <sys:Boolean x:Key="DetailsViewBackgroundImageUseOpacityMask">True</sys:Boolean>
+    <sys:Boolean x:Key="DetailsViewDisplayGameNameIfLogoVisible">True</sys:Boolean>
+    <sys:Boolean x:Key="DetailsViewHorizontalPanelOpaqueBackground">True</sys:Boolean>
+    <sys:Boolean x:Key="DetailsViewMainPanelsOpaqueBackground">True</sys:Boolean>
+    <sys:Boolean x:Key="DetailsViewBackgroundImageDisplayNoiseMask">False</sys:Boolean>
+    <sys:Boolean x:Key="GridViewDisplayGameNameIfLogoVisible">True</sys:Boolean>
+    <sys:Boolean x:Key="DetailsViewDetailsDisplayIcons">True</sys:Boolean>
+    <Visibility x:Key="GridViewDetailsIconsVisibility">Visible</Visibility>
+    <sys:Boolean x:Key="GridViewCoverSubtitleVisibility">False</sys:Boolean>
+    <sys:Boolean x:Key="GridViewCoverCompStatusSubtitleVisibility">False</sys:Boolean>
+    <sys:Boolean x:Key="DetailsViewAllowUseOfLogos">true</sys:Boolean>
+    <sys:Boolean x:Key="GridViewAllowUseOfLogos">true</sys:Boolean>
+    <sys:Boolean x:Key="DetailsViewLibraryGameShowFavorite">true</sys:Boolean>
+    <sys:Boolean x:Key="GridViewLibraryGameShowFavorite">true</sys:Boolean>
+    <sys:Boolean x:Key="GridViewShowHltbDataGrid">True</sys:Boolean>
+    <sys:Boolean x:Key="GridViewEnableCoverShineAnimation">True</sys:Boolean>
+    <sys:Boolean x:Key="GridViewCoverDisplayLibraryBanner">True</sys:Boolean>
+    <sys:Boolean x:Key="GridViewCoverUseRoundedCorners">False</sys:Boolean>
+    <sys:Boolean x:Key="GridViewCoverDisplayDropShadowEffect">False</sys:Boolean>
+    <sys:Boolean x:Key="GridViewEnablePlayingGlowBorder">True</sys:Boolean>
+    <sys:Boolean x:Key="GridViewPlaceDescriptionAtBottom">False</sys:Boolean>
+    <sys:Boolean x:Key="MainWindowEnableFadeAndNoiseOverlay">False</sys:Boolean>
+    <sys:Double x:Key="MainWindowFadeAndNoiseOverlayOpacity">1.0</sys:Double>
+    <sys:Double x:Key="DetailsBackgroundDarkenLayerOpacity">0.30</sys:Double>
+    <sys:Boolean x:Key="DetailsViewDetailsAlignRight">False</sys:Boolean>
+    <sys:Int32 x:Key="DetailsViewVideoPanelPosition">0</sys:Int32>
+    <sys:Int32 x:Key="DetailsViewNewsPanelPosition">1</sys:Int32>
+    <sys:Int32 x:Key="DetailsViewDescriptionOtherPanelPosition">2</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderDetails">0</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderVideo">1</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderNotes">2</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderDescription">3</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderVndb">4</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderPlayniteAchievements">5</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderHowLongToBeat">6</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderScreenshotsVisualizer">7</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderGameActivity">8</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderReviewViewer">9</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderNewsViewer">10</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderCheckDlc">11</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderGameRelations">12</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderSteamScreenshots">13</sys:Int32>
+    <sys:Int32 x:Key="GridViewSectionOrderWeb">14</sys:Int32>
+    <sys:Double x:Key="WebExplorerControlHeight">800</sys:Double>
+    <sys:Double x:Key="TopPanelSearchBoxWidthHarmony">250</sys:Double>
+    <sys:Boolean x:Key="GridViewCoverZoomOnHover">False</sys:Boolean>
+    <sys:Boolean x:Key="ShowNavigationButtons">True</sys:Boolean>
+    <!--region end-->
+
+    <sys:Double x:Key="GlyphColorObscureOpacity">0.5</sys:Double>
+    <sys:Double x:Key="FontSizeSmall">12</sys:Double>
+    <sys:Double x:Key="FontSize">14</sys:Double>
+    <sys:Double x:Key="FontSizeLarge">15</sys:Double>
+    <sys:Double x:Key="FontSizeLarger">20</sys:Double>
+    <sys:Double x:Key="FontSizeLargest">29</sys:Double>
+    <FontFamily x:Key="FontFamily">Trebuchet MS</FontFamily>
+    <FontFamily x:Key="MonospaceFontFamily">Consolas</FontFamily>
+    <Thickness x:Key="PopupMenuPadding">0,10,0,10</Thickness>
+    <Thickness x:Key="PopupBorderThickness">1</Thickness>
+    <Thickness x:Key="ControlBorderThickness">1.5</Thickness>
+    <Thickness x:Key="TopPanelItemBorderThickness">0</Thickness>
+    <Thickness x:Key="TopPanelItemPadding">0</Thickness>
+    <sys:Double x:Key="EllipseBorderThickness">1</sys:Double>
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadiusViewPlayButtons">14</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadiusSmall">0</CornerRadius>
+    <CornerRadius x:Key="MainMenuCornerRadius">5</CornerRadius>
+    <CornerRadius x:Key="PopupCornerRadius">5</CornerRadius>
+    <CornerRadius x:Key="GeneralMenuCornerRadius">5</CornerRadius>
+    <CornerRadius x:Key="TrayMenuCornerRadius">5</CornerRadius>
+    <CornerRadius x:Key="TooltipCornerRadius">5</CornerRadius>
+    <CornerRadius x:Key="TopPanelItemsCornerRadius">18</CornerRadius>
+    <CornerRadius x:Key="GridViewCoverCornerRadius">5</CornerRadius>
+    <CornerRadius x:Key="GridViewCoverGridBackgroundDisabledCornerRadius">5,5,0,0</CornerRadius>
+    <CornerRadius x:Key="GridViewShowGameNameCornerRadius">0,0,5,5</CornerRadius>
+    <CornerRadius x:Key="GridViewSelectionBorderCornerRadius">7</CornerRadius>
+    <CornerRadius x:Key="DetailsViewCoverCornerRadius">5</CornerRadius>
+    <Thickness x:Key="SidebarItemPadding">8</Thickness>
+
+    <Color x:Key="BlackColor">#FF000000</Color>
+    <Color x:Key="WhiteColor">#FFFFFFFF</Color>
+    <Color x:Key="TextColor">#f0f5ff</Color>
+    <Color x:Key="TextColorDarker">#a3a3a3</Color>
+    <Color x:Key="TextColorDark">#2d323c</Color>
+    <Color x:Key="PlayButtonTextColor">#16171a</Color>
+    <Color x:Key="MainColor">#1c1836</Color>
+    <Color x:Key="MainWindowColor">#1c1836</Color>
+    <Color x:Key="WindowColor">#1F2026</Color>
+    <Color x:Key="SidebarBackgroundColor">#0Df2f2f2</Color>
+    <Color x:Key="MainColorDark">#2f3543</Color>
+    <Color x:Key="HoverColor">#324f53</Color>
+    <Color x:Key="GlyphColor">#e3da4f</Color>
+    <Color x:Key="GlyphColorSecondary">#2f3543</Color>
+    <!---->
+    <Color x:Key="HighlightGlyphColor">#324f53</Color>
+    <Color x:Key="BottomButtonHighlightColor">#90f0d9</Color>
+    <Color x:Key="PopupBackgroundColor">#33343d</Color>
+    <Color x:Key="PopupBorderColor">#262c38</Color>
+    <Color x:Key="BackgroundToneColor">#262c38</Color>
+    <Color x:Key="GridItemBackgroundColor">Transparent</Color>
+    <Color x:Key="PanelSeparatorColor">#0Df2f2f2</Color>
+    <Color x:Key="WindowPanelSeparatorColor">Transparent</Color>
+    <Color x:Key="GlyphHighlightLightColor">#8cf6dd</Color>
+    <Color x:Key="DataChangeNotifColor">#ffa500</Color>
+
+    <Color x:Key="ThumbFillColor">White</Color>
+    <Color x:Key="ThumbFillHoverColor">#cacaca</Color>
+    
+    <SolidColorBrush x:Key="GridViewItemMaskBackgroundBrush" Color="#1e1e1e" />
+    <SolidColorBrush x:Key="ControlBackgroundBrush" Color="#407b7c96" />
+    <SolidColorBrush x:Key="TextBrush" Color="{DynamicResource TextColor}" />
+    <SolidColorBrush x:Key="TextBrushOpacity75" Color="{DynamicResource TextColor}" Opacity="0.75" />
+    <SolidColorBrush x:Key="TextBrushDarker" Color="{DynamicResource TextColorDarker}" />
+    <SolidColorBrush x:Key="TextBrushDark" Color="{DynamicResource TextColorDark}" />
+    <SolidColorBrush x:Key="PlayButtonTextBrush" Color="{DynamicResource PlayButtonTextColor}" />
+    <SolidColorBrush x:Key="NormalBrush" Color="{DynamicResource HoverColor}" />
+    <SolidColorBrush x:Key="NormalBrushDark" Color="{DynamicResource MainColorDark}" />
+    <SolidColorBrush x:Key="NormalBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="HoverBrush" Color="{DynamicResource HighlightGlyphColor}" />
+    <SolidColorBrush x:Key="GlyphBrush" Color="{DynamicResource GlyphColor}" />
+
+    <SolidColorBrush x:Key="BottomButtonHighlightBrush" Color="{DynamicResource BottomButtonHighlightColor}" />
+    <SolidColorBrush x:Key="HighlightGlyphBrush" Color="{DynamicResource HighlightGlyphColor}" />
+    <SolidColorBrush x:Key="PopupBorderBrush" Color="{DynamicResource PopupBorderColor}" />
+    <SolidColorBrush x:Key="TooltipBackgroundBrush" Color="{DynamicResource PopupBackgroundColor}" />
+    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="{DynamicResource TextColorDark}" />
+    <SolidColorBrush x:Key="ButtonMouseOverBackgroundBrush" Color="#363742" />
+    <SolidColorBrush x:Key="GridItemBackgroundBrush" Color="{DynamicResource GridItemBackgroundColor}" />
+    <SolidColorBrush x:Key="PanelSeparatorBrush1" Color="{DynamicResource PanelSeparatorColor}" />
+    <SolidColorBrush x:Key="PanelSeparatorBrush" Color="#0Df2f2f2" />
+    <SolidColorBrush x:Key="PanelSeparatorImageBackgroundEnabledBrush" Color="#474f5c" />
+    <SolidColorBrush x:Key="PanelBackgroundBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="WindowPanelSeparatorBrush" Color="{DynamicResource WindowPanelSeparatorColor}" />
+    <SolidColorBrush x:Key="PopupBackgroundBrush" Color="{DynamicResource PopupBackgroundColor}" />
+    <SolidColorBrush x:Key="SecondaryBrush" Color="{DynamicResource GlyphColorSecondary}" />
+    <SolidColorBrush x:Key="MainPanelBackgroundBrush" Color="{DynamicResource MainColor}" />
+    <SolidColorBrush x:Key="GlyphHighlightLightBrush" Color="{DynamicResource GlyphHighlightLightColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckMarkBkBrush" Color="{DynamicResource MainColorDark}" />
+    <SolidColorBrush x:Key="DataChangeNotifBrush" Color="{DynamicResource DataChangeNotifColor}" />
+
+    <SolidColorBrush x:Key="PositiveRatingBrush" Color="#78ffa0" />
+    <SolidColorBrush x:Key="NegativeRatingBrush" Color="#c85429" />
+    <SolidColorBrush x:Key="MixedRatingBrush" Color="#fffca1" />
+
+    <SolidColorBrush x:Key="WarningBrush" Color="#c85429" />
+
+    <LinearGradientBrush x:Key="ExpanderBackgroundBrush" StartPoint="-0.1,0.5" EndPoint="1.2,1">
+        <GradientStop Offset="0" Color="Transparent" />
+        <GradientStop Offset="0.7" Color="Transparent" />
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{DynamicResource WindowColor}" />
+    <SolidColorBrush x:Key="MainWindowBackgroundBrush" Color="{DynamicResource MainWindowColor}" />
+    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="{DynamicResource SidebarBackgroundColor}" />
+    <SolidColorBrush x:Key="SidebarItemBackgroundBrush" Color="{DynamicResource SidebarBackgroundColor}" />
+    <SolidColorBrush x:Key="DetailsViewBarBackgroundBrush" Color="#0Fcfcfcf" />
+    
+    <!--#0d0d0f-->
+    <Color x:Key="TopPanelItemBackgroundColor">Transparent</Color>
+    <Color x:Key="TopPanelItemHoverBackgroundColor">#3d3123</Color>
+    <Color x:Key="TopPanelSearchBoxBackgroundColor">#2e2c2f</Color>
+    <Color x:Key="TopPanelFilterToggleBackgroundColor">Transparent</Color>
+
+    <SolidColorBrush x:Key="ThumbFillBrush" Color="{DynamicResource ThumbFillColor}" />
+    <SolidColorBrush x:Key="ThumbFillBrushHover" Color="{DynamicResource ThumbFillHoverColor}" />
+    
+    <sys:Double x:Key="TopPanelItemOpacity">0.56</sys:Double>
+    <SolidColorBrush x:Key="TopPanelItemBackgroundBrush" Color="{DynamicResource TopPanelItemBackgroundColor}" />
+    <SolidColorBrush x:Key="TopPanelItemHoverBackgroundBrush" Color="{DynamicResource TopPanelItemHoverBackgroundColor}" />
+    <SolidColorBrush x:Key="TopPanelSearchBoxBackgroundBrush" Color="{DynamicResource TopPanelSearchBoxBackgroundColor}" />
+    <SolidColorBrush x:Key="TopPanelFilterToggleBackgroundBrush" Color="{DynamicResource TopPanelFilterToggleBackgroundColor}" />
+
+    <SolidColorBrush x:Key="OpaqueHighlightBrush"
+        Opacity="0.25"
+        Color="{DynamicResource GlyphColor}" />
+    <SolidColorBrush x:Key="OpaqueHighlightBrushBright"
+        Opacity="0.25"
+        Color="{DynamicResource GlyphColorSecondary}" />
+    <SolidColorBrush x:Key="OpaqueGrayHighlightBrush"
+        Opacity="0.25"
+        Color="{DynamicResource GlyphColor}" />
+
+    <SolidColorBrush x:Key="NormalBorderBrushControlsHoverTransparency"
+        Opacity="0.4"
+        Color="{DynamicResource NormalBorderControlsHoverTransparencyColor}" />
+
+    <LinearGradientBrush x:Key="CoversButtonsBrush" StartPoint="0.5,0.6" EndPoint="0.5,1">
+        <GradientStop Offset="0.0" Color="#00000000" />
+        <GradientStop Offset="1.0" Color="#D9000000" />
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="DetailsViewImageDarkenBrush" Color="#21000000" />
+    <SolidColorBrush x:Key="LibraryDetailsViewNotInstalledForegroundBrush" Color="#a3aab9" />
+    <SolidColorBrush x:Key="LibraryDetailsViewIsLaunchingForegroundBrush" Color="#26b7ff" />
+    <SolidColorBrush x:Key="LibraryDetailsViewIsRunningForegroundBrush" Color="#adff2f" />
+
+    <Style x:Key="VerticalAccentBarStyle" TargetType="Border">
+        <Setter Property="Visibility" Value="Visible" />
+        <Setter Property="Opacity" Value="0.40" />
+        <Setter Property="Background" Value="{DynamicResource GlyphBrush}" />
+        <Setter Property="Height" Value="25" />
+        <Setter Property="Width" Value="2" />
+        <Setter Property="Margin" Value="20,0,20,0" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    
+    <SolidColorBrush x:Key="DetailsViewPanelBackgroundBrush" popt:Freeze="True" Color="#18cfd6e6" />
+    <!--<ImageBrush x:Key="DetailsViewPanelBackgroundBrush"
+        popt:Freeze="True"
+        ImageSource="{ThemeFile 'Images/white_noise.png'}"
+        Opacity="0.1"
+        TileMode="Tile"
+        Viewport="0,0,100,100"
+        ViewportUnits="Absolute" />-->
+    <!--<SolidColorBrush x:Key="DetailsViewPanelBackgroundBrush" Color="#1acfcfcf" />-->
+    <!--<LinearGradientBrush x:Key="DetailsViewPanelBackgroundBrush" StartPoint="1,0" EndPoint="1,1">
+        <GradientStop Color="#1a808080" Offset="0.6" />
+        <GradientStop Color="#1aFFFFFF" Offset="1.0" />
+    </LinearGradientBrush>-->
+    
+    <sys:String x:Key="DefaultLinkIcon">&#xEF71;</sys:String>
+    <!--Noise Brush obtained from https://github.com/felixkmh/StartPage-for-Playnite/-->
+    <SolidColorBrush x:Key="DarkNoiseBrush" popt:Freeze="True" Color="#FF000000" />
+    <ImageBrush x:Key="WhiteNoiseBrush"
+        popt:Freeze="True"
+        ImageSource="{ThemeFile 'Images/white_noise.png'}"
+        Opacity="1.0"
+        TileMode="Tile"
+        Viewport="0,0,100,100"
+        ViewportUnits="Absolute" />
+    <ImageBrush x:Key="NoiseBrush"
+        popt:Freeze="True"
+        ImageSource="{ThemeFile 'Images/noise.png'}"
+        Opacity="1.0"
+        TileMode="Tile"
+        Viewport="0,0,512,512"
+        ViewportUnits="Absolute" />
+    <BitmapImage x:Key="InnerGlowBitmap"
+        popt:Freeze="True"
+        CacheOption="OnLoad"
+        UriSource="{ThemeFile 'Images/innerglow.png'}" />
+    <BitmapImage x:Key="MainWindowOverlayImage"
+             UriSource="{ThemeFile 'Images/MainWindowOverlay.png'}"
+             CacheOption="OnLoad" />
+    <Geometry x:Key="StarShapeGeometry">M17.7835 1.05234C17.8961 0.714958 18.3733 0.714958 18.4859 1.05234L22.4334 12.8804C22.4839 13.0316 22.6253 13.1335 22.7846 13.1335H35.5375C35.8985 13.1335 36.0461 13.5975 35.7513 13.806L25.4512 21.0917C25.318 21.1859 25.2622 21.3563 25.3138 21.5112L29.2521 33.3116C29.3654 33.651 28.9792 33.9377 28.6871 33.7311L18.3485 26.4182C18.2204 26.3276 18.049 26.3276 17.9209 26.4182L7.58236 33.7311C7.29026 33.9377 6.90407 33.651 7.01734 33.3116L10.9556 21.5112C11.0073 21.3563 10.9515 21.1859 10.8182 21.0917L0.518159 13.806C0.223381 13.5975 0.370904 13.1335 0.731971 13.1335H13.4848C13.6441 13.1335 13.7856 13.0316 13.836 12.8804L17.7835 1.05234Z</Geometry>
+    <!-- Official PlayStation Plus brand glyph from playstation.com designkit (ps-icon_brand_playstation-plus) -->
+    <SolidColorBrush x:Key="PsPlusOfficialBrush" Color="#FFFCC000" popt:Freeze="True" />
+    <Geometry x:Key="PsPlusOfficialGeometry">F0 M35.887 9.71a1.464 1.464 0 0 1 1.649 1.242l1.603 11.711 11.794-1.614a1.461 1.461 0 0 1 1.648 1.242l1.405 10.27a1.423 1.423 0 0 1-.285 1.076l-2.832 3.71a1.471 1.471 0 0 1-.97.563l-8.514 1.165 1.157 8.45a1.445 1.445 0 0 1-.286 1.076c-.068.09-.164.152-.252.224l.176-.141.076-.082-2.833 3.71a1.464 1.464 0 0 1-.968.562L28.113 54.29a1.467 1.467 0 0 1-1.085-.282 1.444 1.444 0 0 1-.564-.96l-1.603-11.71-11.794 1.613a1.465 1.465 0 0 1-1.083-.28 1.446 1.446 0 0 1-.565-.962l-1.406-10.27c-.054-.397.059-.78.286-1.076l2.832-3.71.09-.107a1.47 1.47 0 0 1 .878-.456l8.515-1.165-1.156-8.45c-.054-.398.059-.78.286-1.077l2.832-3.71a1.463 1.463 0 0 1 .969-.562zm1.909 28.908l-2.73 3.594-3.592-2.728-.932 1.227 3.593 2.728-2.727 3.594 1.227.932 2.729-3.594 3.593 2.728.932-1.227-3.593-2.728 2.728-3.594-1.228-.932zM23.736 27.25l-8.283 1.134 1.134 8.284 8.285-1.133-1.135-8.285zm-1.317 1.736l.715 5.23-5.23.716-.715-5.23 5.23-.716zm28.597-1.25a4.594 4.594 0 1 0-9.104 1.248 4.594 4.594 0 0 0 9.104-1.248zm-4.965-2.4a3.057 3.057 0 0 1 3.438 2.61 3.055 3.055 0 0 1-2.61 3.436 3.056 3.056 0 0 1-3.438-2.609 3.057 3.057 0 0 1 2.61-3.438zm-15.186-12.97l-3.756 9.438 10.142-1.389-6.386-8.049zm.448 3.044l3.05 3.845-4.845.663 1.794-4.508z</Geometry>
+    <!-- Achievement summary bar icons (Trophy cup, Steam blue ribbon, 4-tier rarity glyphs) -->
+    <Geometry x:Key="AchTrophyCupGeometry">M82.5,54.6C82.68,54.61 82.87,54.63 83.05,54.63 118.35,54.63 128.05,7.13 128.05,7.13L102.45,7.13C102.49,6.37,102.54,5.62,102.54,4.93L25.54,4.93C25.54,5.62,25.58,6.38,25.63,7.13L0.03,7.13C0.03,7.13 9.73,54.63 45.03,54.63 45.22,54.63 45.4,54.62 45.59,54.6 47.59,56.84 49.72,58.83 51.94,60.39 50.38,60.43 49.12,61.68 49.12,63.23 49.12,64.82 50.4,66.1 51.99,66.1L55.75,66.1 47.12,111.47 44.51,111.47 44.51,123.04 85.6,123.04 85.6,111.47 82.99,111.47 74.35,66.1 78.14,66.1C79.71,66.1 81,64.82 81,63.23 81,61.66 79.72,60.38 78.14,60.38L76.19,60.38C78.4,58.81,80.5,56.84,82.53,54.6z M101.87,12.26L121.34,12.26C117.7,23.56 107.74,46.7 86.83,49.23 94.56,38.33 100.07,23.69 101.87,12.26z M6.72,12.26L26.19,12.26C27.98,23.72 33.49,38.36 41.23,49.23 20.3,46.7 10.34,23.54 6.72,12.26z</Geometry>
+    <Geometry x:Key="AchSteamRibbonGeometry">F0 M12,2 A6.5,6.5 0 1,0 12,15 A6.5,6.5 0 1,0 12,2 Z M12,5.3 A3.2,3.2 0 1,0 12,11.7 A3.2,3.2 0 1,0 12,5.3 Z M7.2,14.2 L5.2,22.5 L9.2,20.2 L11.4,22.5 L11.4,15.6 Z M16.8,14.2 L18.8,22.5 L14.8,20.2 L12.6,22.5 L12.6,15.6 Z</Geometry>
+    <Geometry x:Key="AchMythicStarGeometry">M64,6L76,52 122,64 76,76 64,122 52,76 6,64 52,52z</Geometry>
+    <Geometry x:Key="AchRareDiamondGeometry">M64,12L116,64 64,116 12,64z</Geometry>
+    <Geometry x:Key="AchUncommonHexGeometry">M64,12L110,38 110,90 64,116 18,90 18,38z</Geometry>
+    <Geometry x:Key="AchCommonDotGeometry">M64,22 A42,42 0 1,0 64,106 A42,42 0 1,0 64,22 Z</Geometry>
+    <Geometry x:Key="AchBeatenFlagGeometry">M4,2 L6,2 L6,3.2 L20,8.2 L6,13.2 L6,22 L4,22 Z</Geometry>
+    <!-- Official PlayStation 5 & PlayStation 4 wordmarks -->
+    <SolidColorBrush x:Key="Ps5BadgeBackgroundBrush" Color="#FFF0F3F8" popt:Freeze="True" />
+    <SolidColorBrush x:Key="Ps5BadgeForegroundBrush" Color="#FF11151E" popt:Freeze="True" />
+    <SolidColorBrush x:Key="Ps4BadgeBackgroundBrush" Color="#FF0052A3" popt:Freeze="True" />
+    <SolidColorBrush x:Key="Ps4BadgeForegroundBrush" Color="#FFFFFFFF" popt:Freeze="True" />
+    <Geometry x:Key="Ps5WordmarkGeometry">F0 M945,42.94H761V92.82s-.56,19.26,23.26,19.26H896.73a31.57,31.57,0,0,1,12.83,2.61c6.28,2.8,13.34,8.5,13.34,20,0,10.32-5,16.18-9.95,19.46a25,25,0,0,1-13.76,4H761v14H915.09s35-1.42,35-37.39c0-18.29-10.68-27.35-20.29-31.79A47,47,0,0,0,910,98.68H798.53a11.24,11.24,0,0,1-5.34-1.27c-2.38-1.29-5-3.85-5-8.89V56.75H945ZM529.41,158.1v14h78.1a38.71,38.71,0,0,0,25.5-9.23,32.27,32.27,0,0,0,11.38-25.36V78a21.5,21.5,0,0,1,8-17A20,20,0,0,1,665,56.75h68.09V42.94H652s-35,.56-35,37.58v55.57A24.12,24.12,0,0,1,613.46,149a18.78,18.78,0,0,1-16.7,9.13ZM349.09,42.94V56.75h139.2a26.28,26.28,0,0,1,11.22,2.41c5.52,2.59,11.72,7.92,11.72,18.73,0,10.5-6.2,15.75-11.72,18.35a26.78,26.78,0,0,1-11.4,2.44H384.87a39.28,39.28,0,0,0-17.64,4c-8.59,4.31-18.14,14.46-18.14,31.2v38h26.79V134.05a19.66,19.66,0,0,1,1.31-7.2c2.21-5.67,7.8-14.77,20.87-14.77h104.1a37.78,37.78,0,0,0,10.36-1.39c9.56-2.72,25.5-10.58,25.5-32.8,0-34.53-34.37-34.95-34.37-34.95Z</Geometry>
+    <Geometry x:Key="Ps4WordmarkGeometry">F0 M335.361,71.101V41.126c0-6.115,2.854-10.494,8.941-10.494h37.547c0.23,0,0.451-0.228,0.451-0.454v-5.964c0-0.052-0.015-0.103-0.035-0.152h-45.909c-9.951,1.265-14.812,8.2-14.812,17.064v29.974c0,6.115-2.934,10.495-8.94,10.495h-39.652c-0.225,0-0.451,0.151-0.451,0.453v5.965c0,0.247,0.152,0.436,0.33,0.499h45.019C329.584,88.204,335.361,80.713,335.361,71.101z M181.104,88.513h13.183c0.178-0.063,0.33-0.252,0.33-0.499V68.911c0-6.115,3.454-10.344,8.486-10.344h54.301c12.242,0,18.176-7.55,18.176-17.441c0-8.864-4.857-15.799-14.813-17.064H180.86c-0.023,0.05-0.062,0.089-0.062,0.152v5.964c0,0.302,0.15,0.454,0.45,0.454h71.574c6.084,0,8.938,4.379,8.938,10.494c0,6.116-2.854,10.495-8.938,10.495h-56.628c-8.787,0-15.396,7.476-15.396,17.29v19.103C180.797,88.261,180.903,88.449,181.104,88.513z M382.08,81.596h72.1c0.221,0,0.371,0.151,0.371,0.302v6.116c0,0.302,0.23,0.453,0.451,0.453h12.996c0.23,0,0.449-0.151,0.449-0.453v-5.965c0-0.227,0.23-0.453,0.451-0.453h12.916c0.301,0,0.451-0.227,0.451-0.452v-6.041c0-0.227-0.15-0.453-0.451-0.453h-12.916c-0.221,0-0.451-0.227-0.451-0.453V30.632c0-3.555-1.321-5.819-3.542-6.57h-3.76c-1.172,0.301-2.446,0.84-3.812,1.661l-77.656,47.945c-3.004,1.887-4.057,4-3.305,5.586C376.972,80.614,378.695,81.596,382.08,81.596z M393.343,73.593L453.5,36.37c0.379-0.302,1.131-0.226,1.131,0.604v37.223c0,0.227-0.23,0.453-0.451,0.453h-60.465c-0.521,0-0.752-0.15-0.822-0.302C392.812,74.046,392.962,73.819,393.343,73.593z</Geometry>
+    <DataTemplate x:Key="StarItemTemplate">
+        <Path Data="{StaticResource StarShapeGeometry}"
+              Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=ContentControl}, FallbackValue=Gold}" 
+              StrokeThickness="2"
+              SnapsToDevicePixels="True"
+              Fill="{Binding Path=Background, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
+    </DataTemplate>
+    
+    <DataTemplate x:Key="FiveStarTemplate">
+        <StackPanel Orientation="Horizontal">
+            <ContentPresenter ContentTemplate="{StaticResource StarItemTemplate}" />
+            <ContentPresenter ContentTemplate="{StaticResource StarItemTemplate}" Margin="5,0,0,0"/>
+            <ContentPresenter ContentTemplate="{StaticResource StarItemTemplate}" Margin="5,0,0,0"/>
+            <ContentPresenter ContentTemplate="{StaticResource StarItemTemplate}" Margin="5,0,0,0"/>
+            <ContentPresenter ContentTemplate="{StaticResource StarItemTemplate}" Margin="5,0,0,0"/>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="FiveStarScoreTemplate">
+        <Viewbox HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                 SnapsToDevicePixels="True"
+                 Margin="{Binding Path=Padding, RelativeSource={RelativeSource AncestorType=ContentControl}}">
+            <Grid x:Name="GridScore" Tag="{Binding}"
+                  Visibility="{Binding RelativeSource={RelativeSource Self}, Path=Tag, Converter={StaticResource NullToVisibilityConverter}}">
+                <TextBlock x:Name="StarsOverlayProxy" Visibility="Collapsed"
+                           Text="{Binding ElementName=GridScore, Path=Tag, TargetNullValue=0}" />
+                <Viewbox Width="100" HorizontalAlignment="Left">
+                    <ContentControl Background="{Binding Path=Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                    Foreground="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                    ContentTemplate="{StaticResource FiveStarTemplate}" />
+                </Viewbox>
+                <Border Width="{Binding ElementName=StarsOverlayProxy, Path=Text}" HorizontalAlignment="Left">
+                    <Viewbox Width="100" HorizontalAlignment="Left">
+                        <ContentControl Foreground="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                        Background="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                        ContentTemplate="{StaticResource FiveStarTemplate}" />
+                    </Viewbox>
+                </Border>
+            </Grid>
+        </Viewbox>
+    </DataTemplate>
+    
+</ResourceDictionary>
