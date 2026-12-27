@@ -251,6 +251,13 @@ namespace PlayniteToolkit
             {
                 AddCandidate(list, entry.ZhName, false);
                 AddCandidate(list, entry.EnName, false);
+                if (entry.LocalizedNames != null)
+                {
+                    foreach (KeyValuePair<string, string> kv in entry.LocalizedNames)
+                    {
+                        AddCandidate(list, kv.Value, false);
+                    }
+                }
                 if (entry.Aliases != null)
                 {
                     for (int i = 0; i < entry.Aliases.Count; i++)
@@ -342,8 +349,9 @@ namespace PlayniteToolkit
         private SearchItem CreateSearchItem(Game game, GameNameEntry entry, List<string> matchedAliases)
         {
             Guid gameId = game.Id;
+            string activeLang = (_plugin != null && _plugin.Store != null) ? _plugin.Store.ActiveLanguage : "en_US";
             string primaryName = NameUtils.GetPrimaryDisplayName(game.Name, entry);
-            string subtitleName = NameUtils.GetSubtitleDisplayName(game.Name, entry);
+            string subtitleName = NameUtils.GetSubtitleDisplayName(game.Name, entry, activeLang);
             string displayName = !string.IsNullOrEmpty(subtitleName)
                 ? (primaryName + "  \u00b7  " + subtitleName)
                 : primaryName;

@@ -104,13 +104,14 @@ namespace PlayniteToolkit
             };
 
             _pluginDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty;
-            Loc.Initialize(_pluginDir, api != null && api.ApplicationSettings != null ? api.ApplicationSettings.Language : null);
+            string activeLanguage = (api != null && api.ApplicationSettings != null) ? api.ApplicationSettings.Language : null;
+            Loc.Initialize(_pluginDir, activeLanguage);
             RegisterAssemblyHooks();
 
             string userDataPath = GetPluginUserDataPath();
             MigrateLegacyDataIfNeeded(api, userDataPath);
 
-            _store = new NameStore(userDataPath);
+            _store = new NameStore(userDataPath, activeLanguage);
             _mergeState = new MergeStateStore(userDataPath);
             _dhBridge = new DuplicateHiderBridge(api);
             _beatenStore = new BeatenStateStore(userDataPath);
@@ -631,7 +632,11 @@ namespace PlayniteToolkit
 
             ToolkitSettings s = Settings ?? new ToolkitSettings();
 
-            // 1. Multilingual cache reload & optional CJK normalization
+            // 1. Multilingual cache reload, active Playnite language sync & optional CJK normalization
+            if (PlayniteApi != null && PlayniteApi.ApplicationSettings != null)
+            {
+                _store.SetActiveLanguage(PlayniteApi.ApplicationSettings.Language);
+            }
             _store.ReloadFromDisk();
             if (s.EnableAutoNormalizeCjkNames)
             {
@@ -770,6 +775,8 @@ namespace PlayniteToolkit
             }
 
             List<Game> candidates = new List<Game>();
+            string activeLang = _store.ActiveLanguage;
+            bool isEnglishUi = NameLocaleHelper.IsEnglish(activeLang);
             try
             {
                 foreach (Game game in PlayniteApi.Database.Games)
@@ -783,7 +790,11 @@ namespace PlayniteToolkit
                     {
                         continue;
                     }
-                    if (_store.HasEntryForGame(game))
+                    if (isEnglishUi && !isCjk)
+                    {
+                        continue;
+                    }
+                    if (_store.HasEntryForGame(game, activeLang))
                     {
                         continue;
                     }
@@ -848,14 +859,14 @@ namespace PlayniteToolkit
                             _autoFetchAttempted.Add(game.Id);
                         }
 
-                        if (_store.IsManual(game.Id) || _store.HasEntryForGame(game))
+                        if (_store.IsManual(game.Id) || _store.HasEntryForGame(game, activeLang))
                         {
                             continue;
                         }
 
                         try
                         {
-                            GameNameEntry fetched = await BilingualNameFetcher.FetchForGameAsync(game, ct).ConfigureAwait(false);
+                            GameNameEntry fetched = await BilingualNameFetcher.FetchForGameAsync(game, activeLang, ct).ConfigureAwait(false);
                             if (fetched != null)
                             {
                                 EnsureChinesePreserved(game.Name, fetched);
@@ -1503,7 +1514,8 @@ namespace PlayniteToolkit
                         continue;
                     }
 
-                    if (!forceRefetch && _store.HasEntryForGame(game))
+                    string targetLang = _store.ActiveLanguage;
+                    if (!forceRefetch && _store.HasEntryForGame(game, targetLang))
                     {
                         progressArgs.CurrentProgressValue = i + 1;
                         continue;
@@ -1512,7 +1524,7 @@ namespace PlayniteToolkit
                     try
                     {
                         GameNameEntry fetched = BilingualNameFetcher
-                            .FetchForGameAsync(game, progressArgs.CancelToken)
+                            .FetchForGameAsync(game, targetLang, progressArgs.CancelToken)
                             .GetAwaiter()
                             .GetResult();
 

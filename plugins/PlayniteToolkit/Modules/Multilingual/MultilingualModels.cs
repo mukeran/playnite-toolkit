@@ -23,12 +23,14 @@ namespace PlayniteToolkit
     {
         public string ZhName { get; set; }
         public string EnName { get; set; }
+        public Dictionary<string, string> LocalizedNames { get; set; }
         public List<string> Aliases { get; set; }
         public string Source { get; set; }
         public bool Manual { get; set; }
 
         public GameNameEntry()
         {
+            LocalizedNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             Aliases = new List<string>();
         }
 
@@ -37,6 +39,9 @@ namespace PlayniteToolkit
             var copy = new GameNameEntry();
             copy.ZhName = ZhName;
             copy.EnName = EnName;
+            copy.LocalizedNames = LocalizedNames != null
+                ? new Dictionary<string, string>(LocalizedNames, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             copy.Aliases = Aliases != null ? new List<string>(Aliases) : new List<string>();
             copy.Source = Source;
             copy.Manual = Manual;
@@ -48,10 +53,12 @@ namespace PlayniteToolkit
     {
         public string ZhName { get; set; }
         public string EnName { get; set; }
+        public Dictionary<string, string> LocalizedNames { get; set; }
         public List<string> Aliases { get; set; }
 
         public NormalizedNameEntry()
         {
+            LocalizedNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             Aliases = new List<string>();
         }
 
@@ -60,8 +67,261 @@ namespace PlayniteToolkit
             var copy = new NormalizedNameEntry();
             copy.ZhName = ZhName;
             copy.EnName = EnName;
+            copy.LocalizedNames = LocalizedNames != null
+                ? new Dictionary<string, string>(LocalizedNames, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             copy.Aliases = Aliases != null ? new List<string>(Aliases) : new List<string>();
             return copy;
+        }
+    }
+
+    public sealed class LanguageFetchProfile
+    {
+        public string PlayniteCode { get; set; }
+        public string SteamLang { get; set; }
+        public string SteamCountry { get; set; }
+        public string[] WikidataCodes { get; set; }
+        public string WikidataSearchLang { get; set; }
+        public bool RequiresCjk { get; set; }
+    }
+
+    public static class NameLocaleHelper
+    {
+        public static string NormalizeLanguageCode(string language)
+        {
+            if (string.IsNullOrWhiteSpace(language))
+            {
+                return "en_US";
+            }
+            string s = language.Trim().Replace('-', '_');
+            int idx = s.IndexOf('_');
+            if (idx > 0 && idx + 1 < s.Length)
+            {
+                return s.Substring(0, idx).ToLowerInvariant() + "_" + s.Substring(idx + 1).ToUpperInvariant();
+            }
+            return s.ToLowerInvariant();
+        }
+
+        public static bool IsEnglish(string language)
+        {
+            if (string.IsNullOrWhiteSpace(language))
+            {
+                return true;
+            }
+            string norm = NormalizeLanguageCode(language);
+            return string.Equals(norm, "en", StringComparison.OrdinalIgnoreCase) ||
+                   norm.StartsWith("en_", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsSimplifiedChinese(string language)
+        {
+            string norm = NormalizeLanguageCode(language);
+            return string.Equals(norm, "zh_CN", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(norm, "zh_SG", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(norm, "zh_HANS", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(norm, "zh", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsTraditionalChinese(string language)
+        {
+            string norm = NormalizeLanguageCode(language);
+            return string.Equals(norm, "zh_TW", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(norm, "zh_HK", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(norm, "zh_MO", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(norm, "zh_HANT", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string GetLocalizedName(Dictionary<string, string> localizedNames, string legacyZhName, string language)
+        {
+            if (IsEnglish(language))
+            {
+                return null;
+            }
+
+            string norm = NormalizeLanguageCode(language);
+            if (localizedNames != null)
+            {
+                string exact;
+                if (localizedNames.TryGetValue(norm, out exact) && !string.IsNullOrWhiteSpace(exact))
+                {
+                    return exact.Trim();
+                }
+
+                // Match same primary subtag for regional variants (e.g. es_AR -> es_ES, pt_PT -> pt_BR) except zh_CN vs zh_TW
+                if (!IsSimplifiedChinese(norm) && !IsTraditionalChinese(norm))
+                {
+                    int sep = norm.IndexOf('_');
+                    string prefix = sep > 0 ? norm.Substring(0, sep + 1) : (norm + "_");
+                    foreach (KeyValuePair<string, string> kv in localizedNames)
+                    {
+                        if (!string.IsNullOrWhiteSpace(kv.Value) &&
+                            (string.Equals(kv.Key, norm, StringComparison.OrdinalIgnoreCase) ||
+                             kv.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            return kv.Value.Trim();
+                        }
+                    }
+                }
+            }
+
+            if (IsSimplifiedChinese(norm))
+            {
+                return NameUtils.TrimOrNull(legacyZhName);
+            }
+
+            return null;
+        }
+
+        public static string GetLocalizedName(GameNameEntry entry, string language)
+        {
+            if (entry == null) return null;
+            return GetLocalizedName(entry.LocalizedNames, entry.ZhName, language);
+        }
+
+        public static string GetLocalizedName(NormalizedNameEntry entry, string language)
+        {
+            if (entry == null) return null;
+            return GetLocalizedName(entry.LocalizedNames, entry.ZhName, language);
+        }
+
+        public static void SetLocalizedName(GameNameEntry entry, string language, string value)
+        {
+            if (entry == null || IsEnglish(language)) return;
+            string norm = NormalizeLanguageCode(language);
+            string clean = NameUtils.TrimOrNull(value);
+            if (entry.LocalizedNames == null)
+            {
+                entry.LocalizedNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            }
+
+            if (string.IsNullOrEmpty(clean))
+            {
+                entry.LocalizedNames.Remove(norm);
+            }
+            else
+            {
+                entry.LocalizedNames[norm] = clean;
+            }
+
+            if (IsSimplifiedChinese(norm))
+            {
+                entry.ZhName = clean;
+            }
+        }
+
+        public static Dictionary<string, string> MergeLocalizedNames(Dictionary<string, string> first, Dictionary<string, string> second)
+        {
+            var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (first != null)
+            {
+                foreach (KeyValuePair<string, string> kv in first)
+                {
+                    string clean = NameUtils.TrimOrNull(kv.Value);
+                    if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrEmpty(clean))
+                    {
+                        merged[NormalizeLanguageCode(kv.Key)] = clean;
+                    }
+                }
+            }
+            if (second != null)
+            {
+                foreach (KeyValuePair<string, string> kv in second)
+                {
+                    string clean = NameUtils.TrimOrNull(kv.Value);
+                    if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrEmpty(clean))
+                    {
+                        merged[NormalizeLanguageCode(kv.Key)] = clean;
+                    }
+                }
+            }
+            return merged;
+        }
+
+        public static LanguageFetchProfile ResolveProfile(string language)
+        {
+            string norm = NormalizeLanguageCode(language);
+            if (IsEnglish(norm))
+            {
+                return new LanguageFetchProfile
+                {
+                    PlayniteCode = "en_US",
+                    SteamLang = "english",
+                    SteamCountry = "US",
+                    WikidataCodes = new string[] { "en" },
+                    WikidataSearchLang = "en",
+                    RequiresCjk = false
+                };
+            }
+
+            if (IsSimplifiedChinese(norm))
+            {
+                return new LanguageFetchProfile
+                {
+                    PlayniteCode = "zh_CN",
+                    SteamLang = "schinese",
+                    SteamCountry = "CN",
+                    WikidataCodes = new string[] { "zh-cn", "zh-hans", "zh", "zh-hk", "zh-tw" },
+                    WikidataSearchLang = "zh",
+                    RequiresCjk = true
+                };
+            }
+
+            if (IsTraditionalChinese(norm))
+            {
+                return new LanguageFetchProfile
+                {
+                    PlayniteCode = "zh_TW",
+                    SteamLang = "tchinese",
+                    SteamCountry = "TW",
+                    WikidataCodes = new string[] { "zh-tw", "zh-hant", "zh-hk", "zh", "zh-hans" },
+                    WikidataSearchLang = "zh",
+                    RequiresCjk = true
+                };
+            }
+
+            string lower = norm.ToLowerInvariant();
+            if (lower.StartsWith("ja")) return MakeProfile("ja_JP", "japanese", "JP", new[] { "ja" }, "ja");
+            if (lower.StartsWith("ko")) return MakeProfile("ko_KR", "koreana", "KR", new[] { "ko" }, "ko");
+            if (lower.StartsWith("fr")) return MakeProfile("fr_FR", "french", "FR", new[] { "fr" }, "fr");
+            if (lower.StartsWith("de")) return MakeProfile("de_DE", "german", "DE", new[] { "de" }, "de");
+            if (lower == "es_ar" || lower == "es_mx" || lower == "es_419") return MakeProfile(norm, "latam", "MX", new[] { "es" }, "es");
+            if (lower.StartsWith("es")) return MakeProfile("es_ES", "spanish", "ES", new[] { "es" }, "es");
+            if (lower.StartsWith("ru")) return MakeProfile("ru_RU", "russian", "RU", new[] { "ru" }, "ru");
+            if (lower == "pt_br") return MakeProfile("pt_BR", "brazilian", "BR", new[] { "pt-br", "pt" }, "pt");
+            if (lower.StartsWith("pt")) return MakeProfile("pt_PT", "portuguese", "PT", new[] { "pt", "pt-br" }, "pt");
+            if (lower.StartsWith("it")) return MakeProfile("it_IT", "italian", "IT", new[] { "it" }, "it");
+            if (lower.StartsWith("pl")) return MakeProfile("pl_PL", "polish", "PL", new[] { "pl" }, "pl");
+            if (lower.StartsWith("tr")) return MakeProfile("tr_TR", "turkish", "TR", new[] { "tr" }, "tr");
+            if (lower.StartsWith("th")) return MakeProfile("th_TH", "thai", "TH", new[] { "th" }, "th");
+            if (lower.StartsWith("uk")) return MakeProfile("uk_UA", "ukrainian", "UA", new[] { "uk" }, "uk");
+            if (lower.StartsWith("vi")) return MakeProfile("vi_VN", "vietnamese", "VN", new[] { "vi" }, "vi");
+            if (lower.StartsWith("nl")) return MakeProfile("nl_NL", "dutch", "NL", new[] { "nl" }, "nl");
+            if (lower.StartsWith("cs")) return MakeProfile("cs_CZ", "czech", "CZ", new[] { "cs" }, "cs");
+            if (lower.StartsWith("hu")) return MakeProfile("hu_HU", "hungarian", "HU", new[] { "hu" }, "hu");
+            if (lower.StartsWith("ro")) return MakeProfile("ro_RO", "romanian", "RO", new[] { "ro" }, "ro");
+            if (lower.StartsWith("sv")) return MakeProfile("sv_SE", "swedish", "SE", new[] { "sv" }, "sv");
+            if (lower.StartsWith("da")) return MakeProfile("da_DK", "danish", "DK", new[] { "da" }, "da");
+            if (lower.StartsWith("fi")) return MakeProfile("fi_FI", "finnish", "FI", new[] { "fi" }, "fi");
+            if (lower.StartsWith("no") || lower.StartsWith("nb")) return MakeProfile("no_NO", "norwegian", "NO", new[] { "nb", "no" }, "nb");
+            if (lower.StartsWith("el")) return MakeProfile("el_GR", "greek", "GR", new[] { "el" }, "el");
+            if (lower.StartsWith("id")) return MakeProfile("id_ID", "indonesian", "ID", new[] { "id" }, "id");
+
+            int u = lower.IndexOf('_');
+            string iso = u > 0 ? lower.Substring(0, u) : lower;
+            return MakeProfile(norm, "english", "US", new[] { iso }, iso);
+        }
+
+        private static LanguageFetchProfile MakeProfile(string code, string steamLang, string cc, string[] wdCodes, string wdSearch)
+        {
+            return new LanguageFetchProfile
+            {
+                PlayniteCode = code,
+                SteamLang = steamLang,
+                SteamCountry = cc,
+                WikidataCodes = wdCodes,
+                WikidataSearchLang = wdSearch,
+                RequiresCjk = false
+            };
         }
     }
 
@@ -97,6 +357,36 @@ namespace PlayniteToolkit
                 }
             }
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Unicode-aware normalization used for comparing titles across scripts (Latin, CJK, Kana, Hangul, Cyrillic, etc.).
+        /// </summary>
+        public static string NormalizeUnicodeLetters(string s)
+        {
+            if (string.IsNullOrEmpty(s))
+            {
+                return string.Empty;
+            }
+
+            string lower = s.ToLowerInvariant();
+            var sb = new StringBuilder(lower.Length);
+            for (int i = 0; i < lower.Length; i++)
+            {
+                char c = lower[i];
+                if (char.IsLetterOrDigit(c))
+                {
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
+        }
+
+        public static bool AreTitlesEquivalent(string a, string b)
+        {
+            string na = NormalizeUnicodeLetters(a);
+            string nb = NormalizeUnicodeLetters(b);
+            return !string.IsNullOrEmpty(na) && string.Equals(na, nb, StringComparison.Ordinal);
         }
 
         public static bool ContainsCjk(string s)
@@ -165,13 +455,11 @@ namespace PlayniteToolkit
                     }
                     else if (isDigit && i > 0 && !(lower[i - 1] >= '0' && lower[i - 1] <= '9'))
                     {
-                        // Also capture trailing digits glued to letters if any, e.g. "GTA5"
                         sb.Append(c);
                     }
                 }
                 else if (c == '\'' || c == '\u2019')
                 {
-                    // Apostrophe inside a word (e.g. "Assassin's") doesn't start a new word
                 }
                 else
                 {
@@ -186,11 +474,6 @@ namespace PlayniteToolkit
             return sb.ToString();
         }
 
-        /// <summary>
-        /// Returns true when the game's native Playnite Name contains CJK characters and we have
-        /// a clean non-CJK English canonical name to normalize it to (keeping DuplicateHider,
-        /// A-Z sorting, and metadata plugins consistent across all platforms).
-        /// </summary>
         public static bool NeedsEnglishNameNormalization(string currentGameName, string enName)
         {
             if (!ContainsCjk(currentGameName))
@@ -205,10 +488,6 @@ namespace PlayniteToolkit
             return !string.Equals(currentGameName.Trim(), cleanEn, StringComparison.Ordinal);
         }
 
-        /// <summary>
-        /// Default display policy: primary title is always English (EnName) when available,
-        /// falling back to the original Playnite game name.
-        /// </summary>
         public static string GetPrimaryDisplayName(string gameName, GameNameEntry entry)
         {
             return ResolvePrimaryName(gameName, entry != null ? entry.EnName : null);
@@ -224,66 +503,76 @@ namespace PlayniteToolkit
             return TrimOrNull(gameName) ?? string.Empty;
         }
 
-        /// <summary>
-        /// Default display policy: subtitle is always Chinese (ZhName) when available
-        /// and distinct from the resolved primary title.
-        /// </summary>
-        public static string GetSubtitleDisplayName(string gameName, GameNameEntry entry)
+        public static string GetSubtitleDisplayName(string gameName, GameNameEntry entry, string activeLanguage = "zh_CN")
         {
-            if (entry == null)
+            if (entry == null || NameLocaleHelper.IsEnglish(activeLanguage))
             {
                 return null;
             }
-            return ResolveSubtitleName(gameName, entry.EnName, entry.ZhName);
+            string locName = NameLocaleHelper.GetLocalizedName(entry, activeLanguage);
+            return ResolveSubtitleName(gameName, entry.EnName, locName, activeLanguage);
         }
 
-        public static string ResolveSubtitleName(string gameName, string enName, string zhName)
+        public static string ResolveSubtitleName(string gameName, string enName, string localizedName, string activeLanguage = "zh_CN")
         {
-            string zh = TrimOrNull(zhName);
-            if (string.IsNullOrEmpty(zh))
+            if (NameLocaleHelper.IsEnglish(activeLanguage))
+            {
+                return null;
+            }
+
+            string loc = TrimOrNull(localizedName);
+            if (string.IsNullOrEmpty(loc))
             {
                 return null;
             }
 
             string primary = ResolvePrimaryName(gameName, enName);
-            string normPrimary = NormalizeName(primary);
-            string normZh = NormalizeName(zh);
-            if (!string.IsNullOrEmpty(normPrimary) && normZh == normPrimary)
+            if (AreTitlesEquivalent(primary, loc))
             {
                 return null;
             }
 
-            return zh;
+            return loc;
         }
 
-        public static string GetAlternateDisplayName(string gameName, GameNameEntry entry)
+        public static string GetAlternateDisplayName(string gameName, GameNameEntry entry, string activeLanguage = "zh_CN")
         {
-            return GetSubtitleDisplayName(gameName, entry);
+            return GetSubtitleDisplayName(gameName, entry, activeLanguage);
         }
 
-        public static string BuildTooltip(string gameName, GameNameEntry entry)
+        public static string BuildTooltip(string gameName, GameNameEntry entry, string activeLanguage = "zh_CN")
         {
             if (entry == null)
             {
                 return null;
             }
-            return BuildTooltip(entry.EnName, entry.ZhName, entry.Aliases);
+            string locName = NameLocaleHelper.GetLocalizedName(entry, activeLanguage);
+            return BuildTooltip(entry.EnName, locName, entry.Aliases, activeLanguage);
         }
 
-        public static string BuildTooltip(string enName, string zhName, List<string> aliases)
+        public static string BuildTooltip(string enName, string localizedName, List<string> aliases, string activeLanguage = "zh_CN")
         {
             var lines = new List<string>();
-            string en = TrimOrNull(enName);
-            string zh = TrimOrNull(zhName);
+            bool isEnglish = NameLocaleHelper.IsEnglish(activeLanguage);
 
-            if (!string.IsNullOrEmpty(en))
+            if (!isEnglish)
             {
-                lines.Add("英文名: " + en);
+                string en = TrimOrNull(enName);
+                string loc = TrimOrNull(localizedName);
+
+                if (!string.IsNullOrEmpty(en))
+                {
+                    lines.Add(Loc.Format("LOCPlayniteToolkit_Multilingual_TipEn", "English: {0}", en));
+                }
+                if (!string.IsNullOrEmpty(loc))
+                {
+                    string locLine = NameLocaleHelper.IsSimplifiedChinese(activeLanguage)
+                        ? Loc.Format("LOCPlayniteToolkit_Multilingual_TipZh", "Chinese: {0}", loc)
+                        : Loc.Format("LOCPlayniteToolkit_Multilingual_TipLocal", "Localized ({0}): {1}", NameLocaleHelper.NormalizeLanguageCode(activeLanguage), loc);
+                    lines.Add(locLine);
+                }
             }
-            if (!string.IsNullOrEmpty(zh))
-            {
-                lines.Add("中文名: " + zh);
-            }
+
             if (aliases != null && aliases.Count > 0)
             {
                 var nonEmpty = new List<string>();
@@ -297,7 +586,7 @@ namespace PlayniteToolkit
                 }
                 if (nonEmpty.Count > 0)
                 {
-                    lines.Add("别名: " + string.Join(", ", nonEmpty.ToArray()));
+                    lines.Add(Loc.Format("LOCPlayniteToolkit_Multilingual_TipAliases", "Aliases: {0}", string.Join(", ", nonEmpty.ToArray())));
                 }
             }
 
@@ -316,7 +605,6 @@ namespace PlayniteToolkit
             }
 
             string s = title.Trim();
-            // Strip wrapping Chinese book title marks 《》 or 「」
             if (s.Length >= 2 && ((s[0] == '\u300a' && s[s.Length - 1] == '\u300b') || (s[0] == '\u300c' && s[s.Length - 1] == '\u300d')))
             {
                 s = s.Substring(1, s.Length - 2).Trim();
@@ -326,7 +614,6 @@ namespace PlayniteToolkit
             s = RegionBracketRegex.Replace(s, " ");
             s = MultiSpaceRegex.Replace(s, " ").Trim();
 
-            // Strip trailing standalone platform/language tags after dash or space
             string[] trailingTags = new string[]
             {
                 " - PS4 & PS5", " - PS4", " - PS5", " PS4 & PS5", " PS4", " PS5",

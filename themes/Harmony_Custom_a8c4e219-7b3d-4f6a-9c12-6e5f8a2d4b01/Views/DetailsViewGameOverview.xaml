@@ -663,9 +663,9 @@
                                                                         </ProgressBar.Resources>
                                                                     </ProgressBar>
 
-                                                                    <!-- 成就完成度百分比（全平台通用，100% 高亮） -->
+                                                                    <!-- Achievement progress percentage (100% highlighted) -->
                                                                     <TextBlock Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.ProgressionText, FallbackValue='', TargetNullValue=''}"
-                                                                               FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="成就完成度">
+                                                                               FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="{DynamicResource LOCPlayniteToolkit_Theme_AchProgressTip}">
                                                                         <TextBlock.Style>
                                                                             <Style TargetType="TextBlock">
                                                                                 <Setter Property="Foreground" Value="{DynamicResource TextBrushDarker}" />
@@ -688,7 +688,7 @@
                                                                     <!-- PSN 奖杯分项（白金 / 金 / 银 / 铜） -->
                                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0"
                                                                                 Visibility="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.HasTrophyTypes, FallbackValue=Collapsed, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="白金杯">
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="{DynamicResource LOCPlayAch_Trophy_Platinum}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
                                                                                     <Setter Property="Visibility" Value="Visible" />
@@ -708,7 +708,7 @@
                                                                             <TextBlock x:Name="PA_PlatTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyPlatinumTotal, FallbackValue=0, TargetNullValue=0}" Foreground="#FFC8E6FF" FontWeight="Medium" VerticalAlignment="Center" />
                                                                         </StackPanel>
 
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="金杯">
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="{DynamicResource LOCPlayAch_Trophy_Gold}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
                                                                                     <Setter Property="Visibility" Value="Visible" />
@@ -728,7 +728,7 @@
                                                                             <TextBlock x:Name="PA_GoldTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyGoldTotal, FallbackValue=0, TargetNullValue=0}" Foreground="#FFF8DF98" FontWeight="Medium" VerticalAlignment="Center" />
                                                                         </StackPanel>
 
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="银杯">
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="{DynamicResource LOCPlayAch_Trophy_Silver}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
                                                                                     <Setter Property="Visibility" Value="Visible" />
@@ -748,7 +748,7 @@
                                                                             <TextBlock x:Name="PA_SilverTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophySilverTotal, FallbackValue=0, TargetNullValue=0}" Foreground="#FFDCE3EC" FontWeight="Medium" VerticalAlignment="Center" />
                                                                         </StackPanel>
 
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="铜杯">
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="{DynamicResource LOCPlayAch_Trophy_Bronze}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
                                                                                     <Setter Property="Visibility" Value="Visible" />
@@ -769,8 +769,8 @@
                                                                         </StackPanel>
                                                                     </StackPanel>
 
-                                                                    <!-- Xbox / 平台点数（Gamerscore） -->
-                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="平台成就点数 (Gamerscore)">
+                                                                    <!-- Xbox / Platform Points (Gamerscore) -->
+                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="{DynamicResource LOCPlayAch_Score_Gamerscore}">
                                                                         <StackPanel.Style>
                                                                             <Style TargetType="StackPanel">
                                                                                 <Setter Property="Visibility" Value="Visible" />
@@ -795,9 +795,9 @@
                                                                     <!-- 非 PSN 游戏（Steam / Xbox 等）：全成就徽章 + 4 档稀有度统计（极其稀有 / 稀有 / 罕见 / 普通） -->
                                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0"
                                                                                 Visibility="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.HasTrophyTypes, FallbackValue=Collapsed, Converter={StaticResource InvertedBooleanToVisibilityConverter}}">
-                                                                        <!-- Steam 100% 蓝丝带（完美游戏） -->
+                                                                        <!-- Steam 100% Blue Ribbon (Perfect Game) -->
                                                                         <Border Background="#2E1A9FFF" BorderBrush="#9966C0F4" BorderThickness="1" CornerRadius="4"
-                                                                                Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="Steam 完美游戏 (100% 全成就)">
+                                                                                Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{DynamicResource LOCPlayniteToolkit_Theme_PerfectGameTip}">
                                                                             <Border.Style>
                                                                                 <Style TargetType="Border">
                                                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -814,13 +814,13 @@
                                                                             </Border.Style>
                                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                                                 <Path Width="11" Height="12" Stretch="Uniform" Fill="#FF66C0F4" Data="{DynamicResource AchSteamRibbonGeometry}" Margin="0,0,3.5,0" VerticalAlignment="Center" />
-                                                                                <TextBlock Text="完美游戏" Foreground="#FFC8EBFF" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                                <TextBlock Text="{DynamicResource LOCPlayniteToolkit_Theme_PerfectGame}" Foreground="#FFC8EBFF" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                                             </StackPanel>
                                                                         </Border>
 
-                                                                        <!-- Xbox / 其他非 Steam 平台：Mythic 全成就徽章 -->
+                                                                        <!-- Xbox / Non-Steam Mythic Badge -->
                                                                         <Border Background="#2E86C8FF" BorderBrush="#8886C8FF" BorderThickness="1" CornerRadius="4"
-                                                                                Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="全成就达成 (Mythic)">
+                                                                                Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{DynamicResource LOCPlayniteToolkit_Theme_MythicTip}">
                                                                             <Border.Style>
                                                                                 <Style TargetType="Border">
                                                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -836,12 +836,12 @@
                                                                             </Border.Style>
                                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                                                 <Path Width="11" Height="11" Stretch="Uniform" Fill="#FF86C8FF" Data="{DynamicResource AchMythicStarGeometry}" Margin="0,0,3,0" VerticalAlignment="Center" />
-                                                                                <TextBlock Text="Mythic" Foreground="#FFC8E6FF" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                                <TextBlock Text="{DynamicResource LOCPlayAch_Badge_Mythic}" Foreground="#FFC8E6FF" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                                             </StackPanel>
                                                                         </Border>
 
-                                                                        <!-- 极其稀有 -->
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="极其稀有 / 神话成就">
+                                                                        <!-- Ultra Rare -->
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{DynamicResource LOCPlayAch_Rarity_UltraRare}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
                                                                                     <Setter Property="Visibility" Value="Visible" />
@@ -861,8 +861,8 @@
                                                                             <TextBlock x:Name="PA_URTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TotalUltraRarePossible, FallbackValue=0, TargetNullValue=0}" Foreground="#FFC8E6FF" FontWeight="Medium" VerticalAlignment="Center" />
                                                                         </StackPanel>
 
-                                                                        <!-- 稀有 -->
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="稀有成就">
+                                                                        <!-- Rare -->
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{DynamicResource LOCPlayAch_Rarity_Rare}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
                                                                                     <Setter Property="Visibility" Value="Visible" />
@@ -882,8 +882,8 @@
                                                                             <TextBlock x:Name="PA_RareTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TotalRarePossible, FallbackValue=0, TargetNullValue=0}" Foreground="#FFF8DF98" FontWeight="Medium" VerticalAlignment="Center" />
                                                                         </StackPanel>
 
-                                                                        <!-- 罕见 -->
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="罕见成就">
+                                                                        <!-- Uncommon -->
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{DynamicResource LOCPlayAch_Rarity_Uncommon}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
                                                                                     <Setter Property="Visibility" Value="Visible" />
@@ -903,8 +903,8 @@
                                                                             <TextBlock x:Name="PA_UncommonTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TotalUncommonPossible, FallbackValue=0, TargetNullValue=0}" Foreground="#FFDCE3EC" FontWeight="Medium" VerticalAlignment="Center" />
                                                                         </StackPanel>
 
-                                                                        <!-- 普通 -->
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="普通成就">
+                                                                        <!-- Common -->
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="{DynamicResource LOCPlayAch_Rarity_Common}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
                                                                                     <Setter Property="Visibility" Value="Visible" />

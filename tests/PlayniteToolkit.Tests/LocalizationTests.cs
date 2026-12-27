@@ -16,6 +16,10 @@ namespace PlayniteToolkit.Tests
             @"Loc\.(?:Get|Format)\(\s*""(LOCPlayniteToolkit_[A-Za-z0-9_]+)""",
             RegexOptions.Compiled);
 
+        private static readonly Regex ThemeLocKeyUsageRx = new Regex(
+            @"DynamicResource\s+(LOCPlayniteToolkit_[A-Za-z0-9_]+)",
+            RegexOptions.Compiled);
+
         private static readonly Regex FormatPlaceholderRx = new Regex(
             @"\{(\d+)(?:[^}]*)\}",
             RegexOptions.Compiled);
@@ -95,7 +99,7 @@ namespace PlayniteToolkit.Tests
                 }
                 Assert.True(placeholderMismatches.Count == 0, "Format placeholder mismatch between en_US and zh_CN: " + string.Join(", ", placeholderMismatches));
 
-                // 3. Every Loc.Get / Loc.Format key referenced in C# exists in both dictionaries
+                // 3. Every Loc.Get / Loc.Format key in C# and DynamicResource key in theme XAML exists in both dictionaries
                 var usedKeys = new HashSet<string>(StringComparer.Ordinal);
                 foreach (string csFile in Directory.GetFiles(pluginRoot, "*.cs", SearchOption.AllDirectories))
                 {
@@ -108,6 +112,20 @@ namespace PlayniteToolkit.Tests
                     foreach (Match m in LocKeyUsageRx.Matches(text))
                     {
                         usedKeys.Add(m.Groups[1].Value);
+                    }
+                }
+
+                string repoRoot = Directory.GetParent(Directory.GetParent(pluginRoot).FullName).FullName;
+                string themesRoot = Path.Combine(repoRoot, "themes");
+                if (Directory.Exists(themesRoot))
+                {
+                    foreach (string xamlFile in Directory.GetFiles(themesRoot, "*.xaml", SearchOption.AllDirectories))
+                    {
+                        string text = File.ReadAllText(xamlFile);
+                        foreach (Match m in ThemeLocKeyUsageRx.Matches(text))
+                        {
+                            usedKeys.Add(m.Groups[1].Value);
+                        }
                     }
                 }
 

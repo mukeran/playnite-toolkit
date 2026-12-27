@@ -107,16 +107,15 @@ namespace PlayniteToolkit
             fp.CoreNumbers = new List<string>();
 
             string primaryName = null;
-            string subtitleName = null;
-            string tooltip = null;
+            string canonicalZh = null;
             if (store != null)
             {
-                store.ResolveDisplay(game, out primaryName, out subtitleName, out tooltip);
+                store.ResolveCanonicalNames(game, out primaryName, out canonicalZh);
             }
 
             string rawName = game != null ? (game.Name ?? string.Empty) : string.Empty;
             fp.CanonicalEn = !string.IsNullOrWhiteSpace(primaryName) ? primaryName.Trim() : rawName.Trim();
-            fp.CanonicalZh = NameUtils.TrimOrNull(subtitleName);
+            fp.CanonicalZh = NameUtils.TrimOrNull(canonicalZh);
             fp.NormEnFromStore = NormAlnum(fp.CanonicalEn);
             fp.NormZh = NormAlnum(fp.CanonicalZh);
 

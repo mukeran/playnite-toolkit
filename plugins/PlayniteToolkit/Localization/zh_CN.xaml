@@ -127,8 +127,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Settings_CompactRowsTip">在跨平台合并页与 PS5 控制台默认使用紧凑单行视图。</sys:String>
 
     <sys:String x:Key="LOCPlayniteToolkit_Settings_SecMultilingual">多语言名称与搜索</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplay">双语标题显示</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplayTip">英文主标题 + 中文副标题，关闭恢复原名。</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplay">双语标题显示（非英语界面）</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplayTip">英文主标题 + 当前 Playnite 语言副标题；Playnite 设为英语时自动隐藏副标题。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetch">刷新库自动在线补全</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetchTip">从 Steam / Wikidata 拉取官方中英文名。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiNormalize">中文主名规范化为英文</sys:String>
@@ -571,8 +571,10 @@
 
     <!-- Edit Multilingual Name Dialog -->
     <sys:String x:Key="LOCPlayniteToolkit_EditName_Title">编辑多语言名称 / 别名</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_EditName_Hint">默认显示英文主标题 + 中文副标题，可勾选同步更新 Playnite 游戏主名。</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_EditName_Hint">英文主标题 + 当前 Playnite 语言副标题，可勾选同步更新 Playnite 游戏主名。</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_EditName_HintEn">当前为英语界面，仅显示英文主标题；自定义别名仍可用于全局搜索。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_ZhLabel">中文名</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_EditName_LocalizedLabelFormat">本地化名称 ({0})</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_EnLabel">英文名</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_AliasLabel">自定义别名（逗号分隔，例如：黑猴, 悟空, bmw）</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_SyncGameName">保存时同步将英文名写入游戏主名 (Game.Name)</sys:String>
@@ -584,6 +586,17 @@
     <sys:String x:Key="LOCPlayniteToolkit_EditName_StatusNotFound">未找到在线匹配结果，可手动填写。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_StatusSuccess">在线匹配成功 (来源: {0})，请确认后保存。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_StatusSaveFail">保存失败: {0}</sys:String>
+
+    <sys:String x:Key="LOCPlayniteToolkit_Multilingual_TipEn">英文名: {0}</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Multilingual_TipZh">中文名: {0}</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Multilingual_TipLocal">本地化名称 ({0}): {1}</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Multilingual_TipAliases">别名: {0}</sys:String>
+
+    <!-- Theme Achievement Badges & Tooltips (Harmony Enhanced) -->
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_AchProgressTip">成就完成度</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGame">完美游戏</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam 完美游戏 (100% 全成就)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">全成就达成 (Mythic)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">SKU 元数据确认试玩版 ({0})</sys:String>

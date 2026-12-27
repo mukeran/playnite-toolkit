@@ -18,22 +18,44 @@ namespace PlayniteToolkit
         private readonly string _filePath;
         private NameDatabase _db;
         private DateTime _lastLoadedWriteTimeUtc;
+        private string _activeLanguage;
 
         public string FilePath
         {
             get { return _filePath; }
         }
 
-        public NameStore(string pluginUserDataPath)
+        public string ActiveLanguage
+        {
+            get
+            {
+                lock (_sync)
+                {
+                    return _activeLanguage;
+                }
+            }
+        }
+
+        public NameStore(string pluginUserDataPath, string activeLanguage = "en_US")
         {
             if (string.IsNullOrEmpty(pluginUserDataPath))
             {
                 throw new ArgumentException("pluginUserDataPath must not be empty.", "pluginUserDataPath");
             }
             _filePath = Path.Combine(pluginUserDataPath, "names.json");
+            _activeLanguage = NameLocaleHelper.NormalizeLanguageCode(activeLanguage);
             _db = new NameDatabase();
             _lastLoadedWriteTimeUtc = DateTime.MinValue;
             LoadFromDiskLocked();
+        }
+
+        public void SetActiveLanguage(string language)
+        {
+            string norm = NameLocaleHelper.NormalizeLanguageCode(language);
+            lock (_sync)
+            {
+                _activeLanguage = norm;
+            }
         }
 
         public void ReloadFromDisk()
@@ -54,7 +76,9 @@ namespace PlayniteToolkit
         }
 
         /// <summary>
-        /// Fast, clone-free display resolution for UI controls (including virtualized list items).
+        /// Fast, clone-free display resolution respecting the active Playnite UI language:
+        /// - English UI: single English primary title, no foreign subtitle.
+        /// - Non-English UI: English primary title + subtitle in the active Playnite language.
         /// </summary>
         public void ResolveDisplay(Game game, out string primaryName, out string subtitleName, out string tooltip)
         {
@@ -71,17 +95,19 @@ namespace PlayniteToolkit
             string normKey = NameUtils.NormalizeName(rawName);
 
             string enName = null;
-            string zhName = null;
+            string locName = null;
             List<string> aliases = null;
+            string lang;
             bool found = false;
 
             lock (_sync)
             {
+                lang = _activeLanguage;
                 GameNameEntry byId;
                 if (_db.ByGameId.TryGetValue(idKey, out byId) && byId != null)
                 {
                     enName = byId.EnName;
-                    zhName = byId.ZhName;
+                    locName = NameLocaleHelper.GetLocalizedName(byId, lang);
                     aliases = byId.Aliases;
                     found = true;
                 }
@@ -91,7 +117,7 @@ namespace PlayniteToolkit
                     if (_db.ByNormalizedName.TryGetValue(normKey, out byNorm) && byNorm != null)
                     {
                         enName = byNorm.EnName;
-                        zhName = byNorm.ZhName;
+                        locName = NameLocaleHelper.GetLocalizedName(byNorm, lang);
                         aliases = byNorm.Aliases;
                         found = true;
                     }
@@ -100,8 +126,8 @@ namespace PlayniteToolkit
                 if (found)
                 {
                     primaryName = NameUtils.ResolvePrimaryName(rawName, enName);
-                    subtitleName = NameUtils.ResolveSubtitleName(rawName, enName, zhName);
-                    tooltip = NameUtils.BuildTooltip(enName, zhName, aliases);
+                    subtitleName = NameUtils.ResolveSubtitleName(rawName, enName, locName, lang);
+                    tooltip = NameUtils.BuildTooltip(enName, locName, aliases, lang);
                     return;
                 }
             }
@@ -109,6 +135,43 @@ namespace PlayniteToolkit
             primaryName = NameUtils.TrimOrNull(rawName) ?? string.Empty;
             subtitleName = null;
             tooltip = null;
+        }
+
+        /// <summary>
+        /// Language-independent canonical English + Chinese lookup for cross-platform merge matching.
+        /// </summary>
+        public void ResolveCanonicalNames(Game game, out string enName, out string zhName)
+        {
+            enName = null;
+            zhName = null;
+            if (game == null) return;
+
+            string rawName = game.Name;
+            string idKey = game.Id.ToString().ToLowerInvariant();
+            string normKey = NameUtils.NormalizeName(rawName);
+
+            lock (_sync)
+            {
+                GameNameEntry byId;
+                if (_db.ByGameId.TryGetValue(idKey, out byId) && byId != null)
+                {
+                    enName = NameUtils.ResolvePrimaryName(rawName, byId.EnName);
+                    zhName = NameLocaleHelper.GetLocalizedName(byId, "zh_CN");
+                    return;
+                }
+                if (!string.IsNullOrEmpty(normKey))
+                {
+                    NormalizedNameEntry byNorm;
+                    if (_db.ByNormalizedName.TryGetValue(normKey, out byNorm) && byNorm != null)
+                    {
+                        enName = NameUtils.ResolvePrimaryName(rawName, byNorm.EnName);
+                        zhName = NameLocaleHelper.GetLocalizedName(byNorm, "zh_CN");
+                        return;
+                    }
+                }
+            }
+
+            enName = NameUtils.TrimOrNull(rawName) ?? string.Empty;
         }
 
         public GameNameEntry ResolveEntry(Game game)
@@ -137,6 +200,9 @@ namespace PlayniteToolkit
                         var resolved = new GameNameEntry();
                         resolved.ZhName = byNorm.ZhName;
                         resolved.EnName = byNorm.EnName;
+                        resolved.LocalizedNames = byNorm.LocalizedNames != null
+                            ? new Dictionary<string, string>(byNorm.LocalizedNames, StringComparer.OrdinalIgnoreCase)
+                            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                         resolved.Aliases = byNorm.Aliases != null ? new List<string>(byNorm.Aliases) : new List<string>();
                         resolved.Source = "normalized";
                         resolved.Manual = false;
@@ -150,6 +216,11 @@ namespace PlayniteToolkit
 
         public bool HasEntryForGame(Game game)
         {
+            return HasEntryForGame(game, ActiveLanguage);
+        }
+
+        public bool HasEntryForGame(Game game, string language)
+        {
             if (game == null)
             {
                 return false;
@@ -157,13 +228,18 @@ namespace PlayniteToolkit
 
             string idKey = game.Id.ToString().ToLowerInvariant();
             string normKey = NameUtils.NormalizeName(game.Name);
+            bool isEnglish = NameLocaleHelper.IsEnglish(language);
 
             lock (_sync)
             {
                 GameNameEntry byId;
                 if (_db.ByGameId.TryGetValue(idKey, out byId) && byId != null)
                 {
-                    return true;
+                    if (byId.Manual) return true;
+                    if (isEnglish) return !string.IsNullOrEmpty(byId.EnName);
+                    if (!string.IsNullOrEmpty(NameLocaleHelper.GetLocalizedName(byId, language))) return true;
+                    // For zh_CN legacy cache entries that only recorded EnName (game has no Chinese title), treat as resolved
+                    if (NameLocaleHelper.IsSimplifiedChinese(language) && !string.IsNullOrEmpty(byId.EnName)) return true;
                 }
 
                 if (!string.IsNullOrEmpty(normKey))
@@ -171,10 +247,9 @@ namespace PlayniteToolkit
                     NormalizedNameEntry byNorm;
                     if (_db.ByNormalizedName.TryGetValue(normKey, out byNorm) && byNorm != null)
                     {
-                        if (!string.IsNullOrEmpty(byNorm.ZhName) || !string.IsNullOrEmpty(byNorm.EnName))
-                        {
-                            return true;
-                        }
+                        if (isEnglish) return !string.IsNullOrEmpty(byNorm.EnName);
+                        if (!string.IsNullOrEmpty(NameLocaleHelper.GetLocalizedName(byNorm, language))) return true;
+                        if (NameLocaleHelper.IsSimplifiedChinese(language) && !string.IsNullOrEmpty(byNorm.EnName)) return true;
                     }
                 }
             }
@@ -205,8 +280,18 @@ namespace PlayniteToolkit
 
             string zh = NameUtils.TrimOrNull(fetched.ZhName);
             string en = NameUtils.TrimOrNull(fetched.EnName);
+            Dictionary<string, string> locNames = NameLocaleHelper.MergeLocalizedNames(fetched.LocalizedNames, null);
+            if (!string.IsNullOrEmpty(zh) && !locNames.ContainsKey("zh_CN"))
+            {
+                locNames["zh_CN"] = zh;
+            }
+            else if (string.IsNullOrEmpty(zh) && locNames.ContainsKey("zh_CN"))
+            {
+                zh = locNames["zh_CN"];
+            }
+
             List<string> aliases = NameUtils.MergeAliases(fetched.Aliases, null);
-            if (string.IsNullOrEmpty(zh) && string.IsNullOrEmpty(en) && aliases.Count == 0)
+            if (string.IsNullOrEmpty(zh) && string.IsNullOrEmpty(en) && locNames.Count == 0 && aliases.Count == 0)
             {
                 return false;
             }
@@ -227,6 +312,11 @@ namespace PlayniteToolkit
                 var entry = new GameNameEntry();
                 entry.ZhName = zh ?? (existing != null ? existing.ZhName : null);
                 entry.EnName = en ?? (existing != null ? existing.EnName : null);
+                entry.LocalizedNames = NameLocaleHelper.MergeLocalizedNames(existing != null ? existing.LocalizedNames : null, locNames);
+                if (!string.IsNullOrEmpty(entry.ZhName) && !entry.LocalizedNames.ContainsKey("zh_CN"))
+                {
+                    entry.LocalizedNames["zh_CN"] = entry.ZhName;
+                }
                 entry.Aliases = NameUtils.MergeAliases(existing != null ? existing.Aliases : null, aliases);
                 entry.Source = string.IsNullOrEmpty(fetched.Source) ? "auto" : fetched.Source;
                 entry.Manual = false;
@@ -236,6 +326,10 @@ namespace PlayniteToolkit
                 UpsertNormalizedIndexLocked(normKey, entry);
                 UpsertNormalizedIndexLocked(NameUtils.NormalizeName(entry.EnName), entry);
                 UpsertNormalizedIndexLocked(NameUtils.NormalizeName(entry.ZhName), entry);
+                foreach (KeyValuePair<string, string> kv in entry.LocalizedNames)
+                {
+                    UpsertNormalizedIndexLocked(NameUtils.NormalizeName(kv.Value), entry);
+                }
 
                 if (saveImmediately)
                 {
@@ -259,6 +353,15 @@ namespace PlayniteToolkit
             var cleanEntry = new GameNameEntry();
             cleanEntry.ZhName = NameUtils.TrimOrNull(manualEntry.ZhName);
             cleanEntry.EnName = NameUtils.TrimOrNull(manualEntry.EnName);
+            cleanEntry.LocalizedNames = NameLocaleHelper.MergeLocalizedNames(manualEntry.LocalizedNames, null);
+            if (!string.IsNullOrEmpty(cleanEntry.ZhName))
+            {
+                cleanEntry.LocalizedNames["zh_CN"] = cleanEntry.ZhName;
+            }
+            else if (cleanEntry.LocalizedNames.ContainsKey("zh_CN"))
+            {
+                cleanEntry.ZhName = cleanEntry.LocalizedNames["zh_CN"];
+            }
             cleanEntry.Aliases = NameUtils.MergeAliases(manualEntry.Aliases, null);
             cleanEntry.Source = string.IsNullOrEmpty(manualEntry.Source) ? "manual" : manualEntry.Source;
             cleanEntry.Manual = true;
@@ -272,6 +375,10 @@ namespace PlayniteToolkit
                 UpsertNormalizedIndexLocked(normKey, cleanEntry, true);
                 UpsertNormalizedIndexLocked(NameUtils.NormalizeName(cleanEntry.EnName), cleanEntry, false);
                 UpsertNormalizedIndexLocked(NameUtils.NormalizeName(cleanEntry.ZhName), cleanEntry, false);
+                foreach (KeyValuePair<string, string> kv in cleanEntry.LocalizedNames)
+                {
+                    UpsertNormalizedIndexLocked(NameUtils.NormalizeName(kv.Value), cleanEntry, false);
+                }
 
                 SaveToDiskLocked();
             }
@@ -288,7 +395,9 @@ namespace PlayniteToolkit
             {
                 return;
             }
-            if (string.IsNullOrEmpty(entry.ZhName) && string.IsNullOrEmpty(entry.EnName) && (entry.Aliases == null || entry.Aliases.Count == 0))
+            if (string.IsNullOrEmpty(entry.ZhName) && string.IsNullOrEmpty(entry.EnName) &&
+                (entry.LocalizedNames == null || entry.LocalizedNames.Count == 0) &&
+                (entry.Aliases == null || entry.Aliases.Count == 0))
             {
                 return;
             }
@@ -301,12 +410,14 @@ namespace PlayniteToolkit
             {
                 normEntry.ZhName = entry.ZhName;
                 normEntry.EnName = entry.EnName;
+                normEntry.LocalizedNames = NameLocaleHelper.MergeLocalizedNames(entry.LocalizedNames, null);
                 normEntry.Aliases = entry.Aliases != null ? new List<string>(entry.Aliases) : new List<string>();
             }
             else
             {
                 normEntry.ZhName = entry.ZhName ?? (existingNorm != null ? existingNorm.ZhName : null);
                 normEntry.EnName = entry.EnName ?? (existingNorm != null ? existingNorm.EnName : null);
+                normEntry.LocalizedNames = NameLocaleHelper.MergeLocalizedNames(existingNorm != null ? existingNorm.LocalizedNames : null, entry.LocalizedNames);
                 normEntry.Aliases = NameUtils.MergeAliases(existingNorm != null ? existingNorm.Aliases : null, entry.Aliases);
             }
             _db.ByNormalizedName[key] = normEntry;
@@ -362,7 +473,6 @@ namespace PlayniteToolkit
 
                 NameDatabase diskDb = NormalizeDatabase(ReadDatabaseFile(_filePath));
 
-                // Merge in-memory changes on top of fresh disk state so external pre-fetcher updates are preserved
                 foreach (var kvp in _db.ByGameId)
                 {
                     GameNameEntry diskEntry;
@@ -374,13 +484,22 @@ namespace PlayniteToolkit
                     {
                         diskDb.ByGameId[kvp.Key] = kvp.Value.Clone();
                     }
+                    else
+                    {
+                        diskEntry.LocalizedNames = NameLocaleHelper.MergeLocalizedNames(diskEntry.LocalizedNames, kvp.Value.LocalizedNames);
+                    }
                 }
 
                 foreach (var kvp in _db.ByNormalizedName)
                 {
-                    if (!diskDb.ByNormalizedName.ContainsKey(kvp.Key))
+                    NormalizedNameEntry diskNorm;
+                    if (!diskDb.ByNormalizedName.TryGetValue(kvp.Key, out diskNorm) || diskNorm == null)
                     {
                         diskDb.ByNormalizedName[kvp.Key] = kvp.Value.Clone();
+                    }
+                    else
+                    {
+                        diskNorm.LocalizedNames = NameLocaleHelper.MergeLocalizedNames(diskNorm.LocalizedNames, kvp.Value.LocalizedNames);
                     }
                 }
 
@@ -426,6 +545,11 @@ namespace PlayniteToolkit
                     var entry = new GameNameEntry();
                     entry.ZhName = NameUtils.TrimOrNull(kvp.Value.ZhName);
                     entry.EnName = NameUtils.TrimOrNull(kvp.Value.EnName);
+                    entry.LocalizedNames = NameLocaleHelper.MergeLocalizedNames(kvp.Value.LocalizedNames, null);
+                    if (!string.IsNullOrEmpty(entry.ZhName) && !entry.LocalizedNames.ContainsKey("zh_CN"))
+                    {
+                        entry.LocalizedNames["zh_CN"] = entry.ZhName;
+                    }
                     entry.Aliases = NameUtils.MergeAliases(kvp.Value.Aliases, null);
                     entry.Source = NameUtils.TrimOrNull(kvp.Value.Source);
                     entry.Manual = kvp.Value.Manual;
@@ -449,6 +573,11 @@ namespace PlayniteToolkit
                     var entry = new NormalizedNameEntry();
                     entry.ZhName = NameUtils.TrimOrNull(kvp.Value.ZhName);
                     entry.EnName = NameUtils.TrimOrNull(kvp.Value.EnName);
+                    entry.LocalizedNames = NameLocaleHelper.MergeLocalizedNames(kvp.Value.LocalizedNames, null);
+                    if (!string.IsNullOrEmpty(entry.ZhName) && !entry.LocalizedNames.ContainsKey("zh_CN"))
+                    {
+                        entry.LocalizedNames["zh_CN"] = entry.ZhName;
+                    }
                     entry.Aliases = NameUtils.MergeAliases(kvp.Value.Aliases, null);
                     normalized.ByNormalizedName[normKey] = entry;
                 }
@@ -465,7 +594,7 @@ namespace PlayniteToolkit
                 Directory.CreateDirectory(dir);
             }
 
-            _db.Version = 1;
+            _db.Version = 2;
             string json = JsonConvert.SerializeObject(_db, Formatting.Indented);
             string tmpPath = _filePath + ".tmp";
 

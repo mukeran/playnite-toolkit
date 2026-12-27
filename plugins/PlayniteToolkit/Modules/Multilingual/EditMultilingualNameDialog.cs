@@ -58,6 +58,9 @@ namespace PlayniteToolkit
                 Background = Brushes.Transparent
             };
 
+            string activeLang = plugin.Store != null ? plugin.Store.ActiveLanguage : "en_US";
+            bool isEnglishUi = NameLocaleHelper.IsEnglish(activeLang);
+
             string primaryName = NameUtils.GetPrimaryDisplayName(game.Name, existing);
             string rawGameName = NameUtils.TrimOrNull(game.Name) ?? string.Empty;
             string headerText = (!string.IsNullOrEmpty(rawGameName) && !string.Equals(primaryName, rawGameName, StringComparison.Ordinal))
@@ -65,13 +68,22 @@ namespace PlayniteToolkit
                 : primaryName;
             root.Children.Add(ToolkitUi.CreateTitle(headerText, 15));
 
-            var hintBlock = ToolkitUi.CreateMutedHint(Loc.Get("LOCPlayniteToolkit_EditName_Hint", "Displays English primary title with Chinese subtitle. Optionally sync Game.Name on save."));
+            var hintBlock = ToolkitUi.CreateMutedHint(isEnglishUi
+                ? Loc.Get("LOCPlayniteToolkit_EditName_HintEn", "English UI displays a single English title; custom aliases still work in global search.")
+                : Loc.Get("LOCPlayniteToolkit_EditName_Hint", "Displays English primary title with a localized subtitle for the current Playnite language."));
             hintBlock.Margin = new Thickness(0, 3, 0, 12);
             root.Children.Add(hintBlock);
 
-            root.Children.Add(CreateFieldLabel(Loc.Get("LOCPlayniteToolkit_EditName_ZhLabel", "Chinese Name")));
-            TextBox zhBox = CreateInputBox(existing != null ? existing.ZhName : string.Empty);
-            root.Children.Add(zhBox);
+            TextBox locBox = null;
+            if (!isEnglishUi)
+            {
+                string locLabel = NameLocaleHelper.IsSimplifiedChinese(activeLang)
+                    ? Loc.Get("LOCPlayniteToolkit_EditName_ZhLabel", "Chinese Name")
+                    : Loc.Format("LOCPlayniteToolkit_EditName_LocalizedLabelFormat", "Localized Name ({0})", activeLang);
+                root.Children.Add(CreateFieldLabel(locLabel));
+                locBox = CreateInputBox(existing != null ? NameLocaleHelper.GetLocalizedName(existing, activeLang) : string.Empty);
+                root.Children.Add(locBox);
+            }
 
             root.Children.Add(CreateFieldLabel(Loc.Get("LOCPlayniteToolkit_EditName_EnLabel", "English Name")));
             TextBox enBox = CreateInputBox(existing != null ? existing.EnName : string.Empty);
@@ -139,7 +151,7 @@ namespace PlayniteToolkit
                     string errorMsg = null;
                     try
                     {
-                        fetched = await BilingualNameFetcher.FetchForGameAsync(game, cts.Token).ConfigureAwait(false);
+                        fetched = await BilingualNameFetcher.FetchForGameAsync(game, activeLang, cts.Token).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {
@@ -166,14 +178,15 @@ namespace PlayniteToolkit
                                 return;
                             }
 
-                            if (fetched == null || (string.IsNullOrEmpty(fetched.ZhName) && string.IsNullOrEmpty(fetched.EnName)))
+                            string fetchedLoc = fetched != null ? NameLocaleHelper.GetLocalizedName(fetched, activeLang) : null;
+                            if (fetched == null || (string.IsNullOrEmpty(fetchedLoc) && string.IsNullOrEmpty(fetched.EnName)))
                             {
                                 ToolkitUi.BindToneForeground(statusBlock, ToolkitPillTone.Warning);
                                 statusBlock.Text = Loc.Get("LOCPlayniteToolkit_EditName_StatusNotFound", "No online match found; fill in manually.");
                                 return;
                             }
 
-                            if (!string.IsNullOrEmpty(fetched.ZhName)) zhBox.Text = fetched.ZhName;
+                            if (locBox != null && !string.IsNullOrEmpty(fetchedLoc)) locBox.Text = fetchedLoc;
                             if (!string.IsNullOrEmpty(fetched.EnName)) enBox.Text = fetched.EnName;
 
                             ToolkitUi.BindToneForeground(statusBlock, ToolkitPillTone.Success);
@@ -186,14 +199,15 @@ namespace PlayniteToolkit
 
             saveBtn.Click += delegate
             {
-                var updated = new GameNameEntry
+                GameNameEntry updated = existing != null ? existing.Clone() : new GameNameEntry();
+                updated.EnName = NameUtils.TrimOrNull(enBox.Text);
+                if (!isEnglishUi && locBox != null)
                 {
-                    ZhName = NameUtils.TrimOrNull(zhBox.Text),
-                    EnName = NameUtils.TrimOrNull(enBox.Text),
-                    Aliases = NameUtils.ParseAliases(aliasBox.Text),
-                    Source = "manual",
-                    Manual = true
-                };
+                    NameLocaleHelper.SetLocalizedName(updated, activeLang, locBox.Text);
+                }
+                updated.Aliases = NameUtils.ParseAliases(aliasBox.Text);
+                updated.Source = "manual";
+                updated.Manual = true;
 
                 try
                 {

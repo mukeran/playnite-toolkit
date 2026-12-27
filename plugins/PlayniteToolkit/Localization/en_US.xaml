@@ -127,8 +127,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Settings_CompactRowsTip">Use single-line compact rows by default in Merge Manager and PS5 Console.</sys:String>
 
     <sys:String x:Key="LOCPlayniteToolkit_Settings_SecMultilingual">Multilingual Names &amp; Search</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplay">Bilingual title display</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplayTip">Show English primary title with Chinese subtitle; disable to restore raw game names.</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplay">Bilingual title display (non-English UI)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplayTip">Show English primary title with a localized subtitle matching Playnite's language (automatically hidden when Playnite is set to English).</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetch">Auto-fetch names on library update</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetchTip">Fetch official English/Chinese names from Steam and Wikidata.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiNormalize">Normalize CJK primary names to English</sys:String>
@@ -571,8 +571,10 @@
 
     <!-- Edit Multilingual Name Dialog -->
     <sys:String x:Key="LOCPlayniteToolkit_EditName_Title">Edit Multilingual Name / Aliases</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_EditName_Hint">Displays English primary title with Chinese subtitle. Optionally sync Game.Name on save.</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_EditName_Hint">Displays English primary title with a localized subtitle for the current Playnite language.</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_EditName_HintEn">English UI displays a single English title; custom aliases still work in global search.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_ZhLabel">Chinese Name</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_EditName_LocalizedLabelFormat">Localized Name ({0})</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_EnLabel">English Name</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_AliasLabel">Custom Aliases (comma-separated)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_SyncGameName">Write English name to Game.Name on save</sys:String>
@@ -584,6 +586,17 @@
     <sys:String x:Key="LOCPlayniteToolkit_EditName_StatusNotFound">No online match found; fill in manually.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_StatusSuccess">Match found (source: {0}); review and save.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_EditName_StatusSaveFail">Save failed: {0}</sys:String>
+
+    <sys:String x:Key="LOCPlayniteToolkit_Multilingual_TipEn">English: {0}</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Multilingual_TipZh">Chinese: {0}</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Multilingual_TipLocal">Localized ({0}): {1}</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Multilingual_TipAliases">Aliases: {0}</sys:String>
+
+    <!-- Theme Achievement Badges & Tooltips (Harmony Enhanced) -->
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_AchProgressTip">Achievement Progress</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGame">Perfect Game</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam Perfect Game (100% Achievements)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">All Achievements Completed (Mythic)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">SKU metadata confirmed demo ({0})</sys:String>

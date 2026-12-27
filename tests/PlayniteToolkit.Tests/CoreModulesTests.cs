@@ -33,18 +33,40 @@ namespace PlayniteToolkit.Tests
         }
 
         [Fact]
-        public void NameStore_Persists_And_ResolvesEnglishPrimaryChineseSubtitle()
+        public void NameStore_Persists_And_FollowsPlayniteLanguageForBilingualDisplay()
         {
-            var store = new NameStore(_tempDir);
+            var store = new NameStore(_tempDir, "zh_CN");
             var game = new Game("Cyberpunk 2077");
             var entry = new GameNameEntry { EnName = "Cyberpunk 2077", ZhName = "赛博朋克 2077" };
+            NameLocaleHelper.SetLocalizedName(entry, "ja_JP", "サイバーパンク2077");
             store.UpsertAutoEntry(game, entry, true);
 
             string primary, subtitle, tip;
-            store.ResolveDisplay(game, out primary, out subtitle, out tip);
 
+            // 1. Simplified Chinese UI: English primary + Chinese subtitle
+            store.ResolveDisplay(game, out primary, out subtitle, out tip);
             Assert.Equal("Cyberpunk 2077", primary);
             Assert.Equal("赛博朋克 2077", subtitle);
+            Assert.NotNull(tip);
+
+            // 2. English UI: English primary only, NO bilingual subtitle
+            store.SetActiveLanguage("en_US");
+            store.ResolveDisplay(game, out primary, out subtitle, out tip);
+            Assert.Equal("Cyberpunk 2077", primary);
+            Assert.Null(subtitle);
+            Assert.Null(tip);
+
+            // Canonical lookup remains language-independent for MergeMatcher
+            string canEn, canZh;
+            store.ResolveCanonicalNames(game, out canEn, out canZh);
+            Assert.Equal("Cyberpunk 2077", canEn);
+            Assert.Equal("赛博朋克 2077", canZh);
+
+            // 3. Japanese UI: English primary + Japanese subtitle
+            store.SetActiveLanguage("ja_JP");
+            store.ResolveDisplay(game, out primary, out subtitle, out tip);
+            Assert.Equal("Cyberpunk 2077", primary);
+            Assert.Equal("サイバーパンク2077", subtitle);
         }
 
         [Fact]
