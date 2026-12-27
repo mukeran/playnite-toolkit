@@ -12,6 +12,15 @@ namespace PlayniteToolkit.Tests
 {
     public sealed class LocalizationTests
     {
+        private static readonly string[] ExpectedPlayniteLocales = new[]
+        {
+            "en_US",
+            "ar_SA", "bg_BG", "ca_ES", "cs_CZ", "da_DK", "de_DE", "el_GR", "es_ES", "et_EE",
+            "fa_IR", "fi_FI", "fr_FR", "gl_ES", "he_IL", "hr_HR", "hu_HU", "id_ID", "it_IT",
+            "ja_JP", "ko_KR", "lt_LT", "mr_IN", "nl_NL", "no_NO", "pl_PL", "pt_BR", "pt_PT",
+            "ro_RO", "ru_RU", "sk_SK", "sr_SP", "sv_SE", "tr_TR", "uk_UA", "vi_VN", "zh_CN", "zh_TW"
+        };
+
         private static readonly Regex LocKeyUsageRx = new Regex(
             @"Loc\.(?:Get|Format)\(\s*""(LOCPlayniteToolkit_[A-Za-z0-9_]+)""",
             RegexOptions.Compiled);
@@ -66,40 +75,60 @@ namespace PlayniteToolkit.Tests
         }
 
         [Fact]
-        public void LocalizationDictionaries_HaveExactKeyParity_ValidPlaceholders_AndCoverAllCodeUsages()
+        public void AllPlayniteLocalizationDictionaries_HaveExactKeyParity_ValidPlaceholders_AndCoverAllCodeUsages()
         {
             StaTestRunner.Run(() =>
             {
                 string pluginRoot = FindPluginRoot();
-                string enPath = Path.Combine(pluginRoot, "Localization", "en_US.xaml");
-                string zhPath = Path.Combine(pluginRoot, "Localization", "zh_CN.xaml");
-
+                string locDir = Path.Combine(pluginRoot, "Localization");
+                string enPath = Path.Combine(locDir, "en_US.xaml");
                 Assert.True(File.Exists(enPath), "Missing en_US.xaml");
-                Assert.True(File.Exists(zhPath), "Missing zh_CN.xaml");
 
                 Dictionary<string, string> en = LoadXamlDict(enPath);
-                Dictionary<string, string> zh = LoadXamlDict(zhPath);
 
-                // 1. Exact key parity between en_US and zh_CN
-                var missingInZh = en.Keys.Except(zh.Keys, StringComparer.Ordinal).OrderBy(k => k).ToList();
-                var extraInZh = zh.Keys.Except(en.Keys, StringComparer.Ordinal).OrderBy(k => k).ToList();
-                Assert.True(missingInZh.Count == 0, "Keys missing in zh_CN.xaml: " + string.Join(", ", missingInZh));
-                Assert.True(extraInZh.Count == 0, "Extra keys in zh_CN.xaml not in en_US.xaml: " + string.Join(", ", extraInZh));
-
-                // 2. Placeholder index parity ({0}, {1}, ...)
-                var placeholderMismatches = new List<string>();
-                foreach (KeyValuePair<string, string> kv in en)
+                // 1. All 38 official Playnite locales exist and have exact key & placeholder parity
+                var errors = new List<string>();
+                foreach (string locale in ExpectedPlayniteLocales)
                 {
-                    HashSet<string> enSlots = ExtractPlaceholderIndices(kv.Value);
-                    HashSet<string> zhSlots = ExtractPlaceholderIndices(zh[kv.Key]);
-                    if (!enSlots.SetEquals(zhSlots))
+                    string path = Path.Combine(locDir, locale + ".xaml");
+                    if (!File.Exists(path))
                     {
-                        placeholderMismatches.Add(kv.Key);
+                        errors.Add("Missing locale file: " + locale + ".xaml");
+                        continue;
+                    }
+                    if (locale == "en_US") continue;
+
+                    Dictionary<string, string> dict;
+                    try
+                    {
+                        dict = LoadXamlDict(path);
+                    }
+                    catch (Exception ex)
+                    {
+                        errors.Add(locale + ".xaml XAML parse error: " + ex.Message);
+                        continue;
+                    }
+
+                    var missing = en.Keys.Except(dict.Keys, StringComparer.Ordinal).OrderBy(k => k).ToList();
+                    var extra = dict.Keys.Except(en.Keys, StringComparer.Ordinal).OrderBy(k => k).ToList();
+                    if (missing.Count > 0) errors.Add(locale + " missing keys (" + missing.Count + "): " + string.Join(", ", missing.Take(5)));
+                    if (extra.Count > 0) errors.Add(locale + " extra keys (" + extra.Count + "): " + string.Join(", ", extra.Take(5)));
+
+                    foreach (KeyValuePair<string, string> kv in en)
+                    {
+                        string translated;
+                        if (!dict.TryGetValue(kv.Key, out translated)) continue;
+                        HashSet<string> enSlots = ExtractPlaceholderIndices(kv.Value);
+                        HashSet<string> trSlots = ExtractPlaceholderIndices(translated);
+                        if (!enSlots.SetEquals(trSlots))
+                        {
+                            errors.Add(locale + " placeholder mismatch on " + kv.Key);
+                        }
                     }
                 }
-                Assert.True(placeholderMismatches.Count == 0, "Format placeholder mismatch between en_US and zh_CN: " + string.Join(", ", placeholderMismatches));
+                Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
 
-                // 3. Every Loc.Get / Loc.Format key in C# and DynamicResource key in theme XAML exists in both dictionaries
+                // 2. Every Loc.Get / Loc.Format key in C# and DynamicResource key in theme XAML exists in en_US.xaml
                 var usedKeys = new HashSet<string>(StringComparer.Ordinal);
                 foreach (string csFile in Directory.GetFiles(pluginRoot, "*.cs", SearchOption.AllDirectories))
                 {
@@ -131,7 +160,7 @@ namespace PlayniteToolkit.Tests
 
                 Assert.True(usedKeys.Count > 100, "Expected extensive localization coverage; found " + usedKeys.Count + " keys.");
                 var missingKeys = usedKeys.Where(k => !en.ContainsKey(k)).OrderBy(k => k).ToList();
-                Assert.True(missingKeys.Count == 0, "Undefined LOC keys referenced in C#: " + string.Join(", ", missingKeys));
+                Assert.True(missingKeys.Count == 0, "Undefined LOC keys referenced in code/theme: " + string.Join(", ", missingKeys));
 
                 var unusedKeys = en.Keys.Except(usedKeys, StringComparer.Ordinal).OrderBy(k => k).ToList();
                 Assert.True(unusedKeys.Count == 0, "Unused LOC keys in en_US.xaml: " + string.Join(", ", unusedKeys));
@@ -151,11 +180,17 @@ namespace PlayniteToolkit.Tests
 
                     Loc.Initialize(pluginRoot, "zh_CN");
                     Assert.Equal("跨平台合并管理", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));
-                    Assert.Equal("PS5 控制台与安装", Loc.Get("LOCPlayniteToolkit_Sidebar_Ps5Title", "PS5 Console & Installs"));
+                    Assert.Equal("神话成就", Loc.Get("LOCPlayniteToolkit_Theme_MythicBadge", "Mythic"));
+
+                    Loc.Initialize(pluginRoot, "zh_TW");
+                    Assert.NotEqual("Cross-Platform Merge", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));
+
+                    Loc.Initialize(pluginRoot, "ja_JP");
+                    Assert.NotEqual("Cross-Platform Merge", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));
 
                     Loc.Initialize(pluginRoot, "en_US");
                     Assert.Equal("Cross-Platform Merge", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Fallback"));
-                    Assert.Equal("PS5 Console & Installs", Loc.Get("LOCPlayniteToolkit_Sidebar_Ps5Title", "Fallback"));
+                    Assert.Equal("Mythic", Loc.Get("LOCPlayniteToolkit_Theme_MythicBadge", "Fallback"));
                 }
                 finally
                 {

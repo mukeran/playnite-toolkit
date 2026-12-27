@@ -55,10 +55,10 @@
     <sys:String x:Key="LOCPlayniteToolkit_GameMenu_Ps5OpenConsole">Open Console...</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_GameMenu_Ps5Sync">Sync Installed Status</sys:String>
 
-    <sys:String x:Key="LOCPlayniteToolkit_Search_SupportName">Multilingual Game Search (EN/ZH/Aliases)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Search_Description">Search your library by English name, Chinese name, or custom aliases</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Search_SupportName">Multilingual Game Search (Localized / Aliases)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Search_Description">Search your library by English title, localized title, or custom aliases</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Search_Label">Multilingual Search</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Search_Hint">Enter English name, Chinese name, or alias...</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Search_Hint">Enter English title, localized title, or alias...</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Search_AliasPrefix">Alias: {0}</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Search_ActionView">View Game</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Search_ActionPlay">Play Game</sys:String>
@@ -101,10 +101,10 @@
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchCanceled">Multilingual name fetch canceled.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchCompleted">Multilingual name fetch complete.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchUpdated">Updated entries: {0}</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchNormalized">Normalized to English primary name: {0} (Chinese preserved in subtitle &amp; search)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchNormalized">Normalized to English primary name: {0} (original title preserved in subtitle &amp; search)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchNotFound">Unmatched: {0}</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchSkippedManual">Skipped manual entries: {0} (use online match in Edit dialog to overwrite)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Dialog_NormalizeDone">Normalized {0} CJK game name(s) to English (Chinese preserved in subtitle &amp; search; DuplicateHider will update automatically).</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Dialog_NormalizeDone">Normalized {0} CJK game name(s) to English (original title preserved in subtitle &amp; search; DuplicateHider will update automatically).</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_NormalizeNone">No CJK game names need English normalization.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_CacheReloaded">Local name cache reloaded.&#10;By Game ID: {0}&#10;By Normalized Name: {1}</sys:String>
 
@@ -129,12 +129,12 @@
     <sys:String x:Key="LOCPlayniteToolkit_Settings_SecMultilingual">Multilingual Names &amp; Search</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplay">Bilingual title display (non-English UI)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplayTip">Show English primary title with a localized subtitle matching Playnite's language (automatically hidden when Playnite is set to English).</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetch">Auto-fetch names on library update</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetchTip">Fetch official English/Chinese names from Steam and Wikidata.</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetch">Auto-fetch localized game names</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetchTip">Automatically fetch official English and current-language game names from Steam and Wikidata on startup, selection, and library update.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiNormalize">Normalize CJK primary names to English</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiNormalizeTip">Keeps Chinese in subtitle and search while improving sorting and cross-platform matching.</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiNormalizeTip">Keeps original localized titles in subtitle and search while improving sorting and cross-platform matching.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiSearch">Global search "m" prefix</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiSearchTip">Use "m" prefix in Ctrl+F to search by English, Chinese, initials, or aliases.</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiSearchTip">Use "m" prefix in Ctrl+F to search by English, localized titles, initials, or aliases.</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_BtnFetchMissing">Fetch Missing Names</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_BtnNormalizeEn">Normalize Names</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_BtnReloadCache">Reload Cache</sys:String>

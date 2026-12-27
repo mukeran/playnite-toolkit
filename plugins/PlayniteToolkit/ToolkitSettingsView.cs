@@ -156,17 +156,17 @@ namespace PlayniteToolkit
 
             var multiGrid = CreateTwoColumnGrid();
             _chkMultiDisplay = AddGridCheck(multiGrid, 0, 0,
-                Loc.Get("LOCPlayniteToolkit_Settings_MultiDisplay", "Bilingual title display"),
-                Loc.Get("LOCPlayniteToolkit_Settings_MultiDisplayTip", "Show English primary title with Chinese subtitle; disable to restore raw game names."));
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiDisplay", "Bilingual title display (non-English UI)"),
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiDisplayTip", "Show English primary title with a localized subtitle matching Playnite's language (automatically hidden when Playnite is set to English)."));
             _chkMultiAutoFetch = AddGridCheck(multiGrid, 0, 1,
-                Loc.Get("LOCPlayniteToolkit_Settings_MultiAutoFetch", "Auto-fetch names on library update"),
-                Loc.Get("LOCPlayniteToolkit_Settings_MultiAutoFetchTip", "Fetch official English/Chinese names from Steam and Wikidata."));
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiAutoFetch", "Auto-fetch localized game names"),
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiAutoFetchTip", "Automatically fetch official English and current-language game names from Steam and Wikidata on startup, selection, and library update."));
             _chkMultiNormalize = AddGridCheck(multiGrid, 1, 0,
                 Loc.Get("LOCPlayniteToolkit_Settings_MultiNormalize", "Normalize CJK primary names to English"),
-                Loc.Get("LOCPlayniteToolkit_Settings_MultiNormalizeTip", "Keeps Chinese in subtitle and search while improving sorting and cross-platform matching."));
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiNormalizeTip", "Keeps original localized titles in subtitle and search while improving sorting and cross-platform matching."));
             _chkMultiSearch = AddGridCheck(multiGrid, 1, 1,
                 Loc.Get("LOCPlayniteToolkit_Settings_MultiSearch", "Global search \"m\" prefix"),
-                Loc.Get("LOCPlayniteToolkit_Settings_MultiSearchTip", "Use \"m\" prefix in Ctrl+F to search by English, Chinese, initials, or aliases."));
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiSearchTip", "Use \"m\" prefix in Ctrl+F to search by English, localized titles, initials, or aliases."));
             multiBody.Children.Add(multiGrid);
 
             var multiBtns = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };

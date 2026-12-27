@@ -24,7 +24,7 @@ namespace PlayniteToolkit
         private const string LegacyAutoBeatenGuid = "c93a7f14-6b2e-4d81-9f50-3e8a1c6d2b74";
 
         private static readonly ILogger Logger = LogManager.GetLogger();
-        private const int MaxAutoFetchPerUpdate = 50;
+        private const int MaxAutoFetchPerUpdate = 120;
         private const int FetchDelayMs = 200;
 
         private readonly string _pluginDir;
@@ -38,7 +38,7 @@ namespace PlayniteToolkit
         private readonly Ps5Service _ps5Service;
         private readonly ToolkitSettingsViewModel _settingsVm;
 
-        private readonly HashSet<Guid> _autoFetchAttempted = new HashSet<Guid>();
+        private readonly HashSet<string> _autoFetchAttempted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly object _autoFetchLock = new object();
         private readonly object _timerLock = new object();
         private readonly CancellationTokenSource _pluginCts = new CancellationTokenSource();
@@ -128,7 +128,7 @@ namespace PlayniteToolkit
 
             Searches = new List<SearchSupport>
             {
-                new SearchSupport("m", Loc.Get("LOCPlayniteToolkit_Search_SupportName", "Multilingual Game Search (EN/ZH/Aliases)"), new MultilingualSearchContext(this))
+                new SearchSupport("m", Loc.Get("LOCPlayniteToolkit_Search_SupportName", "Multilingual Game Search (Localized / Aliases)"), new MultilingualSearchContext(this))
             };
 
             AddCustomElementSupport(new AddCustomElementSupportArgs
@@ -703,6 +703,85 @@ namespace PlayniteToolkit
             {
                 StartPs5BackgroundSync();
             }
+
+            // 7. Background multilingual name auto-fetch on startup (covers language switches where Playnite passes --nolibupdate)
+            if (s.EnableMultilingualAutoFetch)
+            {
+                StartBackgroundAutoFetch(false, 2500);
+            }
+        }
+
+        public override void OnGameSelected(OnGameSelectedEventArgs args)
+        {
+            if (_disposed || args == null || args.NewValue == null || args.NewValue.Count != 1)
+            {
+                return;
+            }
+            ToolkitSettings s = Settings ?? new ToolkitSettings();
+            if (!s.EnableMultilingualDisplay || !s.EnableMultilingualAutoFetch)
+            {
+                return;
+            }
+
+            Game game = args.NewValue[0];
+            if (game == null || string.IsNullOrWhiteSpace(game.Name))
+            {
+                return;
+            }
+
+            string activeLang = _store.ActiveLanguage;
+            bool isEnglishUi = NameLocaleHelper.IsEnglish(activeLang);
+            bool isCjk = NameUtils.ContainsCjk(game.Name);
+            if (isEnglishUi && !isCjk)
+            {
+                return;
+            }
+            if (_store.IsManual(game.Id) || _store.HasEntryForGame(game, activeLang))
+            {
+                return;
+            }
+
+            string attemptKey = game.Id.ToString("N") + "|" + activeLang;
+            lock (_autoFetchLock)
+            {
+                if (!_autoFetchAttempted.Add(attemptKey))
+                {
+                    return;
+                }
+            }
+
+            CancellationToken ct;
+            if (!TryGetPluginCancellationToken(out ct))
+            {
+                return;
+            }
+
+            Task.Run(async delegate
+            {
+                try
+                {
+                    GameNameEntry fetched = await BilingualNameFetcher.FetchForGameAsync(game, activeLang, ct).ConfigureAwait(false);
+                    if (fetched == null || ct.IsCancellationRequested)
+                    {
+                        return;
+                    }
+                    EnsureChinesePreserved(game.Name, fetched);
+                    if (_store.UpsertAutoEntry(game, fetched, true))
+                    {
+                        if (Settings != null && Settings.EnableAutoNormalizeCjkNames &&
+                            NameUtils.NeedsEnglishNameNormalization(game.Name, fetched.EnName))
+                        {
+                            ApplyEnglishNameUpdatesOnUiThread(new List<Game> { game });
+                        }
+                        NotifyNamesUpdated();
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    Logger.Debug("[PlayniteToolkit] On-demand fetch failed for " + game.Name + ": " + ex.Message);
+                }
+            });
         }
 
         public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args)
@@ -769,6 +848,16 @@ namespace PlayniteToolkit
                 return;
             }
 
+            StartBackgroundAutoFetch(shouldAutoMerge, 0);
+        }
+
+        private void StartBackgroundAutoFetch(bool runAutoMergeAfter, int initialDelayMs)
+        {
+            if (_disposed || PlayniteApi == null || PlayniteApi.Database == null || PlayniteApi.Database.Games == null)
+            {
+                return;
+            }
+
             if (Interlocked.CompareExchange(ref _isAutoFetching, 1, 0) != 0)
             {
                 return;
@@ -779,12 +868,16 @@ namespace PlayniteToolkit
             bool isEnglishUi = NameLocaleHelper.IsEnglish(activeLang);
             try
             {
-                foreach (Game game in PlayniteApi.Database.Games)
+                List<Game> prioritized = PlayniteApi.Database.Games
+                    .Where(g => g != null && !string.IsNullOrWhiteSpace(g.Name))
+                    .OrderByDescending(g => g.IsInstalled)
+                    .ThenByDescending(g => g.LastActivity ?? DateTime.MinValue)
+                    .ThenByDescending(g => g.Playtime)
+                    .ToList();
+
+                for (int i = 0; i < prioritized.Count; i++)
                 {
-                    if (game == null || string.IsNullOrWhiteSpace(game.Name))
-                    {
-                        continue;
-                    }
+                    Game game = prioritized[i];
                     bool isCjk = NameUtils.ContainsCjk(game.Name);
                     if (game.Hidden && (!isCjk || IsGiveawayCategory(game)))
                     {
@@ -799,10 +892,11 @@ namespace PlayniteToolkit
                         continue;
                     }
 
+                    string attemptKey = game.Id.ToString("N") + "|" + activeLang;
                     bool alreadyTried;
                     lock (_autoFetchLock)
                     {
-                        alreadyTried = _autoFetchAttempted.Contains(game.Id);
+                        alreadyTried = _autoFetchAttempted.Contains(attemptKey);
                     }
                     if (alreadyTried)
                     {
@@ -819,14 +913,14 @@ namespace PlayniteToolkit
             catch (Exception ex)
             {
                 Interlocked.Exchange(ref _isAutoFetching, 0);
-                Logger.Warn(ex, "[PlayniteToolkit] Failed to snapshot games in OnLibraryUpdated");
+                Logger.Warn(ex, "[PlayniteToolkit] Failed to snapshot games for background auto-fetch");
                 return;
             }
 
             if (candidates.Count == 0)
             {
                 Interlocked.Exchange(ref _isAutoFetching, 0);
-                if (shouldAutoMerge)
+                if (runAutoMergeAfter)
                 {
                     int autoMergedEarly = RunHighConfidenceAutoMerge();
                     if (autoMergedEarly > 0)
@@ -851,6 +945,11 @@ namespace PlayniteToolkit
                 var toNormalize = new List<Game>();
                 try
                 {
+                    if (initialDelayMs > 0)
+                    {
+                        await Task.Delay(initialDelayMs, ct).ConfigureAwait(false);
+                    }
+
                     for (int i = 0; i < candidates.Count; i++)
                     {
                         if (ct.IsCancellationRequested)
@@ -859,9 +958,10 @@ namespace PlayniteToolkit
                         }
 
                         Game game = candidates[i];
+                        string attemptKey = game.Id.ToString("N") + "|" + activeLang;
                         lock (_autoFetchLock)
                         {
-                            _autoFetchAttempted.Add(game.Id);
+                            _autoFetchAttempted.Add(attemptKey);
                         }
 
                         if (_store.IsManual(game.Id) || _store.HasEntryForGame(game, activeLang))
@@ -888,6 +988,7 @@ namespace PlayniteToolkit
                                     {
                                         _store.FlushToDisk();
                                         unsavedCount = 0;
+                                        NotifyNamesUpdated();
                                     }
                                 }
                             }
@@ -926,11 +1027,11 @@ namespace PlayniteToolkit
 
                     if (updatedCount > 0 || normalizedCount > 0)
                     {
-                        Logger.Info("[PlayniteToolkit] Auto-fetched " + updatedCount + " game(s) and normalized " + normalizedCount + " CJK Game.Name(s) to English.");
+                        Logger.Info("[PlayniteToolkit] Auto-fetched " + updatedCount + " game(s) for '" + activeLang + "' and normalized " + normalizedCount + " CJK Game.Name(s).");
                         NotifyNamesUpdated();
                     }
 
-                    if (!ct.IsCancellationRequested && Settings != null && Settings.EnableCrossPlatformMerge &&
+                    if (runAutoMergeAfter && !ct.IsCancellationRequested && Settings != null && Settings.EnableCrossPlatformMerge &&
                         _mergeState != null && _mergeState.AutoMergeOnLibraryUpdate)
                     {
                         int autoMerged = RunHighConfidenceAutoMerge();
@@ -940,9 +1041,10 @@ namespace PlayniteToolkit
                         }
                     }
                 }
+                catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
-                    Logger.Error(ex, "[PlayniteToolkit] Unexpected error during OnLibraryUpdated background fetch");
+                    Logger.Error(ex, "[PlayniteToolkit] Unexpected error during background name auto-fetch");
                 }
                 finally
                 {
@@ -1628,7 +1730,7 @@ namespace PlayniteToolkit
             lines.Add(Loc.Format("LOCPlayniteToolkit_Dialog_FetchUpdated", "Updated entries: {0}", updatedCount));
             if (normalizedCount > 0)
             {
-                lines.Add(Loc.Format("LOCPlayniteToolkit_Dialog_FetchNormalized", "Normalized to English primary name: {0} (Chinese preserved in subtitle & search)", normalizedCount));
+                lines.Add(Loc.Format("LOCPlayniteToolkit_Dialog_FetchNormalized", "Normalized to English primary name: {0} (original title preserved in subtitle & search)", normalizedCount));
             }
             lines.Add(Loc.Format("LOCPlayniteToolkit_Dialog_FetchNotFound", "Unmatched: {0}", notFoundCount));
             if (skippedManualCount > 0)
@@ -1828,7 +1930,7 @@ namespace PlayniteToolkit
             {
                 NotifyNamesUpdated();
                 PlayniteApi.Dialogs.ShowMessage(
-                    Loc.Format("LOCPlayniteToolkit_Dialog_NormalizeDone", "Normalized {0} CJK game name(s) to English (Chinese preserved in subtitle & search; DuplicateHider will update automatically).", count),
+                    Loc.Format("LOCPlayniteToolkit_Dialog_NormalizeDone", "Normalized {0} CJK game name(s) to English (original title preserved in subtitle & search; DuplicateHider will update automatically).", count),
                     "Playnite Toolkit");
             }
             else

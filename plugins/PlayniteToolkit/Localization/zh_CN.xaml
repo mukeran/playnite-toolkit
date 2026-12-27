@@ -55,10 +55,10 @@
     <sys:String x:Key="LOCPlayniteToolkit_GameMenu_Ps5OpenConsole">打开控制台...</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_GameMenu_Ps5Sync">同步已安装状态</sys:String>
 
-    <sys:String x:Key="LOCPlayniteToolkit_Search_SupportName">多语言游戏搜索 (中/英/别名)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Search_Description">支持中文名、英文名及自定义别名搜索游戏库</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Search_SupportName">多语言游戏搜索（译名 / 别名）</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Search_Description">支持按英文名、本地化译名及自定义别名搜索游戏库</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Search_Label">多语言搜索</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Search_Hint">输入中文名、英文名或别名...</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Search_Hint">输入英文名、本地化译名或别名...</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Search_AliasPrefix">别名: {0}</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Search_ActionView">查看游戏</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Search_ActionPlay">启动游戏</sys:String>
@@ -101,11 +101,11 @@
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchCanceled">多语言名称获取已取消。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchCompleted">多语言名称获取完成。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchUpdated">成功更新多语言记录: {0} 个</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchNormalized">自动规范化英文主名: {0} 个（中文名已保留在副标题与搜索中）</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchNormalized">自动规范化英文主名: {0} 个（原本地化名称已保留在副标题与搜索中）</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchNotFound">未匹配: {0} 个</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_FetchSkippedManual">跳过手动编辑: {0} 个（如需覆盖请在编辑窗口中使用在线自动匹配）</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Dialog_NormalizeDone">已将 {0} 款中文名游戏的主名规范化为英文（中文名保留在副标题与多语言搜索中，DuplicateHider 会自动重新合并）。</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Dialog_NormalizeNone">当前没有需要规范化为英文的中文名游戏。</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Dialog_NormalizeDone">已将 {0} 款中日韩主名游戏规范化为英文（原译名保留在副标题与多语言搜索中，DuplicateHider 会自动重新合并）。</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Dialog_NormalizeNone">当前没有需要规范化为英文的中日韩主名游戏。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Dialog_CacheReloaded">已重新加载本地名称缓存。&#10;按游戏 ID 映射: {0} 条&#10;按规范化名称映射: {1} 条</sys:String>
 
     <!-- Settings -->
@@ -129,12 +129,12 @@
     <sys:String x:Key="LOCPlayniteToolkit_Settings_SecMultilingual">多语言名称与搜索</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplay">双语标题显示（非英语界面）</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiDisplayTip">英文主标题 + 当前 Playnite 语言副标题；Playnite 设为英语时自动隐藏副标题。</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetch">刷新库自动在线补全</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetchTip">从 Steam / Wikidata 拉取官方中英文名。</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiNormalize">中文主名规范化为英文</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiNormalizeTip">中文保留在副标题与搜索中，便于排序与合并。</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetch">自动在线补全本地化游戏名</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiAutoFetchTip">启动、选中游戏及刷新库时，自动从 Steam / Wikidata 拉取官方英文及当前 Playnite 语言游戏名。</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiNormalize">中日韩主名规范化为英文</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiNormalizeTip">原译名保留在副标题与搜索中，便于排序与跨平台合并。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiSearch">全局搜索 m 前缀检索</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiSearchTip">Ctrl+F 中使用 m 前缀支持中英文/缩写/别名搜索。</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Settings_MultiSearchTip">Ctrl+F 中使用 m 前缀支持英文、本地化译名、首字母或别名搜索。</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_BtnFetchMissing">补全缺失名称</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_BtnNormalizeEn">规范英文主名</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Settings_BtnReloadCache">重载缓存</sys:String>

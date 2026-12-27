@@ -16,9 +16,9 @@ namespace PlayniteToolkit
         public MultilingualSearchContext(PlayniteToolkitPlugin plugin)
         {
             _plugin = plugin;
-            Description = Loc.Get("LOCPlayniteToolkit_Search_Description", "Search your library by English name, Chinese name, or custom aliases");
+            Description = Loc.Get("LOCPlayniteToolkit_Search_Description", "Search your library by English title, localized title, or custom aliases");
             Label = Loc.Get("LOCPlayniteToolkit_Search_Label", "Multilingual Search");
-            Hint = Loc.Get("LOCPlayniteToolkit_Search_Hint", "Enter English name, Chinese name, or alias...");
+            Hint = Loc.Get("LOCPlayniteToolkit_Search_Hint", "Enter English title, localized title, or alias...");
             Delay = 50;
             UseAutoSearch = true;
             CacheAutoSearchResults = false;
