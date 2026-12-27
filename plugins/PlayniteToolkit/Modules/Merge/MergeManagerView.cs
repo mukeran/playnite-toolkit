@@ -36,11 +36,14 @@ namespace PlayniteToolkit
             public bool IsSelected { get; set; }
             public Visibility CheckVisibility { get; set; }
             public Visibility PrimaryDotVisibility { get; set; }
+            public string PrimaryTip { get; set; }
             public string PrimaryTitle { get; set; }
             public string SubtitleText { get; set; }
             public Visibility SubtitleVisibility { get; set; }
             public string ToolTipText { get; set; }
             public string MetaText { get; set; }
+            public string LocateText { get; set; }
+            public string DetachText { get; set; }
             public double IconSize { get; set; }
             public Thickness RowPadding { get; set; }
             public Brush RowBg { get; set; }
@@ -91,6 +94,9 @@ namespace PlayniteToolkit
             public Visibility SubtitleVisibility { get; set; }
             public string HeaderMeta { get; set; }
             public Visibility HeaderMetaVisibility { get; set; }
+            public string MergeText { get; set; }
+            public string DismissText { get; set; }
+            public string UnmergeText { get; set; }
             public Thickness CardPadding { get; set; }
             public Brush CardBg { get; set; }
             public Brush BorderBrush { get; set; }
@@ -269,19 +275,18 @@ namespace PlayniteToolkit
 
             var root = new DockPanel { Margin = new Thickness(12, 10, 12, 8) };
 
-            // Single compact toolbar card (zero redundant stat pills or prose subtitles)
             var headerStack = new StackPanel();
             var toolbar = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
 
-            Grid searchGrid = ToolkitUi.CreateSearchInput("筛选游戏名或平台...", 200, out _searchBox);
+            Grid searchGrid = ToolkitUi.CreateSearchInput(Loc.Get("LOCPlayniteToolkit_Merge_SearchPlaceholder", "Filter by name or platform..."), 200, out _searchBox);
             searchGrid.Margin = new Thickness(0, 0, 8, 2);
             _searchBox.TextChanged += delegate { _searchDebounceTimer.Stop(); _searchDebounceTimer.Start(); };
             toolbar.Children.Add(searchGrid);
 
-            _sortCombo = new ComboBox { Width = 96, Margin = new Thickness(0, 0, 8, 2), VerticalAlignment = VerticalAlignment.Center };
-            _sortCombo.Items.Add(new ComboBoxItem { Content = "按时长", Tag = "Playtime" });
-            _sortCombo.Items.Add(new ComboBoxItem { Content = "按名称", Tag = "Name" });
-            _sortCombo.Items.Add(new ComboBoxItem { Content = "按匹配度", Tag = "Score" });
+            _sortCombo = new ComboBox { Width = 104, Margin = new Thickness(0, 0, 8, 2), VerticalAlignment = VerticalAlignment.Center };
+            _sortCombo.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Merge_SortPlaytime", "By Playtime"), Tag = "Playtime" });
+            _sortCombo.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Merge_SortName", "By Name"), Tag = "Name" });
+            _sortCombo.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Merge_SortScore", "By Score"), Tag = "Score" });
             _sortCombo.SelectedIndex = 0;
             _sortCombo.SelectionChanged += delegate
             {
@@ -297,7 +302,7 @@ namespace PlayniteToolkit
             };
             toolbar.Children.Add(_sortCombo);
 
-            _thresholdCombo = new ComboBox { Width = 86, Margin = new Thickness(0, 0, 10, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = "最低匹配度阈值" };
+            _thresholdCombo = new ComboBox { Width = 86, Margin = new Thickness(0, 0, 10, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = Loc.Get("LOCPlayniteToolkit_Merge_ThresholdTip", "Minimum match score threshold") };
             int[] thresholds = new int[] { 65, 70, 75, 80, 85, 90 };
             for (int i = 0; i < thresholds.Length; i++)
             {
@@ -316,13 +321,17 @@ namespace PlayniteToolkit
             };
             toolbar.Children.Add(_thresholdCombo);
 
-            _compactCheck = ToolkitUi.CreateCheckBox("紧凑", "切换紧凑列表密度。");
+            _compactCheck = ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Common_Compact", "Compact"),
+                Loc.Get("LOCPlayniteToolkit_Merge_CompactTip", "Toggle compact row density."));
             _compactCheck.Margin = new Thickness(0, 0, 10, 2);
             _compactCheck.Checked += OnCompactChanged;
             _compactCheck.Unchecked += OnCompactChanged;
             toolbar.Children.Add(_compactCheck);
 
-            _autoMergeCheck = ToolkitUi.CreateCheckBox("自动合并", "刷新库时自动合并 ≥95% 高置信跨平台副本。");
+            _autoMergeCheck = ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Merge_AutoMerge", "Auto-Merge"),
+                Loc.Get("LOCPlayniteToolkit_Merge_AutoMergeTip", "Automatically merge ≥95% cross-platform matches on library update."));
             _autoMergeCheck.Margin = new Thickness(0, 0, 10, 2);
             _autoMergeCheck.Checked += delegate
             {
@@ -330,7 +339,7 @@ namespace PlayniteToolkit
                 {
                     _plugin.MergeState.AutoMergeOnLibraryUpdate = true;
                     _plugin.PersistSettingsFromSubStores();
-                    SetStatus("已开启自动合并高置信副本。");
+                    SetStatus(Loc.Get("LOCPlayniteToolkit_Merge_StatusAutoOn", "Auto-merge enabled."));
                 }
             };
             _autoMergeCheck.Unchecked += delegate
@@ -339,29 +348,29 @@ namespace PlayniteToolkit
                 {
                     _plugin.MergeState.AutoMergeOnLibraryUpdate = false;
                     _plugin.PersistSettingsFromSubStores();
-                    SetStatus("已关闭自动合并。");
+                    SetStatus(Loc.Get("LOCPlayniteToolkit_Merge_StatusAutoOff", "Auto-merge disabled."));
                 }
             };
             toolbar.Children.Add(_autoMergeCheck);
 
-            Button rescanBtn = ToolkitUi.CreateButton("扫描", ToolkitButtonTone.Default, true);
+            Button rescanBtn = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Merge_BtnScan", "Scan"), ToolkitButtonTone.Default, true);
             rescanBtn.Margin = new Thickness(0, 0, 5, 2);
             rescanBtn.Click += delegate { ReloadDataAsync(); };
             toolbar.Children.Add(rescanBtn);
 
-            _autoMergeAllBtn = ToolkitUi.CreateButton("合并高置信 (0)", ToolkitButtonTone.Primary, true);
+            _autoMergeAllBtn = ToolkitUi.CreateButton(Loc.Format("LOCPlayniteToolkit_Merge_BtnMergeHighFormat", "Merge High ({0})", 0), ToolkitButtonTone.Primary, true);
             _autoMergeAllBtn.Margin = new Thickness(0, 0, 5, 2);
             _autoMergeAllBtn.Click += delegate { MergeAllHighConfidence(); };
             toolbar.Children.Add(_autoMergeAllBtn);
 
-            Button manualBtn = ToolkitUi.CreateButton("手动合并...", ToolkitButtonTone.Default, true);
+            Button manualBtn = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Merge_BtnManualMerge", "Manual Merge..."), ToolkitButtonTone.Default, true);
             manualBtn.Margin = new Thickness(0, 0, 0, 2);
             manualBtn.Click += delegate { ShowManualMergeDialog(); };
             toolbar.Children.Add(manualBtn);
 
             headerStack.Children.Add(toolbar);
 
-            var warnText = ToolkitUi.CreateLabel("未检测到运行中的 DuplicateHider，当前仅可预览。", false);
+            var warnText = ToolkitUi.CreateLabel(Loc.Get("LOCPlayniteToolkit_Merge_DhWarning", "DuplicateHider is not running; preview mode only."), false);
             warnText.FontSize = 11.5;
             ToolkitUi.BindToneForeground(warnText, ToolkitPillTone.Danger);
             _dhWarningBanner = new Border
@@ -386,7 +395,7 @@ namespace PlayniteToolkit
                 Padding = new Thickness(2, 5, 2, 0),
                 Margin = new Thickness(0, 6, 0, 0)
             };
-            _statusText = ToolkitUi.CreateLabel("就绪", true);
+            _statusText = ToolkitUi.CreateLabel(Loc.Get("LOCPlayniteToolkit_Common_Ready", "Ready"), true);
             _statusText.FontSize = 11.5;
             statusBorder.Child = _statusText;
             DockPanel.SetDock(statusBorder, Dock.Bottom);
@@ -401,19 +410,19 @@ namespace PlayniteToolkit
 
             var candGrid = new Grid { Margin = new Thickness(2, 6, 2, 2) };
             _candidatesList = ToolkitUi.CreateVirtualizedList(_cardTemplate);
-            _candidatesEmpty = ToolkitUi.CreateEmptyState("正在后台扫描...");
+            _candidatesEmpty = ToolkitUi.CreateEmptyState(Loc.Get("LOCPlayniteToolkit_Merge_EmptyScanning", "Scanning in background..."));
             _candidatesEmpty.VerticalAlignment = VerticalAlignment.Top;
             _candidatesEmpty.Visibility = Visibility.Collapsed;
             candGrid.Children.Add(_candidatesList);
             candGrid.Children.Add(_candidatesEmpty);
-            _tabCandidates = new TabItem { Header = "待建议 (0)", Content = candGrid };
+            _tabCandidates = new TabItem { Header = Loc.Format("LOCPlayniteToolkit_Merge_TabCandidatesFormat", "Suggestions ({0})", 0), Content = candGrid };
             _tabs.Items.Add(_tabCandidates);
 
             var mergedDock = new DockPanel { Margin = new Thickness(2, 6, 2, 2) };
             var subFilterBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-            _subFilterAllBtn = CreateFilterToggle("全部", true, delegate { SetMergedFilterMode(0); });
-            _subFilterAutoBtn = CreateFilterToggle("自动合并", false, delegate { SetMergedFilterMode(1); });
-            _subFilterCustomBtn = CreateFilterToggle("自定义组", false, delegate { SetMergedFilterMode(2); });
+            _subFilterAllBtn = CreateFilterToggle(Loc.Get("LOCPlayniteToolkit_Common_All", "All"), true, delegate { SetMergedFilterMode(0); });
+            _subFilterAutoBtn = CreateFilterToggle(Loc.Get("LOCPlayniteToolkit_Merge_FilterAuto", "Auto"), false, delegate { SetMergedFilterMode(1); });
+            _subFilterCustomBtn = CreateFilterToggle(Loc.Get("LOCPlayniteToolkit_Merge_FilterCustom", "Custom"), false, delegate { SetMergedFilterMode(2); });
             subFilterBar.Children.Add(_subFilterAllBtn);
             subFilterBar.Children.Add(_subFilterAutoBtn);
             subFilterBar.Children.Add(_subFilterCustomBtn);
@@ -422,23 +431,23 @@ namespace PlayniteToolkit
 
             var mergedGrid = new Grid();
             _mergedList = ToolkitUi.CreateVirtualizedList(_cardTemplate);
-            _mergedEmpty = ToolkitUi.CreateEmptyState("暂无已合并的游戏组。");
+            _mergedEmpty = ToolkitUi.CreateEmptyState(Loc.Get("LOCPlayniteToolkit_Merge_EmptyMerged", "No merged game groups."));
             _mergedEmpty.VerticalAlignment = VerticalAlignment.Top;
             _mergedEmpty.Visibility = Visibility.Collapsed;
             mergedGrid.Children.Add(_mergedList);
             mergedGrid.Children.Add(_mergedEmpty);
             mergedDock.Children.Add(mergedGrid);
-            _tabMerged = new TabItem { Header = "已合并 (0)", Content = mergedDock };
+            _tabMerged = new TabItem { Header = Loc.Format("LOCPlayniteToolkit_Merge_TabMergedFormat", "Merged ({0})", 0), Content = mergedDock };
             _tabs.Items.Add(_tabMerged);
 
             var ignoredDock = new DockPanel { Margin = new Thickness(2, 6, 2, 2) };
             var ignTopBar = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 6) };
-            _restoreAllPairsBtn = ToolkitUi.CreateButton("全部恢复忽略建议", ToolkitButtonTone.Default, true);
+            _restoreAllPairsBtn = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Merge_BtnRestoreAll", "Restore All Dismissed"), ToolkitButtonTone.Default, true);
             _restoreAllPairsBtn.Visibility = Visibility.Collapsed;
             _restoreAllPairsBtn.Click += delegate
             {
                 if (_plugin != null && _plugin.MergeState != null) _plugin.MergeState.RestoreAllPairs();
-                SetStatus("已恢复全部忽略建议。");
+                SetStatus(Loc.Get("LOCPlayniteToolkit_Merge_StatusAllRestored", "All dismissed suggestions restored."));
                 ReloadDataAsync();
             };
             DockPanel.SetDock(_restoreAllPairsBtn, Dock.Right);
@@ -448,13 +457,13 @@ namespace PlayniteToolkit
 
             var ignoredGrid = new Grid();
             _ignoredList = ToolkitUi.CreateVirtualizedList(_ignoredTemplate);
-            _ignoredEmpty = ToolkitUi.CreateEmptyState("暂无已忽略或独立显示项。");
+            _ignoredEmpty = ToolkitUi.CreateEmptyState(Loc.Get("LOCPlayniteToolkit_Merge_EmptyIgnored", "No ignored or standalone items."));
             _ignoredEmpty.VerticalAlignment = VerticalAlignment.Top;
             _ignoredEmpty.Visibility = Visibility.Collapsed;
             ignoredGrid.Children.Add(_ignoredList);
             ignoredGrid.Children.Add(_ignoredEmpty);
             ignoredDock.Children.Add(ignoredGrid);
-            _tabIgnored = new TabItem { Header = "已忽略 (0)", Content = ignoredDock };
+            _tabIgnored = new TabItem { Header = Loc.Format("LOCPlayniteToolkit_Merge_TabIgnoredFormat", "Ignored ({0})", 0), Content = ignoredDock };
             _tabs.Items.Add(_tabIgnored);
 
             root.Children.Add(_tabs);
@@ -482,10 +491,10 @@ namespace PlayniteToolkit
                     "    <StackPanel>" +
                     "      <DockPanel LastChildFill='True' Margin='0,0,0,6'>" +
                     "        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' Visibility='{Binding CandidateActionsVisibility}'>" +
-                    "          <Button Content='合并' Command='{Binding MergeCommand}' IsEnabled='{Binding CanAct}' Opacity='{Binding ActionOpacity}' FontWeight='SemiBold' BorderThickness='1' BorderBrush='{Binding AccentBrush}' Padding='8,2' FontSize='11.5' Margin='0,0,5,0' Cursor='Hand'/>" +
-                    "          <Button Content='忽略' Command='{Binding DismissCommand}' Padding='8,2' FontSize='11.5' Cursor='Hand'/>" +
+                    "          <Button Content='{Binding MergeText}' Command='{Binding MergeCommand}' IsEnabled='{Binding CanAct}' Opacity='{Binding ActionOpacity}' FontWeight='SemiBold' BorderThickness='1' BorderBrush='{Binding AccentBrush}' Padding='8,2' FontSize='11.5' Margin='0,0,5,0' Cursor='Hand'/>" +
+                    "          <Button Content='{Binding DismissText}' Command='{Binding DismissCommand}' Padding='8,2' FontSize='11.5' Cursor='Hand'/>" +
                     "        </StackPanel>" +
-                    "        <Button DockPanel.Dock='Right' Content='拆组' Command='{Binding UnmergeCommand}' IsEnabled='{Binding CanAct}' Opacity='{Binding ActionOpacity}' Visibility='{Binding MergedActionsVisibility}' Foreground='{Binding DangerFg}' BorderBrush='{Binding DangerBorder}' BorderThickness='1' Padding='8,2' FontSize='11.5' Cursor='Hand'/>" +
+                    "        <Button DockPanel.Dock='Right' Content='{Binding UnmergeText}' Command='{Binding UnmergeCommand}' IsEnabled='{Binding CanAct}' Opacity='{Binding ActionOpacity}' Visibility='{Binding MergedActionsVisibility}' Foreground='{Binding DangerFg}' BorderBrush='{Binding DangerBorder}' BorderThickness='1' Padding='8,2' FontSize='11.5' Cursor='Hand'/>" +
                     "        <StackPanel Orientation='Horizontal' VerticalAlignment='Center' Margin='0,0,10,0'>" +
                     "          <TextBlock Text='{Binding ScoreText}' Foreground='{Binding ScoreFg}' FontSize='12' FontWeight='SemiBold' VerticalAlignment='Center' Margin='0,0,8,0' Visibility='{Binding ScoreVisibility}'/>" +
                     "          <TextBlock Text='{Binding Title}' Foreground='{Binding TextPrimary}' FontSize='13.5' FontWeight='SemiBold' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>" +
@@ -500,13 +509,13 @@ namespace PlayniteToolkit
                     "              <DockPanel LastChildFill='True'>" +
                     "                <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>" +
                     "                  <TextBlock Text='{Binding MetaText}' Foreground='{Binding TextMuted}' FontSize='11.5' VerticalAlignment='Center' Margin='0,0,8,0'/>" +
-                    "                  <Button Content='定位' Command='{Binding LocateCommand}' Padding='7,2' FontSize='11.5' Cursor='Hand'/>" +
-                    "                  <Button Content='移出' Command='{Binding DetachCommand}' IsEnabled='{Binding CanDetach}' Visibility='{Binding DetachVisibility}' Foreground='{Binding DangerFg}' BorderBrush='{Binding DangerBorder}' BorderThickness='1' Padding='7,2' FontSize='11.5' Margin='5,0,0,0' Cursor='Hand'/>" +
+                    "                  <Button Content='{Binding LocateText}' Command='{Binding LocateCommand}' Padding='7,2' FontSize='11.5' Cursor='Hand'/>" +
+                    "                  <Button Content='{Binding DetachText}' Command='{Binding DetachCommand}' IsEnabled='{Binding CanDetach}' Visibility='{Binding DetachVisibility}' Foreground='{Binding DangerFg}' BorderBrush='{Binding DangerBorder}' BorderThickness='1' Padding='7,2' FontSize='11.5' Margin='5,0,0,0' Cursor='Hand'/>" +
                     "                </StackPanel>" +
                     "                <StackPanel Orientation='Horizontal' VerticalAlignment='Center' Margin='0,0,10,0'>" +
                     "                  <CheckBox IsChecked='{Binding IsSelected, Mode=TwoWay}' Visibility='{Binding CheckVisibility}' VerticalAlignment='Center' Margin='0,0,7,0'/>" +
                     "                  <Image Source='{Binding IconImage}' Width='{Binding IconSize}' Height='{Binding IconSize}' Margin='0,0,7,0' VerticalAlignment='Center' Visibility='{Binding IconVisibility}' RenderOptions.BitmapScalingMode='Fant'/>" +
-                    "                  <TextBlock Text='★' Foreground='{Binding AccentBrush}' FontSize='10' VerticalAlignment='Center' Margin='0,0,4,0' Visibility='{Binding PrimaryDotVisibility}' ToolTip='当前主入口'/>" +
+                    "                  <TextBlock Text='★' Foreground='{Binding AccentBrush}' FontSize='10' VerticalAlignment='Center' Margin='0,0,4,0' Visibility='{Binding PrimaryDotVisibility}' ToolTip='{Binding PrimaryTip}'/>" +
                     "                  <TextBlock Text='{Binding PrimaryTitle}' Foreground='{Binding TextPrimary}' FontSize='12.5' VerticalAlignment='Center' TextTrimming='CharacterEllipsis' ToolTip='{Binding ToolTipText}'/>" +
                     "                  <TextBlock Text='{Binding SubtitleText}' Foreground='{Binding TextMuted}' FontSize='11.5' VerticalAlignment='Center' Visibility='{Binding SubtitleVisibility}' TextTrimming='CharacterEllipsis'/>" +
                     "                </StackPanel>" +
@@ -613,7 +622,7 @@ namespace PlayniteToolkit
             int threshold = _plugin.MergeState != null ? _plugin.MergeState.CandidateThreshold : 75;
             int autoThreshold = _plugin.MergeState != null ? _plugin.MergeState.AutoMergeThreshold : 95;
 
-            SetStatus("正在后台扫描...");
+            SetStatus(Loc.Get("LOCPlayniteToolkit_Merge_StatusScanning", "Scanning..."));
 
             List<Game> gamesSnapshot = new List<Game>(_plugin.PlayniteApi.Database.Games);
             bool dhAvailable = _plugin.DhBridge != null && _plugin.DhBridge.IsAvailable;
@@ -681,6 +690,11 @@ namespace PlayniteToolkit
                 mergedCards.Add(BuildMergedCardVm(grp, grpGames, dhAvailable, compact, p));
             }
 
+            string standaloneKind = Loc.Get("LOCPlayniteToolkit_Merge_KindStandalone", "Standalone");
+            string restoreMergeBtn = Loc.Get("LOCPlayniteToolkit_Merge_BtnRestoreMerge", "Allow Merge");
+            string dismissedKind = Loc.Get("LOCPlayniteToolkit_Merge_KindDismissed", "Dismissed");
+            string restoreBtn = Loc.Get("LOCPlayniteToolkit_Merge_BtnRestore", "Restore");
+
             var ignoredRows = new List<IgnoredRowVm>(ignoredIds.Count + dismissedPairs.Count);
             foreach (Guid gid in ignoredIds)
             {
@@ -691,12 +705,12 @@ namespace PlayniteToolkit
                 ignoredRows.Add(new IgnoredRowVm
                 {
                     SearchBlob = BuildSearchBlob(g.Name, null, new List<Game> { g }),
-                    KindText = "独立",
+                    KindText = standaloneKind,
                     KindFg = p.Warning,
                     Title = g.Name ?? string.Empty,
                     Subtitle = sp,
                     SubtitleVisibility = string.IsNullOrEmpty(sp) ? Visibility.Collapsed : Visibility.Visible,
-                    ActionText = "恢复合并",
+                    ActionText = restoreMergeBtn,
                     CanAct = dhAvailable,
                     RowBg = p.Row,
                     BorderBrush = p.Border,
@@ -708,10 +722,10 @@ namespace PlayniteToolkit
                         string err = null;
                         if (_plugin.DhBridge != null && _plugin.DhBridge.RestoreIgnoredGame(captured.Id, out err))
                         {
-                            SetStatus("已恢复「" + captured.Name + "」。");
+                            SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusRestored", "Restored \"{0}\".", captured.Name));
                             ScheduleRefreshOnUiThread();
                         }
-                        else SetStatus("恢复失败: " + (err ?? "未知错误"));
+                        else SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusRestoreFail", "Restore failed: {0}", err ?? Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown")));
                     })
                 });
             }
@@ -727,12 +741,12 @@ namespace PlayniteToolkit
                 ignoredRows.Add(new IgnoredRowVm
                 {
                     SearchBlob = (desc + " " + (pair.Label ?? string.Empty)).ToLowerInvariant(),
-                    KindText = "已忽略",
+                    KindText = dismissedKind,
                     KindFg = p.TextMuted,
                     Title = desc,
                     Subtitle = string.Empty,
                     SubtitleVisibility = Visibility.Collapsed,
-                    ActionText = "恢复",
+                    ActionText = restoreBtn,
                     CanAct = true,
                     RowBg = p.Row,
                     BorderBrush = p.Border,
@@ -742,7 +756,7 @@ namespace PlayniteToolkit
                     RestoreCommand = new ToolkitRelayCommand(delegate
                     {
                         if (_plugin.MergeState != null) _plugin.MergeState.RestorePair(pair.GameAId, pair.GameBId);
-                        SetStatus("已恢复该建议。");
+                        SetStatus(Loc.Get("LOCPlayniteToolkit_Merge_StatusPairRestored", "Suggestion restored."));
                         ReloadDataAsync();
                     })
                 });
@@ -786,6 +800,9 @@ namespace PlayniteToolkit
                 SubtitleVisibility = (!compact && !string.IsNullOrEmpty(cand.SubtitleName)) ? Visibility.Visible : Visibility.Collapsed,
                 HeaderMeta = cand.PrimaryReason ?? string.Empty,
                 HeaderMetaVisibility = (!compact && !string.IsNullOrEmpty(cand.PrimaryReason)) ? Visibility.Visible : Visibility.Collapsed,
+                MergeText = Loc.Get("LOCPlayniteToolkit_Merge_BtnMerge", "Merge"),
+                DismissText = Loc.Get("LOCPlayniteToolkit_Merge_BtnDismiss", "Dismiss"),
+                UnmergeText = Loc.Get("LOCPlayniteToolkit_Merge_BtnUnmerge", "Unmerge"),
                 CardPadding = compact ? new Thickness(10, 7, 10, 5) : new Thickness(12, 9, 12, 6),
                 CardBg = p.Surface,
                 BorderBrush = p.Border,
@@ -803,20 +820,20 @@ namespace PlayniteToolkit
                 {
                     var selectedIds = new List<Guid>();
                     for (int k = 0; k < rows.Count; k++) if (rows[k].IsSelected) selectedIds.Add(rows[k].GameId);
-                    if (selectedIds.Count < 2) { SetStatus("请至少勾选 2 个游戏。"); return; }
+                    if (selectedIds.Count < 2) { SetStatus(Loc.Get("LOCPlayniteToolkit_Merge_StatusNeedTwo", "Select at least 2 games.")); return; }
                     string err = null;
                     if (_plugin.DhBridge != null && _plugin.DhBridge.MergeGames(cand.ProposedName, selectedIds, out err))
                     {
                         if (_plugin.MergeState != null) _plugin.MergeState.UndismissGames(selectedIds);
-                        SetStatus(string.Format("已合并「{0}」（{1} 份）。", cand.ProposedName, selectedIds.Count));
+                        SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusMerged", "Merged \"{0}\" ({1} copies).", cand.ProposedName, selectedIds.Count));
                         ScheduleRefreshOnUiThread();
                     }
-                    else SetStatus("合并失败: " + (err ?? "未知错误"));
+                    else SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusMergeFail", "Merge failed: {0}", err ?? Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown")));
                 }),
                 DismissCommand = new ToolkitRelayCommand(delegate
                 {
                     if (_plugin.MergeState != null) _plugin.MergeState.DismissGroup(cand.Games, cand.ProposedName);
-                    SetStatus("已忽略「" + cand.ProposedName + "」。");
+                    SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusDismissed", "Dismissed \"{0}\".", cand.ProposedName));
                     ReloadDataAsync();
                 })
             };
@@ -848,15 +865,16 @@ namespace PlayniteToolkit
                         string err = null;
                         if (_plugin.DhBridge != null && _plugin.DhBridge.DetachGameFromGroup(capturedG.Id, grp.GameIds, out err))
                         {
-                            SetStatus("已移出「" + capturedG.Name + "」。");
+                            SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusDetached", "Detached \"{0}\".", capturedG.Name));
                             ScheduleRefreshOnUiThread();
                         }
-                        else SetStatus("移出失败: " + (err ?? "未知错误"));
+                        else SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusDetachFail", "Detach failed: {0}", err ?? Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown")));
                     },
                     compact, p));
             }
 
-            string meta = games.Count + " 份" + (grp.IsCustomGroup ? " · 自定义" : "");
+            string customSuffix = grp.IsCustomGroup ? Loc.Get("LOCPlayniteToolkit_Merge_MetaCustomSuffix", " · Custom") : string.Empty;
+            string meta = Loc.Format("LOCPlayniteToolkit_Merge_MetaCopiesFormat", "{0} copies{1}", games.Count, customSuffix);
             return new MergeCardVm
             {
                 SearchBlob = BuildSearchBlob(primaryTitle, subTitle, games),
@@ -869,6 +887,9 @@ namespace PlayniteToolkit
                 SubtitleVisibility = (!compact && !string.IsNullOrEmpty(subTitle)) ? Visibility.Visible : Visibility.Collapsed,
                 HeaderMeta = meta,
                 HeaderMetaVisibility = Visibility.Visible,
+                MergeText = Loc.Get("LOCPlayniteToolkit_Merge_BtnMerge", "Merge"),
+                DismissText = Loc.Get("LOCPlayniteToolkit_Merge_BtnDismiss", "Dismiss"),
+                UnmergeText = Loc.Get("LOCPlayniteToolkit_Merge_BtnUnmerge", "Unmerge"),
                 CardPadding = compact ? new Thickness(10, 7, 10, 5) : new Thickness(12, 9, 12, 6),
                 CardBg = p.Surface,
                 BorderBrush = p.Border,
@@ -887,10 +908,10 @@ namespace PlayniteToolkit
                     string err = null;
                     if (_plugin.DhBridge != null && _plugin.DhBridge.UnmergeGroup(grp.GameIds, out err))
                     {
-                        SetStatus("已取消「" + primaryTitle + "」合并。");
+                        SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusUnmerged", "Unmerged \"{0}\".", primaryTitle));
                         ScheduleRefreshOnUiThread();
                     }
-                    else SetStatus("拆组失败: " + (err ?? "未知错误"));
+                    else SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusUnmergeFail", "Unmerge failed: {0}", err ?? Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown")));
                 })
             };
         }
@@ -918,7 +939,7 @@ namespace PlayniteToolkit
             var metaParts = new List<string> { FormatSourcePlatform(g) };
             string pt = FormatPlaytime(g.Playtime);
             if (!string.IsNullOrEmpty(pt)) metaParts.Add(pt);
-            if (g.IsInstalled) metaParts.Add("已安装");
+            if (g.IsInstalled) metaParts.Add(Loc.Get("LOCPlayniteToolkit_Merge_TagInstalled", "Installed"));
 
             Guid gid = g.Id;
             return new MergeRowVm(ResolveIconLazy, iconPath)
@@ -927,11 +948,14 @@ namespace PlayniteToolkit
                 IsSelected = true,
                 CheckVisibility = showCheck ? Visibility.Visible : Visibility.Collapsed,
                 PrimaryDotVisibility = isPrimary ? Visibility.Visible : Visibility.Collapsed,
+                PrimaryTip = Loc.Get("LOCPlayniteToolkit_Merge_PrimaryTip", "Current primary copy"),
                 PrimaryTitle = primary ?? string.Empty,
                 SubtitleText = string.IsNullOrEmpty(subtitle) ? string.Empty : (" · " + subtitle),
                 SubtitleVisibility = (!compact && !string.IsNullOrEmpty(subtitle)) ? Visibility.Visible : Visibility.Collapsed,
                 ToolTipText = tip ?? g.Name,
                 MetaText = string.Join(" · ", metaParts.ToArray()),
+                LocateText = Loc.Get("LOCPlayniteToolkit_Common_Locate", "Locate"),
+                DetachText = Loc.Get("LOCPlayniteToolkit_Merge_BtnDetach", "Detach"),
                 IconSize = compact ? 16 : 20,
                 RowPadding = compact ? new Thickness(7, 3, 7, 3) : new Thickness(9, 5, 9, 5),
                 RowBg = p.Row,
@@ -960,18 +984,18 @@ namespace PlayniteToolkit
             _allMergedCards = snap.MergedCards ?? new List<MergeCardVm>();
             _allIgnoredRows = snap.IgnoredRows ?? new List<IgnoredRowVm>();
 
-            _tabCandidates.Header = string.Format("待建议 ({0})", _allCandidateCards.Count);
-            _tabMerged.Header = string.Format("已合并 ({0})", _allMergedCards.Count);
-            _tabIgnored.Header = string.Format("已忽略 ({0})", snap.IgnoredTotal);
+            _tabCandidates.Header = Loc.Format("LOCPlayniteToolkit_Merge_TabCandidatesFormat", "Suggestions ({0})", _allCandidateCards.Count);
+            _tabMerged.Header = Loc.Format("LOCPlayniteToolkit_Merge_TabMergedFormat", "Merged ({0})", _allMergedCards.Count);
+            _tabIgnored.Header = Loc.Format("LOCPlayniteToolkit_Merge_TabIgnoredFormat", "Ignored ({0})", snap.IgnoredTotal);
 
-            _autoMergeAllBtn.Content = string.Format("合并高置信 ({0})", snap.HighConfidenceCount);
+            _autoMergeAllBtn.Content = Loc.Format("LOCPlayniteToolkit_Merge_BtnMergeHighFormat", "Merge High ({0})", snap.HighConfidenceCount);
             _autoMergeAllBtn.IsEnabled = snap.DhAvailable && snap.HighConfidenceCount > 0;
             _autoMergeAllBtn.Opacity = _autoMergeAllBtn.IsEnabled ? 1.0 : 0.45;
             _restoreAllPairsBtn.Visibility = snap.DismissedPairCount > 0 ? Visibility.Visible : Visibility.Collapsed;
 
             MarkAllTabsDirty();
             ApplyFilterToActiveTab();
-            SetStatus(string.Format("已合并 {0} 组 · 待建议 {1} 组", _allMergedCards.Count, _allCandidateCards.Count));
+            SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusSummaryFormat", "{0} merged · {1} suggestions", _allMergedCards.Count, _allCandidateCards.Count));
         }
 
         private List<MergeCardVm> SortCards(IEnumerable<MergeCardVm> cards, bool isCandidates)
@@ -1002,7 +1026,9 @@ namespace PlayniteToolkit
                 List<MergeCardVm> list = SortCards(q, true);
                 _candidatesList.ItemsSource = list;
                 UpdateEmptyState(_candidatesEmpty, list.Count == 0,
-                    string.IsNullOrEmpty(filter) ? "当前阈值下没有待合并建议。" : "没有匹配的建议。");
+                    string.IsNullOrEmpty(filter)
+                        ? Loc.Get("LOCPlayniteToolkit_Merge_EmptyCandidates", "No merge suggestions at current threshold.")
+                        : Loc.Get("LOCPlayniteToolkit_Merge_EmptySearch", "No matching suggestions."));
             }
             else if (idx == 1)
             {
@@ -1011,7 +1037,7 @@ namespace PlayniteToolkit
                     (string.IsNullOrEmpty(filter) || (c.SearchBlob != null && c.SearchBlob.IndexOf(filter, StringComparison.Ordinal) >= 0)));
                 List<MergeCardVm> list = SortCards(q, false);
                 _mergedList.ItemsSource = list;
-                UpdateEmptyState(_mergedEmpty, list.Count == 0, "暂无符合条件的已合并组。");
+                UpdateEmptyState(_mergedEmpty, list.Count == 0, Loc.Get("LOCPlayniteToolkit_Merge_EmptyMergedFilter", "No matching merged groups."));
             }
             else
             {
@@ -1019,7 +1045,7 @@ namespace PlayniteToolkit
                     ? _allIgnoredRows
                     : _allIgnoredRows.Where(r => r.SearchBlob != null && r.SearchBlob.IndexOf(filter, StringComparison.Ordinal) >= 0).ToList();
                 _ignoredList.ItemsSource = list;
-                UpdateEmptyState(_ignoredEmpty, list.Count == 0, "暂无已忽略项。");
+                UpdateEmptyState(_ignoredEmpty, list.Count == 0, Loc.Get("LOCPlayniteToolkit_Merge_EmptyIgnored", "No ignored or standalone items."));
             }
         }
 
@@ -1054,8 +1080,12 @@ namespace PlayniteToolkit
                 else lastErr = err;
             }
 
-            if (mergedGroups > 0) { SetStatus("已合并 " + mergedGroups + " 组高置信副本。"); ScheduleRefreshOnUiThread(); }
-            else if (!string.IsNullOrEmpty(lastErr)) SetStatus("合并出错: " + lastErr);
+            if (mergedGroups > 0)
+            {
+                SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusMergedHigh", "Merged {0} high-confidence group(s).", mergedGroups));
+                ScheduleRefreshOnUiThread();
+            }
+            else if (!string.IsNullOrEmpty(lastErr)) SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusMergeFail", "Merge failed: {0}", lastErr));
         }
 
         private void ShowManualMergeDialog()
@@ -1066,7 +1096,7 @@ namespace PlayniteToolkit
 
             var options = new WindowCreationOptions { ShowMinimizeButton = false, ShowMaximizeButton = false, ShowCloseButton = true };
             Window win = _plugin.PlayniteApi.Dialogs.CreateWindow(options);
-            win.Title = "手动新建合并组";
+            win.Title = Loc.Get("LOCPlayniteToolkit_Merge_ManualTitle", "Manual Merge Group");
             win.Width = 580;
             win.Height = 500;
             win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -1075,25 +1105,25 @@ namespace PlayniteToolkit
             var root = new DockPanel { Margin = new Thickness(14) };
 
             TextBox searchBox;
-            Grid searchGrid = ToolkitUi.CreateSearchInput("搜索并勾选 2 个及以上游戏...", double.NaN, out searchBox);
+            Grid searchGrid = ToolkitUi.CreateSearchInput(Loc.Get("LOCPlayniteToolkit_Merge_ManualSearchHint", "Search and select 2 or more games..."), double.NaN, out searchBox);
             searchGrid.Margin = new Thickness(0, 0, 0, 8);
             DockPanel.SetDock(searchGrid, Dock.Top);
             root.Children.Add(searchGrid);
 
             var footerDock = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 10, 0, 0) };
-            var selCountText = ToolkitUi.CreateLabel("已选 0 项", true);
+            var selCountText = ToolkitUi.CreateLabel(Loc.Format("LOCPlayniteToolkit_Merge_ManualSelectedFormat", "{0} selected", 0), true);
             selCountText.FontSize = 12;
             DockPanel.SetDock(selCountText, Dock.Left);
             footerDock.Children.Add(selCountText);
 
             var btnRight = new StackPanel { Orientation = Orientation.Horizontal };
-            Button okBtn = ToolkitUi.CreateButton("合并", ToolkitButtonTone.Primary, false);
+            Button okBtn = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Merge_BtnMerge", "Merge"), ToolkitButtonTone.Primary, false);
             okBtn.IsEnabled = false;
             okBtn.Opacity = 0.45;
             okBtn.Margin = new Thickness(0, 0, 8, 0);
             btnRight.Children.Add(okBtn);
 
-            Button cancelBtn = ToolkitUi.CreateButton("取消", ToolkitButtonTone.Default, false);
+            Button cancelBtn = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Common_Cancel", "Cancel"), ToolkitButtonTone.Default, false);
             cancelBtn.Click += delegate { win.Close(); };
             btnRight.Children.Add(cancelBtn);
             DockPanel.SetDock(btnRight, Dock.Right);
@@ -1110,7 +1140,7 @@ namespace PlayniteToolkit
             {
                 int cnt = 0;
                 for (int i = 0; i < allRows.Count; i++) if (allRows[i].IsSelected) cnt++;
-                selCountText.Text = "已选 " + cnt + " 项";
+                selCountText.Text = Loc.Format("LOCPlayniteToolkit_Merge_ManualSelectedFormat", "{0} selected", cnt);
                 okBtn.IsEnabled = cnt >= 2;
                 okBtn.Opacity = okBtn.IsEnabled ? 1.0 : 0.45;
             };
@@ -1161,11 +1191,16 @@ namespace PlayniteToolkit
                 if (_plugin.DhBridge != null && _plugin.DhBridge.MergeGames(groupName, ids, out err))
                 {
                     if (_plugin.MergeState != null) _plugin.MergeState.UndismissGames(ids);
-                    SetStatus("已合并「" + groupName + "」。");
+                    SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusMerged", "Merged \"{0}\" ({1} copies).", groupName, ids.Count));
                     ScheduleRefreshOnUiThread();
                     win.Close();
                 }
-                else _plugin.PlayniteApi.Dialogs.ShowMessage("合并失败: " + (err ?? "DuplicateHider 不可用"), "跨平台合并管理");
+                else
+                {
+                    _plugin.PlayniteApi.Dialogs.ShowMessage(
+                        Loc.Format("LOCPlayniteToolkit_Merge_StatusMergeFail", "Merge failed: {0}", err ?? Loc.Get("LOCPlayniteToolkit_Merge_ManualFail", "DuplicateHider unavailable")),
+                        Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));
+                }
             };
 
             applyDlgFilter();
@@ -1239,7 +1274,7 @@ namespace PlayniteToolkit
         private static string FormatSourcePlatform(Game g)
         {
             if (g == null) return string.Empty;
-            string src = (g.Source != null && !string.IsNullOrEmpty(g.Source.Name)) ? g.Source.Name : "本地";
+            string src = (g.Source != null && !string.IsNullOrEmpty(g.Source.Name)) ? g.Source.Name : Loc.Get("LOCPlayniteToolkit_Common_Local", "Local");
             var plats = new List<string>();
             if (g.Platforms != null)
             {

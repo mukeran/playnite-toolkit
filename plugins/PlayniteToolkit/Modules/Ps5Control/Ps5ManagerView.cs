@@ -88,6 +88,9 @@ namespace PlayniteToolkit
             public string CompactMeta { get; set; }
             public Visibility CompactMetaVisibility { get; set; }
             public string SizeText { get; set; }
+            public string LaunchText { get; set; }
+            public string DeleteText { get; set; }
+            public string LocateText { get; set; }
             public double IconSize { get; set; }
             public Thickness RowPadding { get; set; }
             public Visibility CloudVisibility { get; set; }
@@ -220,8 +223,7 @@ namespace PlayniteToolkit
 
         private static HttpClient CreateIconHttpClient()
         {
-            var c = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            return c;
+            return new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
         }
 
         public Ps5ManagerView(PlayniteToolkitPlugin plugin)
@@ -332,7 +334,7 @@ namespace PlayniteToolkit
                 Padding = new Thickness(2, 5, 2, 0),
                 Margin = new Thickness(0, 6, 0, 0)
             };
-            _txtFeedback = ToolkitUi.CreateLabel("就绪", true);
+            _txtFeedback = ToolkitUi.CreateLabel(Loc.Get("LOCPlayniteToolkit_Common_Ready", "Ready"), true);
             _txtFeedback.FontSize = 11.5;
             _txtFeedback.TextTrimming = TextTrimming.CharacterEllipsis;
             footer.Child = _txtFeedback;
@@ -346,10 +348,10 @@ namespace PlayniteToolkit
                 RenderActiveTabIfDirty();
             };
 
-            _tabs.Items.Add(new TabItem { Header = "已安装", Content = BuildInstalledTab() });
-            _tabs.Items.Add(new TabItem { Header = "下载队列", Content = BuildDownloadsTab() });
-            _tabs.Items.Add(new TabItem { Header = "未安装库", Content = BuildUninstalledTab() });
-            _tabs.Items.Add(new TabItem { Header = "连接设置", Content = BuildConfigTab() });
+            _tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Ps5_TabInstalled", "Installed"), Content = BuildInstalledTab() });
+            _tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Ps5_TabQueue", "Download Queue"), Content = BuildDownloadsTab() });
+            _tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Ps5_TabUninstalled", "Library (Not Installed)"), Content = BuildUninstalledTab() });
+            _tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Ps5_TabConfig", "Connection"), Content = BuildConfigTab() });
 
             root.Children.Add(_tabs);
             Content = root;
@@ -366,9 +368,9 @@ namespace PlayniteToolkit
                     "      <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>" +
                     "        <TextBlock Text='{Binding CompactMeta}' Foreground='{Binding TextMuted}' FontSize='11.5' VerticalAlignment='Center' Margin='0,0,10,0' Visibility='{Binding CompactMetaVisibility}'/>" +
                     "        <TextBlock Text='{Binding SizeText}' Foreground='{Binding TextPrimary}' FontWeight='SemiBold' FontSize='12' VerticalAlignment='Center' MinWidth='66' TextAlignment='Right' Margin='0,0,10,0'/>" +
-                    "        <Button Content='启动' Command='{Binding LaunchCommand}' Visibility='{Binding CloudVisibility}' FontWeight='SemiBold' BorderThickness='1' BorderBrush='{Binding AccentBrush}' Padding='8,2' FontSize='11.5' Margin='0,0,5,0' Cursor='Hand'/>" +
-                    "        <Button Content='卸载' Command='{Binding DeleteCommand}' Visibility='{Binding CloudVisibility}' Foreground='{Binding DangerFg}' BorderBrush='{Binding DangerBorder}' BorderThickness='1' Padding='8,2' FontSize='11.5' Margin='0,0,5,0' Cursor='Hand'/>" +
-                    "        <Button Content='定位' Command='{Binding LocateCommand}' Visibility='{Binding LocateVisibility}' Padding='8,2' FontSize='11.5' Cursor='Hand'/>" +
+                    "        <Button Content='{Binding LaunchText}' Command='{Binding LaunchCommand}' Visibility='{Binding CloudVisibility}' FontWeight='SemiBold' BorderThickness='1' BorderBrush='{Binding AccentBrush}' Padding='8,2' FontSize='11.5' Margin='0,0,5,0' Cursor='Hand'/>" +
+                    "        <Button Content='{Binding DeleteText}' Command='{Binding DeleteCommand}' Visibility='{Binding CloudVisibility}' Foreground='{Binding DangerFg}' BorderBrush='{Binding DangerBorder}' BorderThickness='1' Padding='8,2' FontSize='11.5' Margin='0,0,5,0' Cursor='Hand'/>" +
+                    "        <Button Content='{Binding LocateText}' Command='{Binding LocateCommand}' Visibility='{Binding LocateVisibility}' Padding='8,2' FontSize='11.5' Cursor='Hand'/>" +
                     "      </StackPanel>" +
                     "      <StackPanel Orientation='Horizontal' VerticalAlignment='Center' Margin='0,0,12,0'>" +
                     "        <Border Width='{Binding IconSize}' Height='{Binding IconSize}' CornerRadius='4' Background='{Binding BorderBrush}' ClipToBounds='True' Margin='0,0,10,0' VerticalAlignment='Center'>" +
@@ -442,32 +444,30 @@ namespace PlayniteToolkit
         private Border BuildHeaderCard()
         {
             var stack = new StackPanel();
+            var topBar = new DockPanel { LastChildFill = true };
 
-            var topBar = new DockPanel { LastChildFill = false };
-
-            _txtLanStatus = ToolkitUi.CreateLabel("LAN 检测中", true);
+            _txtLanStatus = ToolkitUi.CreateLabel(Loc.Get("LOCPlayniteToolkit_Ps5_LanDetecting", "LAN probing..."), true);
             _txtLanStatus.FontSize = 11.5;
             _txtLanStatus.Margin = new Thickness(10, 0, 0, 2);
             DockPanel.SetDock(_txtLanStatus, Dock.Right);
             topBar.Children.Add(_txtLanStatus);
 
             var leftBar = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
-            _cmbDevices = new ComboBox { Width = 190, Margin = new Thickness(0, 0, 8, 2), VerticalAlignment = VerticalAlignment.Center };
+            _cmbDevices = new ComboBox { Width = 190, Margin = new Thickness(0, 0, 8, 2), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             _cmbDevices.SelectionChanged += OnSelectedDeviceChanged;
             leftBar.Children.Add(_cmbDevices);
 
-            AddToolbarButton(leftBar, "刷新", ToolkitButtonTone.Primary, delegate { RefreshAllAsync(true); });
-            AddToolbarButton(leftBar, "同步", ToolkitButtonTone.Default, delegate { RunSyncToPlayniteAsync(); });
-            AddToolbarButton(leftBar, "开机", ToolkitButtonTone.Default, delegate { RunWakeConsoleAsync(); });
-            AddToolbarButton(leftBar, "休眠", ToolkitButtonTone.Default, delegate { RunPutToRestModeAsync(); });
-            AddToolbarButton(leftBar, "串流", ToolkitButtonTone.Default, delegate { LaunchRemotePlayClient(); });
+            AddToolbarButton(leftBar, Loc.Get("LOCPlayniteToolkit_Common_Refresh", "Refresh"), ToolkitButtonTone.Primary, delegate { RefreshAllAsync(true); });
+            AddToolbarButton(leftBar, Loc.Get("LOCPlayniteToolkit_Ps5_BtnSync", "Sync"), ToolkitButtonTone.Default, delegate { RunSyncToPlayniteAsync(); });
+            AddToolbarButton(leftBar, Loc.Get("LOCPlayniteToolkit_Ps5_BtnWake", "Wake"), ToolkitButtonTone.Default, delegate { RunWakeConsoleAsync(); });
+            AddToolbarButton(leftBar, Loc.Get("LOCPlayniteToolkit_Ps5_BtnRest", "Rest"), ToolkitButtonTone.Default, delegate { RunPutToRestModeAsync(); });
+            AddToolbarButton(leftBar, Loc.Get("LOCPlayniteToolkit_Ps5_BtnStream", "Stream"), ToolkitButtonTone.Default, delegate { LaunchRemotePlayClient(); });
 
             _txtSummary = ToolkitUi.CreateLabel(string.Empty, true);
             _txtSummary.FontSize = 11.5;
             _txtSummary.Margin = new Thickness(6, 0, 0, 2);
             leftBar.Children.Add(_txtSummary);
 
-            DockPanel.SetDock(leftBar, Dock.Left);
             topBar.Children.Add(leftBar);
             stack.Children.Add(topBar);
 
@@ -496,19 +496,19 @@ namespace PlayniteToolkit
 
             var controls = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
 
-            _cmbStorageFilter = new ComboBox { Width = 104, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
-            _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = "全部存储", Tag = "all" });
-            _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = "机身 SSD", Tag = "embedded" });
-            _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = "M.2 SSD", Tag = "m2Extended" });
-            _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = "外置 USB", Tag = "mounted" });
+            _cmbStorageFilter = new ComboBox { Width = 112, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Ps5_FilterAllStorage", "All Storage"), Tag = "all" });
+            _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Ps5_StorageEmbedded", "Console SSD"), Tag = "embedded" });
+            _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Ps5_StorageM2", "M.2 SSD"), Tag = "m2Extended" });
+            _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Ps5_StorageUsb", "USB Storage"), Tag = "mounted" });
             _cmbStorageFilter.SelectedIndex = 0;
             _cmbStorageFilter.SelectionChanged += delegate { ApplyInstalledFilter(); };
             controls.Children.Add(_cmbStorageFilter);
 
-            _cmbInstalledSort = new ComboBox { Width = 92, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-            _cmbInstalledSort.Items.Add(new ComboBoxItem { Content = "按体积", Tag = "Size" });
-            _cmbInstalledSort.Items.Add(new ComboBoxItem { Content = "按名称", Tag = "Name" });
-            _cmbInstalledSort.Items.Add(new ComboBoxItem { Content = "按存储", Tag = "Drive" });
+            _cmbInstalledSort = new ComboBox { Width = 96, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            _cmbInstalledSort.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Ps5_SortBySize", "By Size"), Tag = "Size" });
+            _cmbInstalledSort.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Ps5_SortByName", "By Name"), Tag = "Name" });
+            _cmbInstalledSort.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Ps5_SortByDrive", "By Drive"), Tag = "Drive" });
             _cmbInstalledSort.SelectedIndex = 0;
             _cmbInstalledSort.SelectionChanged += delegate
             {
@@ -523,19 +523,23 @@ namespace PlayniteToolkit
             };
             controls.Children.Add(_cmbInstalledSort);
 
-            _chkOnlyInLibrary = ToolkitUi.CreateCheckBox("仅本库", "隐藏媒体应用和非本库条目。");
+            _chkOnlyInLibrary = ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Ps5_OnlyInLibrary", "In Library"),
+                Loc.Get("LOCPlayniteToolkit_Ps5_OnlyInLibraryTip", "Hide media apps and titles not in your Playnite library."));
             _chkOnlyInLibrary.Margin = new Thickness(0, 0, 10, 0);
             _chkOnlyInLibrary.Checked += OnInstalledFilterToggleChanged;
             _chkOnlyInLibrary.Unchecked += OnInstalledFilterToggleChanged;
             controls.Children.Add(_chkOnlyInLibrary);
 
-            _chkCompactInstalled = ToolkitUi.CreateCheckBox("紧凑", "切换紧凑单行列表。");
+            _chkCompactInstalled = ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Common_Compact", "Compact"),
+                Loc.Get("LOCPlayniteToolkit_Ps5_CompactTip", "Toggle compact single-line rows."));
             _chkCompactInstalled.Margin = new Thickness(0, 0, 10, 0);
             _chkCompactInstalled.Checked += OnCompactToggleChanged;
             _chkCompactInstalled.Unchecked += OnCompactToggleChanged;
             controls.Children.Add(_chkCompactInstalled);
 
-            Grid searchGrid = ToolkitUi.CreateSearchInput("筛选...", 170, out _txtInstalledFilter);
+            Grid searchGrid = ToolkitUi.CreateSearchInput(Loc.Get("LOCPlayniteToolkit_Ps5_FilterPlaceholder", "Filter..."), 170, out _txtInstalledFilter);
             _txtInstalledFilter.TextChanged += delegate { _installedFilterTimer.Stop(); _installedFilterTimer.Start(); };
             controls.Children.Add(searchGrid);
 
@@ -547,7 +551,7 @@ namespace PlayniteToolkit
 
             var listGrid = new Grid();
             _installedList = ToolkitUi.CreateVirtualizedList(_installedTemplate);
-            _installedEmpty = ToolkitUi.CreateEmptyState("暂无已安装游戏，请点击顶部「刷新」。");
+            _installedEmpty = ToolkitUi.CreateEmptyState(Loc.Get("LOCPlayniteToolkit_Ps5_EmptyInstalled", "No installed games found. Click Refresh above."));
             _installedEmpty.VerticalAlignment = VerticalAlignment.Top;
             _installedEmpty.Visibility = Visibility.Collapsed;
             listGrid.Children.Add(_installedList);
@@ -565,11 +569,11 @@ namespace PlayniteToolkit
             topStack.Children.Add(_activeDownloadsPanel);
 
             var queueHeader = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            Button btnRefreshQ = ToolkitUi.CreateButton("刷新队列", ToolkitButtonTone.Default, true);
+            Button btnRefreshQ = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Ps5_BtnRefreshQueue", "Refresh Queue"), ToolkitButtonTone.Default, true);
             btnRefreshQ.Click += delegate { RefreshRemoteQueueAsync(); };
             DockPanel.SetDock(btnRefreshQ, Dock.Right);
             queueHeader.Children.Add(btnRefreshQ);
-            queueHeader.Children.Add(ToolkitUi.CreateSectionHeading("远程下载记录", null));
+            queueHeader.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Ps5_SecRemoteQueue", "Remote Download History"), null));
             topStack.Children.Add(queueHeader);
 
             DockPanel.SetDock(topStack, Dock.Top);
@@ -577,7 +581,7 @@ namespace PlayniteToolkit
 
             var qGrid = new Grid();
             _remoteQueueList = ToolkitUi.CreateVirtualizedList(_queueTemplate);
-            _remoteQueueEmpty = ToolkitUi.CreateEmptyState("暂无远程下载记录。");
+            _remoteQueueEmpty = ToolkitUi.CreateEmptyState(Loc.Get("LOCPlayniteToolkit_Ps5_EmptyQueue", "No remote download records."));
             _remoteQueueEmpty.VerticalAlignment = VerticalAlignment.Top;
             _remoteQueueEmpty.Visibility = Visibility.Collapsed;
             qGrid.Children.Add(_remoteQueueList);
@@ -598,24 +602,28 @@ namespace PlayniteToolkit
 
             var controls = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
 
-            _chkDownloadableOnly = ToolkitUi.CreateCheckBox("仅可下载", "只显示已匹配到 PSN 数字下载授权的游戏。");
+            _chkDownloadableOnly = ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Ps5_DownloadableOnly", "Downloadable"),
+                Loc.Get("LOCPlayniteToolkit_Ps5_DownloadableOnlyTip", "Show only titles with a matched PSN digital download entitlement."));
             _chkDownloadableOnly.Margin = new Thickness(0, 0, 10, 0);
             _chkDownloadableOnly.Checked += OnUninstalledFilterToggleChanged;
             _chkDownloadableOnly.Unchecked += OnUninstalledFilterToggleChanged;
             controls.Children.Add(_chkDownloadableOnly);
 
-            _chkCompactUninstalled = ToolkitUi.CreateCheckBox("紧凑", "切换紧凑单行列表。");
+            _chkCompactUninstalled = ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Common_Compact", "Compact"),
+                Loc.Get("LOCPlayniteToolkit_Ps5_CompactTip", "Toggle compact single-line rows."));
             _chkCompactUninstalled.Margin = new Thickness(0, 0, 10, 0);
             _chkCompactUninstalled.Checked += OnCompactToggleChanged;
             _chkCompactUninstalled.Unchecked += OnCompactToggleChanged;
             controls.Children.Add(_chkCompactUninstalled);
 
-            Grid searchGrid = ToolkitUi.CreateSearchInput("搜索...", 180, out _txtLibraryFilter);
+            Grid searchGrid = ToolkitUi.CreateSearchInput(Loc.Get("LOCPlayniteToolkit_Common_SearchPlaceholder", "Search..."), 180, out _txtLibraryFilter);
             searchGrid.Margin = new Thickness(0, 0, 6, 0);
             _txtLibraryFilter.TextChanged += delegate { _libraryFilterTimer.Stop(); _libraryFilterTimer.Start(); };
             controls.Children.Add(searchGrid);
 
-            Button btnReloadEnt = ToolkitUi.CreateButton("刷新授权", ToolkitButtonTone.Default, true);
+            Button btnReloadEnt = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Ps5_BtnRefreshEnt", "Refresh Entitlements"), ToolkitButtonTone.Default, true);
             btnReloadEnt.Click += delegate { RefreshEntitlementsAsync(true); };
             controls.Children.Add(btnReloadEnt);
 
@@ -627,7 +635,7 @@ namespace PlayniteToolkit
 
             var listGrid = new Grid();
             _uninstalledList = ToolkitUi.CreateVirtualizedList(_uninstalledTemplate);
-            _uninstalledEmpty = ToolkitUi.CreateEmptyState("暂无未安装游戏。");
+            _uninstalledEmpty = ToolkitUi.CreateEmptyState(Loc.Get("LOCPlayniteToolkit_Ps5_EmptyUninstalled", "No uninstalled library games."));
             _uninstalledEmpty.VerticalAlignment = VerticalAlignment.Top;
             _uninstalledEmpty.Visibility = Visibility.Collapsed;
             listGrid.Children.Add(_uninstalledList);
@@ -638,101 +646,138 @@ namespace PlayniteToolkit
 
         private UIElement BuildConfigTab()
         {
+            const double inputWidth = 310;
             var stack = new StackPanel { Margin = new Thickness(2, 8, 8, 8) };
 
             var lanBody = new StackPanel();
-            lanBody.Children.Add(ToolkitUi.CreateSectionHeading("局域网唤醒 (UDP 9302 备用)", null));
+            lanBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Ps5_CfgSecLan", "LAN Wake Fallback (UDP 9302)"), null));
             var lanForm = CreateTwoColumnForm();
-            var ipControls = new StackPanel { Orientation = Orientation.Horizontal };
-            _txtLanIp = new TextBox { Width = 190, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 6, 0), VerticalContentAlignment = VerticalAlignment.Center };
+            var ipControls = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+            _txtLanIp = new TextBox { Width = 210, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 6, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center };
             ipControls.Children.Add(_txtLanIp);
-            Button btnScanLan = ToolkitUi.CreateButton("扫描局域网", ToolkitButtonTone.Default, true);
+            Button btnScanLan = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Ps5_CfgBtnScanLan", "Scan LAN"), ToolkitButtonTone.Default, true);
             btnScanLan.Click += delegate { ScanLanAndFillIpAsync(); };
             ipControls.Children.Add(btnScanLan);
-            AddFormRow(lanForm, "主机 IP：", ipControls);
+            AddFormRow(lanForm, Loc.Get("LOCPlayniteToolkit_Ps5_CfgHostIp", "Console IP:"), ipControls);
 
-            var credControls = new StackPanel { Orientation = Orientation.Horizontal };
-            _pwdLanCred = new PasswordBox { Width = 190, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "DPAPI 加密保存，留空不清除。" };
+            var credControls = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+            _pwdLanCred = new PasswordBox
+            {
+                Width = 210,
+                Padding = new Thickness(6, 3, 6, 3),
+                Margin = new Thickness(0, 0, 8, 0),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = Loc.Get("LOCPlayniteToolkit_Ps5_CfgWakeCredTip", "Encrypted with DPAPI. Leave blank to keep existing value.")
+            };
             credControls.Children.Add(_pwdLanCred);
-            _txtLanCredStatus = ToolkitUi.CreateLabel("未配置", true);
+            _txtLanCredStatus = ToolkitUi.CreateLabel(Loc.Get("LOCPlayniteToolkit_Ps5_CfgCredNotSet", "Not configured"), true);
             _txtLanCredStatus.FontSize = 11.5;
             credControls.Children.Add(_txtLanCredStatus);
-            AddFormRow(lanForm, "唤醒凭证：", credControls);
+            AddFormRow(lanForm, Loc.Get("LOCPlayniteToolkit_Ps5_CfgWakeCred", "Wake Credential:"), credControls);
             lanBody.Children.Add(lanForm);
             stack.Children.Add(ToolkitUi.CreateCard(lanBody));
 
             var rpBody = new StackPanel();
-            rpBody.Children.Add(ToolkitUi.CreateSectionHeading("游玩动作与串流", null));
+            rpBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Ps5_CfgSecPlayStream", "Play Action & Streaming"), null));
             var rpForm = CreateTwoColumnForm();
-            _cmbPlayMode = new ComboBox { Width = 280, VerticalAlignment = VerticalAlignment.Center };
-            _cmbPlayMode.Items.Add(new ComboBoxItem { Content = "每次询问（主机直启 / 串流 / 唤醒）", Tag = "Ask" });
-            _cmbPlayMode.Items.Add(new ComboBoxItem { Content = "直接在 PS5 启动 (Play on Console)", Tag = "CloudLaunch" });
-            _cmbPlayMode.Items.Add(new ComboBoxItem { Content = "启动串流客户端（记录游玩时长）", Tag = "RemotePlay" });
-            _cmbPlayMode.Items.Add(new ComboBoxItem { Content = "仅唤醒开机", Tag = "WakeLan" });
-            AddFormRow(rpForm, "点击「游玩」：", _cmbPlayMode);
+            _cmbPlayMode = new ComboBox { Width = inputWidth, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            _cmbPlayMode.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Settings_PlayModeAsk", "Ask every time (Console / Stream / Wake)"), Tag = "Ask" });
+            _cmbPlayMode.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Settings_PlayModeCloudLaunch", "Launch directly on PS5 (Play on Console)"), Tag = "CloudLaunch" });
+            _cmbPlayMode.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Ps5_CfgPlayModeRemotePlayShort", "Launch streaming client (tracks playtime)"), Tag = "RemotePlay" });
+            _cmbPlayMode.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Settings_PlayModeWakeLan", "Wake console only"), Tag = "WakeLan" });
+            AddFormRow(rpForm, Loc.Get("LOCPlayniteToolkit_Ps5_CfgPlayAction", "Play action:"), _cmbPlayMode);
 
-            var exeControls = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
-            _txtRemotePlayExe = new TextBox { Width = 280, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 6, 0), VerticalContentAlignment = VerticalAlignment.Center };
+            var exeControls = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            _txtRemotePlayExe = new TextBox { Width = inputWidth, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 6, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center };
             exeControls.Children.Add(_txtRemotePlayExe);
-            Button btnDetect = ToolkitUi.CreateButton("检测", ToolkitButtonTone.Default, true);
+            Button btnDetect = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Ps5_CfgBtnDetect", "Detect"), ToolkitButtonTone.Default, true);
             btnDetect.Margin = new Thickness(0, 0, 5, 0);
             btnDetect.Click += delegate
             {
                 string detected = Ps5LanClient.AutoDetectRemotePlayExecutable();
-                if (!string.IsNullOrEmpty(detected)) { _txtRemotePlayExe.Text = detected; SetFeedback("已检测：" + detected); }
-                else SetFeedback("未检测到 Chiaki-ng 或 PS Remote Play。");
+                if (!string.IsNullOrEmpty(detected)) { _txtRemotePlayExe.Text = detected; SetFeedback(Loc.Format("LOCPlayniteToolkit_Ps5_FbDetected", "Detected: {0}", detected)); }
+                else SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbDetectNone", "Chiaki-ng or PS Remote Play not detected."));
             };
             exeControls.Children.Add(btnDetect);
-            Button btnBrowse = ToolkitUi.CreateButton("浏览...", ToolkitButtonTone.Default, true);
+            Button btnBrowse = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Ps5_CfgBtnBrowse", "Browse..."), ToolkitButtonTone.Default, true);
             btnBrowse.Click += delegate
             {
-                var dlg = new OpenFileDialog { Filter = "可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*" };
+                var dlg = new OpenFileDialog { Filter = Loc.Get("LOCPlayniteToolkit_Ps5_CfgExeFilter", "Executables (*.exe)|*.exe|All Files (*.*)|*.*") };
                 if (dlg.ShowDialog() == true) _txtRemotePlayExe.Text = dlg.FileName;
             };
             exeControls.Children.Add(btnBrowse);
-            AddFormRow(rpForm, "串流程序：", exeControls);
+            AddFormRow(rpForm, Loc.Get("LOCPlayniteToolkit_Ps5_CfgStreamApp", "Stream client:"), exeControls);
 
-            _txtRemotePlayArgs = new TextBox { Width = 280, Padding = new Thickness(6, 3, 6, 3), HorizontalAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "支持 {ip} 占位符。" };
-            AddFormRow(rpForm, "启动参数：", _txtRemotePlayArgs);
+            _txtRemotePlayArgs = new TextBox
+            {
+                Width = inputWidth,
+                Padding = new Thickness(6, 3, 6, 3),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = Loc.Get("LOCPlayniteToolkit_Ps5_CfgArgsTip", "Supports {ip} placeholder.")
+            };
+            AddFormRow(rpForm, Loc.Get("LOCPlayniteToolkit_Ps5_CfgArgs", "Arguments:"), _txtRemotePlayArgs);
             rpBody.Children.Add(rpForm);
 
-            _chkWakeBeforeRp = ToolkitUi.CreateCheckBox("串流前自动局域网唤醒", null);
-            _chkWakeBeforeRp.Margin = new Thickness(112, 2, 0, 0);
+            _chkWakeBeforeRp = ToolkitUi.CreateCheckBox(Loc.Get("LOCPlayniteToolkit_Ps5_CfgWakeBeforeRp", "Auto-wake console before streaming"), null);
+            _chkWakeBeforeRp.Margin = new Thickness(124, 2, 0, 0);
             rpBody.Children.Add(_chkWakeBeforeRp);
             stack.Children.Add(ToolkitUi.CreateCard(rpBody));
 
             var authBody = new StackPanel();
-            authBody.Children.Add(ToolkitUi.CreateSectionHeading("PSN 鉴权", null));
+            authBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Ps5_CfgSecAuth", "PSN Authentication"), null));
             var authForm = CreateTwoColumnForm();
-            var npssoControls = new StackPanel { Orientation = Orientation.Horizontal };
-            _pwdNpsso = new PasswordBox { Width = 200, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "默认复用官方 PlayStation 扩展登录态，留空即可。" };
+            var npssoControls = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+            _pwdNpsso = new PasswordBox
+            {
+                Width = 210,
+                Padding = new Thickness(6, 3, 6, 3),
+                Margin = new Thickness(0, 0, 8, 0),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = Loc.Get("LOCPlayniteToolkit_Ps5_CfgManualNpssoTip", "Reuses official PlayStation plugin session by default. Leave blank unless needed.")
+            };
             npssoControls.Children.Add(_pwdNpsso);
-            _txtNpssoStatus = ToolkitUi.CreateLabel("自动复用官方扩展", true);
+            _txtNpssoStatus = ToolkitUi.CreateLabel(Loc.Get("LOCPlayniteToolkit_Ps5_CfgAuthOfficial", "Official plugin session"), true);
             _txtNpssoStatus.FontSize = 11.5;
             npssoControls.Children.Add(_txtNpssoStatus);
-            AddFormRow(authForm, "手动 NPSSO：", npssoControls);
+            AddFormRow(authForm, Loc.Get("LOCPlayniteToolkit_Ps5_CfgManualNpsso", "Manual NPSSO:"), npssoControls);
             authBody.Children.Add(authForm);
             stack.Children.Add(ToolkitUi.CreateCard(authBody));
 
             var btnRow = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
-            Button btnSaveCfg = ToolkitUi.CreateButton("保存配置", ToolkitButtonTone.Primary, false);
+            Button btnSaveCfg = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Ps5_CfgBtnSave", "Save Config"), ToolkitButtonTone.Primary, false);
             btnSaveCfg.Margin = new Thickness(0, 0, 6, 4);
             btnSaveCfg.Click += delegate { SaveConfigFields(); };
             btnRow.Children.Add(btnSaveCfg);
 
-            Button btnClearCred = ToolkitUi.CreateButton("清除唤醒凭证", ToolkitButtonTone.Default, false);
+            Button btnClearCred = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Ps5_CfgBtnClearCred", "Clear Wake Credential"), ToolkitButtonTone.Default, false);
             btnClearCred.Margin = new Thickness(0, 0, 6, 4);
             btnClearCred.Click += delegate
             {
-                if (_service != null) { _service.SecretStore.SetLanUserCredential(string.Empty); _pwdLanCred.Password = string.Empty; LoadConfigFields(); SetFeedback("已清除唤醒凭证。"); }
+                if (_service != null)
+                {
+                    _service.SecretStore.SetLanUserCredential(string.Empty);
+                    _pwdLanCred.Password = string.Empty;
+                    LoadConfigFields();
+                    SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbCredCleared", "Wake credential cleared."));
+                }
             };
             btnRow.Children.Add(btnClearCred);
 
-            Button btnClearNpsso = ToolkitUi.CreateButton("恢复官方登录态", ToolkitButtonTone.Default, false);
+            Button btnClearNpsso = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Ps5_CfgBtnRestoreAuth", "Use Official Session"), ToolkitButtonTone.Default, false);
             btnClearNpsso.Margin = new Thickness(0, 0, 6, 4);
             btnClearNpsso.Click += delegate
             {
-                if (_service != null) { _service.SecretStore.SetManualNpsso(string.Empty); _service.AuthProvider.InvalidateToken(); _pwdNpsso.Password = string.Empty; LoadConfigFields(); SetFeedback("已恢复复用官方扩展登录态。"); }
+                if (_service != null)
+                {
+                    _service.SecretStore.SetManualNpsso(string.Empty);
+                    _service.AuthProvider.InvalidateToken();
+                    _pwdNpsso.Password = string.Empty;
+                    LoadConfigFields();
+                    SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbAuthRestored", "Restored official PlayStation plugin session."));
+                }
             };
             btnRow.Children.Add(btnClearNpsso);
             stack.Children.Add(btnRow);
@@ -787,7 +832,7 @@ namespace PlayniteToolkit
         private static Grid CreateTwoColumnForm()
         {
             var g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(124) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             return g;
         }
@@ -803,7 +848,13 @@ namespace PlayniteToolkit
             Grid.SetColumn(lbl, 0);
             grid.Children.Add(lbl);
 
-            var wrap = new Border { Margin = new Thickness(0, 0, 0, 6), Child = control };
+            var wrap = new Border
+            {
+                Margin = new Thickness(0, 0, 0, 6),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = control
+            };
             Grid.SetRow(wrap, rowIdx);
             Grid.SetColumn(wrap, 1);
             grid.Children.Add(wrap);
@@ -818,7 +869,6 @@ namespace PlayniteToolkit
                 localPath = null;
             }
 
-            // 1. Instant local Playnite icon/cover (cached & decoded lazily)
             if (!string.IsNullOrEmpty(localPath))
             {
                 BitmapImage cached;
@@ -851,7 +901,6 @@ namespace PlayniteToolkit
                 }
             }
 
-            // 2. Fallback to remote PSN MediaUrl (async background fetch, never blocks UI)
             if (!string.IsNullOrWhiteSpace(remoteUrl) &&
                 (remoteUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || remoteUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
             {
@@ -890,7 +939,6 @@ namespace PlayniteToolkit
                     }
                     catch (OperationCanceledException)
                     {
-                        // Do not negative-cache canceled requests when user leaves view early.
                     }
                     catch
                     {
@@ -991,11 +1039,15 @@ namespace PlayniteToolkit
             if (_service != null)
             {
                 bool hasCred = !string.IsNullOrWhiteSpace(_service.SecretStore.GetLanUserCredential());
-                _txtLanCredStatus.Text = hasCred ? "已加密保存" : "未配置";
+                _txtLanCredStatus.Text = hasCred
+                    ? Loc.Get("LOCPlayniteToolkit_Ps5_CfgCredSaved", "Saved (encrypted)")
+                    : Loc.Get("LOCPlayniteToolkit_Ps5_CfgCredNotSet", "Not configured");
                 ToolkitUi.BindToneForeground(_txtLanCredStatus, hasCred ? ToolkitPillTone.Success : ToolkitPillTone.Neutral);
 
                 bool hasManualNpsso = !string.IsNullOrWhiteSpace(_service.SecretStore.GetManualNpsso());
-                _txtNpssoStatus.Text = hasManualNpsso ? "手动 NPSSO" : "复用官方扩展";
+                _txtNpssoStatus.Text = hasManualNpsso
+                    ? Loc.Get("LOCPlayniteToolkit_Ps5_CfgAuthManual", "Manual NPSSO")
+                    : Loc.Get("LOCPlayniteToolkit_Ps5_CfgAuthOfficial", "Official plugin session");
                 ToolkitUi.BindToneForeground(_txtNpssoStatus, ToolkitPillTone.Success);
             }
         }
@@ -1017,7 +1069,7 @@ namespace PlayniteToolkit
 
             _plugin.PersistSettingsWithoutReapply();
             LoadConfigFields();
-            SetFeedback("配置已保存。");
+            SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbCfgSaved", "Configuration saved."));
         }
 
         private void PopulateDeviceCombo()
@@ -1037,12 +1089,12 @@ namespace PlayniteToolkit
 
                 if (selected != null)
                 {
-                    _txtSummary.Text = string.Format("已装 {0} 项 · {1}", selected.InstalledGames.Count, Ps5FormatHelper.FormatBytes(selected.TotalInstalledBytes));
+                    _txtSummary.Text = Loc.Format("LOCPlayniteToolkit_Ps5_SummaryFormat", "{0} installed · {1}", selected.InstalledGames.Count, Ps5FormatHelper.FormatBytes(selected.TotalInstalledBytes));
                     RenderStorageDriveCards(selected);
                 }
                 else
                 {
-                    _txtSummary.Text = "未检测到主机";
+                    _txtSummary.Text = Loc.Get("LOCPlayniteToolkit_Ps5_NoDevice", "No console detected");
                     if (_storageDrivesPanel != null) _storageDrivesPanel.Children.Clear();
                 }
             }
@@ -1060,7 +1112,9 @@ namespace PlayniteToolkit
                 Ps5StorageDriveInfo dr = dev.StorageDrives[i];
                 var cardStack = new StackPanel { Width = 230 };
                 var top = new DockPanel();
-                var freeTxt = ToolkitUi.CreateLabel("可用 " + Ps5FormatHelper.FormatBytes(dr.FreeBytes) + " / " + Ps5FormatHelper.FormatBytes(dr.TotalBytes), false);
+                var freeTxt = ToolkitUi.CreateLabel(
+                    Loc.Format("LOCPlayniteToolkit_Ps5_DriveFreeFormat", "Free {0} / {1}", Ps5FormatHelper.FormatBytes(dr.FreeBytes), Ps5FormatHelper.FormatBytes(dr.TotalBytes)),
+                    false);
                 freeTxt.FontSize = 11;
                 ToolkitUi.BindToneForeground(freeTxt, dr.UsedPercent > 88.0 ? ToolkitPillTone.Warning : ToolkitPillTone.Success);
                 DockPanel.SetDock(freeTxt, Dock.Right);
@@ -1099,12 +1153,15 @@ namespace PlayniteToolkit
         {
             if (host == null)
             {
-                _txtLanStatus.Text = "LAN 未发现";
+                _txtLanStatus.Text = Loc.Get("LOCPlayniteToolkit_Ps5_LanNotFound", "LAN not found");
                 ToolkitUi.BindTextMuted(_txtLanStatus);
                 return;
             }
             ToolkitPillTone tone = host.IsAwake ? ToolkitPillTone.Success : (host.IsStandby ? ToolkitPillTone.Warning : ToolkitPillTone.Neutral);
-            _txtLanStatus.Text = string.Format("● {0} ({1})", host.IsAwake ? "已开机" : (host.IsStandby ? "待机" : "在线"), host.IpAddress);
+            string stateLabel = host.IsAwake
+                ? Loc.Get("LOCPlayniteToolkit_Ps5_LanAwake", "Awake")
+                : (host.IsStandby ? Loc.Get("LOCPlayniteToolkit_Ps5_LanStandby", "Standby") : Loc.Get("LOCPlayniteToolkit_Ps5_LanOnline", "Online"));
+            _txtLanStatus.Text = string.Format("● {0} ({1})", stateLabel, host.IpAddress);
             ToolkitUi.BindToneForeground(_txtLanStatus, tone);
         }
 
@@ -1114,6 +1171,13 @@ namespace PlayniteToolkit
             bool compact = IsCompactMode();
             Ps5DeviceInfo dev = _service != null ? _service.ResolveSelectedDevice(_devices) : null;
             var rows = new List<InstalledRowVm>();
+
+            string launchText = Loc.Get("LOCPlayniteToolkit_Ps5_BtnLaunch", "Launch");
+            string deleteText = Loc.Get("LOCPlayniteToolkit_Ps5_BtnUninstall", "Uninstall");
+            string locateText = Loc.Get("LOCPlayniteToolkit_Common_Locate", "Locate");
+            string mediaTag = Loc.Get("LOCPlayniteToolkit_Ps5_TagMedia", "Media");
+            string notInLibTag = Loc.Get("LOCPlayniteToolkit_Ps5_TagNotInLib", "Not in library");
+            string pendingSyncTag = Loc.Get("LOCPlayniteToolkit_Ps5_TagPendingSync", "Pending sync");
 
             if (dev != null && dev.InstalledGames != null && dev.InstalledGames.Count > 0)
             {
@@ -1135,11 +1199,11 @@ namespace PlayniteToolkit
                     if (!string.IsNullOrEmpty(discLabel)) metaParts.Add(discLabel);
                     if (!inPlaynite)
                     {
-                        metaParts.Add(string.Equals(ig.DisplayLocationSpace, "media", StringComparison.OrdinalIgnoreCase) ? "媒体" : "非本库");
+                        metaParts.Add(string.Equals(ig.DisplayLocationSpace, "media", StringComparison.OrdinalIgnoreCase) ? mediaTag : notInLibTag);
                     }
                     else if (!matchedGame.IsInstalled)
                     {
-                        metaParts.Add("待同步");
+                        metaParts.Add(pendingSyncTag);
                     }
                     if (!string.IsNullOrWhiteSpace(ig.InstalledVersion)) metaParts.Add("v" + ig.InstalledVersion);
 
@@ -1162,6 +1226,9 @@ namespace PlayniteToolkit
                         CompactMeta = compactMeta,
                         CompactMetaVisibility = compact ? Visibility.Visible : Visibility.Collapsed,
                         SizeText = Ps5FormatHelper.FormatBytes(ig.InstallationSizeBytes),
+                        LaunchText = launchText,
+                        DeleteText = deleteText,
+                        LocateText = locateText,
                         IconSize = compact ? 22 : 32,
                         RowPadding = compact ? new Thickness(8, 4, 8, 4) : new Thickness(10, 6, 10, 6),
                         CloudVisibility = dev.SupportsCloudCommands ? Visibility.Visible : Visibility.Collapsed,
@@ -1215,7 +1282,7 @@ namespace PlayniteToolkit
 
             _installedList.ItemsSource = filtered;
             _installedEmpty.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            _txtInstalledCount.Text = string.Format("{0} / {1} 项 · {2}", filtered.Count, _allInstalledRows.Count, Ps5FormatHelper.FormatBytes(shownBytes));
+            _txtInstalledCount.Text = Loc.Format("LOCPlayniteToolkit_Ps5_CountInstalledFormat", "{0} / {1} items · {2}", filtered.Count, _allInstalledRows.Count, Ps5FormatHelper.FormatBytes(shownBytes));
         }
 
         private void RenderDownloadsTab()
@@ -1224,7 +1291,7 @@ namespace PlayniteToolkit
             List<Ps5ActiveDownloadState> active = _service != null ? _service.GetActiveDownloadsSnapshot() : new List<Ps5ActiveDownloadState>();
             if (active.Count > 0)
             {
-                _activeDownloadsPanel.Children.Add(ToolkitUi.CreateSectionHeading("进行中", null));
+                _activeDownloadsPanel.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Ps5_SecActiveDownloads", "Active"), null));
                 for (int i = 0; i < active.Count; i++)
                 {
                     Ps5ActiveDownloadState st = active[i];
@@ -1245,8 +1312,8 @@ namespace PlayniteToolkit
                     stack.Children.Add(new ProgressBar { Minimum = 0, Maximum = 100, Value = pct, IsIndeterminate = st.TotalBytes <= 0, Height = 4, Margin = new Thickness(0, 5, 0, 3) });
 
                     string detail = st.TotalBytes > 0
-                        ? string.Format("{0} / {1} ({2:0.0}%) · 剩余 {3}", Ps5FormatHelper.FormatBytes(st.DownloadedBytes), Ps5FormatHelper.FormatBytes(st.TotalBytes), pct, Ps5FormatHelper.FormatRemainingSeconds(st.RemainingSeconds))
-                        : "等待主机回报进度...";
+                        ? Loc.Format("LOCPlayniteToolkit_Ps5_ProgressDetailFormat", "{0} / {1} ({2:0.0}%) · ETA {3}", Ps5FormatHelper.FormatBytes(st.DownloadedBytes), Ps5FormatHelper.FormatBytes(st.TotalBytes), pct, Ps5FormatHelper.FormatRemainingSeconds(st.RemainingSeconds))
+                        : Loc.Get("LOCPlayniteToolkit_Ps5_WaitingProgress", "Waiting for console progress...");
                     var detTb = ToolkitUi.CreateLabel(detail, true);
                     detTb.FontSize = 11;
                     stack.Children.Add(detTb);
@@ -1308,6 +1375,10 @@ namespace PlayniteToolkit
                 }
             }
 
+            string noEntTag = Loc.Get("LOCPlayniteToolkit_Ps5_NoEntitlementTag", "No entitlement");
+            string pushText = Loc.Get("LOCPlayniteToolkit_Ps5_BtnPushDownload", "Download");
+            string tryText = Loc.Get("LOCPlayniteToolkit_Ps5_BtnTryDownload", "Try Download");
+
             var rows = new List<UninstalledRowVm>(_cachedPsnGames.Count);
             for (int i = 0; i < _cachedPsnGames.Count; i++)
             {
@@ -1328,10 +1399,10 @@ namespace PlayniteToolkit
                     SearchBlob = (title + " " + tid).ToLowerInvariant(),
                     HasEntitlement = hasEnt,
                     Title = title,
-                    Subtitle = plat + " · " + tid + (hasEnt ? "" : " · 未命中授权"),
+                    Subtitle = plat + " · " + tid + (hasEnt ? "" : (" · " + noEntTag)),
                     SubtitleVisibility = compact ? Visibility.Collapsed : Visibility.Visible,
                     SubtitleFg = hasEnt ? p.TextMuted : p.Warning,
-                    ActionText = hasEnt ? "推送下载" : "尝试下载",
+                    ActionText = hasEnt ? pushText : tryText,
                     ActionWeight = hasEnt ? FontWeights.SemiBold : FontWeights.Normal,
                     ActionBorderThickness = new Thickness(hasEnt ? 1 : 0),
                     ActionBorderBrush = hasEnt ? p.Accent : Brushes.Transparent,
@@ -1359,7 +1430,7 @@ namespace PlayniteToolkit
 
             _uninstalledList.ItemsSource = filtered;
             _uninstalledEmpty.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            _txtLibraryCount.Text = string.Format("{0} / {1} 款", filtered.Count, _allUninstalledRows.Count);
+            _txtLibraryCount.Text = Loc.Format("LOCPlayniteToolkit_Ps5_CountUninstalledFormat", "{0} / {1} games", filtered.Count, _allUninstalledRows.Count);
         }
 
         private CancellationToken GetCurrentToken() { return _viewCts != null ? _viewCts.Token : CancellationToken.None; }
@@ -1370,14 +1441,14 @@ namespace PlayniteToolkit
             if (_api != null && _api.Dialogs != null)
             {
                 MessageBoxResult r = _api.Dialogs.ShowMessage(
-                    "确定在 PS5 上启动《" + displayTitle + "》吗？",
-                    "Playnite Toolkit — 启动游戏",
+                    Loc.Format("LOCPlayniteToolkit_Ps5_ConfirmLaunchMsg", "Launch \"{0}\" on your PS5?", displayTitle),
+                    Loc.Get("LOCPlayniteToolkit_Ps5_ConfirmLaunchTitle", "Playnite Toolkit — Launch Game"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question);
                 if (r != MessageBoxResult.Yes) return;
             }
 
-            SetFeedback("正在启动《" + displayTitle + "》...");
+            SetFeedback(Loc.Format("LOCPlayniteToolkit_Ps5_FbLaunching", "Launching \"{0}\"...", displayTitle));
             CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
@@ -1385,10 +1456,10 @@ namespace PlayniteToolkit
                 {
                     Ps5CanCommandStatus st = await _service.LaunchGameOnConsoleAsync(ig.TitleId, true, ct).ConfigureAwait(false);
                     SetFeedbackOnUi(st != null && st.IsSucceeded
-                        ? ("《" + displayTitle + "》已在 PS5 启动。")
-                        : ("启动未成功：" + (st != null ? (st.ErrorMessage ?? st.CommandResult) : "未知")));
+                        ? Loc.Format("LOCPlayniteToolkit_Ps5_FbLaunched", "\"{0}\" launched on PS5.", displayTitle)
+                        : Loc.Format("LOCPlayniteToolkit_Ps5_FbLaunchIncomplete", "Launch failed: {0}", st != null ? (st.ErrorMessage ?? st.CommandResult) : Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown")));
                 }
-                catch (Exception ex) { SetFeedbackOnUi("启动失败：" + ex.Message); }
+                catch (Exception ex) { SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbLaunchFail", "Launch error: {0}", ex.Message)); }
             });
         }
 
@@ -1398,14 +1469,14 @@ namespace PlayniteToolkit
             if (_api != null && _api.Dialogs != null)
             {
                 MessageBoxResult r = _api.Dialogs.ShowMessage(
-                    string.Format("确定从 {0} 删除《{1}》吗？（释放 {2}，保留存档）", ig.StorageLabel, displayTitle, Ps5FormatHelper.FormatBytes(ig.InstallationSizeBytes)),
-                    "Playnite Toolkit — 远程卸载",
+                    Loc.Format("LOCPlayniteToolkit_Ps5_ConfirmDeleteMsg", "Delete \"{1}\" from {0}? (Frees {2}; save data is kept)", ig.StorageLabel, displayTitle, Ps5FormatHelper.FormatBytes(ig.InstallationSizeBytes)),
+                    Loc.Get("LOCPlayniteToolkit_Ps5_ConfirmDeleteTitle", "Playnite Toolkit — Remote Uninstall"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
                 if (r != MessageBoxResult.Yes) return;
             }
 
-            SetFeedback("正在卸载《" + displayTitle + "》...");
+            SetFeedback(Loc.Format("LOCPlayniteToolkit_Ps5_FbDeleting", "Uninstalling \"{0}\"...", displayTitle));
             CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
@@ -1416,10 +1487,12 @@ namespace PlayniteToolkit
                     {
                         RebuildPlaynitePsnCache();
                         RenderHeaderAndActiveTab();
-                        SetFeedback(st != null && st.IsSucceeded ? ("已卸载《" + displayTitle + "》。") : ("卸载未完成：" + (st != null ? (st.ErrorMessage ?? st.CommandResult) : "未知")));
+                        SetFeedback(st != null && st.IsSucceeded
+                            ? Loc.Format("LOCPlayniteToolkit_Ps5_FbDeleted", "Uninstalled \"{0}\".", displayTitle)
+                            : Loc.Format("LOCPlayniteToolkit_Ps5_FbDeleteIncomplete", "Uninstall incomplete: {0}", st != null ? (st.ErrorMessage ?? st.CommandResult) : Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown")));
                     });
                 }
-                catch (Exception ex) { SetFeedbackOnUi("卸载失败：" + ex.Message); }
+                catch (Exception ex) { SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbDeleteFail", "Uninstall error: {0}", ex.Message)); }
             });
         }
 
@@ -1427,19 +1500,19 @@ namespace PlayniteToolkit
         {
             if (game == null || _service == null) return;
             Ps5DeviceInfo dev = _service.ResolveSelectedDevice(_devices);
-            if (dev == null) { SetFeedback("请先刷新并选择目标主机。"); return; }
+            if (dev == null) { SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbSelectDeviceFirst", "Refresh and select a target console first.")); return; }
 
             if (_api != null && _api.Dialogs != null)
             {
                 MessageBoxResult confirm = _api.Dialogs.ShowMessage(
-                    "确定向 " + dev.DeviceName + " 推送下载《" + game.Name + "》吗？",
-                    "Playnite Toolkit — 远程下载",
+                    Loc.Format("LOCPlayniteToolkit_Ps5_ConfirmDownloadMsg", "Schedule remote download of \"{1}\" on {0}?", dev.DeviceName, game.Name),
+                    Loc.Get("LOCPlayniteToolkit_Ps5_ConfirmDownloadTitle", "Playnite Toolkit — Remote Download"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question);
                 if (confirm != MessageBoxResult.Yes) return;
             }
 
-            SetFeedback("正在调度下载《" + game.Name + "》...");
+            SetFeedback(Loc.Format("LOCPlayniteToolkit_Ps5_FbScheduling", "Scheduling download for \"{0}\"...", game.Name));
             CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
@@ -1448,15 +1521,17 @@ namespace PlayniteToolkit
                     Ps5EntitlementEntry ent = knownEnt ?? await _service.CloudClient.FindEntitlementByTitleIdAsync(game.GameId.Trim(), ct).ConfigureAwait(false);
                     if (ent == null || string.IsNullOrEmpty(ent.EntitlementId))
                     {
-                        SetFeedbackOnUi("未找到《" + game.Name + "》的数字版下载授权。");
+                        SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbNoEntitlement", "No digital download entitlement found for \"{0}\".", game.Name));
                         return;
                     }
                     string plat = Ps5Service.InferPlatformForGame(game, ent);
                     Ps5ScheduleResult res = await _service.CloudClient.ScheduleRemoteDownloadAsync(dev.Duid, ent.EntitlementId, plat, ct).ConfigureAwait(false);
-                    SetFeedbackOnUi(res.Success ? ("已推送下载：《" + game.Name + "》") : ("失败：" + res.Message));
+                    SetFeedbackOnUi(res.Success
+                        ? Loc.Format("LOCPlayniteToolkit_Ps5_FbDownloadPushed", "Download scheduled: \"{0}\"", game.Name)
+                        : Loc.Format("LOCPlayniteToolkit_Ps5_FbDownloadFail", "Failed: {0}", res.Message));
                     if (res.Success) await RefreshRemoteQueueInternalAsync(ct).ConfigureAwait(false);
                 }
-                catch (Exception ex) { SetFeedbackOnUi("下载异常：" + ex.Message); }
+                catch (Exception ex) { SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbDownloadError", "Download error: {0}", ex.Message)); }
             });
         }
 
@@ -1464,7 +1539,7 @@ namespace PlayniteToolkit
         {
             if (_service == null || (_isRefreshing && !forceEntitlementRefresh)) return;
             _isRefreshing = true;
-            SetFeedback("正在刷新主机状态...");
+            SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbRefreshing", "Refreshing console status..."));
             CancellationToken ct = GetCurrentToken();
 
             Task.Run(async delegate
@@ -1483,11 +1558,11 @@ namespace PlayniteToolkit
                     RunOnUi(delegate
                     {
                         RenderHeaderAndActiveTab();
-                        SetFeedback("已刷新（授权 " + _entitlements.Count + " 款）");
+                        SetFeedback(Loc.Format("LOCPlayniteToolkit_Ps5_FbRefreshed", "Refreshed ({0} entitlements)", _entitlements.Count));
                     });
                 }
                 catch (OperationCanceledException) { }
-                catch (Exception ex) { SetFeedbackOnUi("刷新失败：" + ex.Message); }
+                catch (Exception ex) { SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbRefreshFail", "Refresh failed: {0}", ex.Message)); }
                 finally { _isRefreshing = false; }
             });
         }
@@ -1495,17 +1570,17 @@ namespace PlayniteToolkit
         private void RefreshRemoteQueueAsync()
         {
             if (_service == null) return;
-            SetFeedback("正在刷新下载队列...");
+            SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbRefreshingQueue", "Refreshing download queue..."));
             CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 try
                 {
                     await RefreshRemoteQueueInternalAsync(ct).ConfigureAwait(false);
-                    SetFeedbackOnUi("队列已更新（" + _remoteQueue.Count + " 条）");
+                    SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbQueueUpdated", "Queue updated ({0} items)", _remoteQueue.Count));
                 }
                 catch (OperationCanceledException) { }
-                catch (Exception ex) { SetFeedbackOnUi("刷新队列失败：" + ex.Message); }
+                catch (Exception ex) { SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbQueueFail", "Failed to refresh queue: {0}", ex.Message)); }
             });
         }
 
@@ -1523,24 +1598,29 @@ namespace PlayniteToolkit
         private void RefreshEntitlementsAsync(bool force)
         {
             if (_service == null) return;
-            SetFeedback("正在拉取授权列表...");
+            SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbFetchingEnt", "Fetching entitlements..."));
             CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 try
                 {
                     _entitlements = await _service.CloudClient.GetEntitlementMapAsync(force, ct).ConfigureAwait(false);
-                    RunOnUi(delegate { _tabDirty[2] = true; RenderActiveTabIfDirty(); SetFeedback("授权已更新（" + _entitlements.Count + " 款）"); });
+                    RunOnUi(delegate
+                    {
+                        _tabDirty[2] = true;
+                        RenderActiveTabIfDirty();
+                        SetFeedback(Loc.Format("LOCPlayniteToolkit_Ps5_FbEntUpdated", "Entitlements updated ({0} titles)", _entitlements.Count));
+                    });
                 }
                 catch (OperationCanceledException) { }
-                catch (Exception ex) { SetFeedbackOnUi("拉取授权失败：" + ex.Message); }
+                catch (Exception ex) { SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbEntFail", "Failed to fetch entitlements: {0}", ex.Message)); }
             });
         }
 
         private void RunSyncToPlayniteAsync()
         {
             if (_service == null) return;
-            SetFeedback("正在同步已安装列表到 Playnite...");
+            SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbSyncing", "Syncing installed games to Playnite..."));
             CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
@@ -1550,8 +1630,8 @@ namespace PlayniteToolkit
                     RebuildPlaynitePsnCache();
                     RenderHeaderAndActiveTab();
                     SetFeedback(res.Success
-                        ? string.Format("同步完成：匹配 {0} 款（+{1} / -{2}）", res.MatchedPlayniteInstalled, res.NewlyMarkedInstalled, res.NewlyMarkedUninstalled)
-                        : ("同步失败：" + res.ErrorMessage));
+                        ? Loc.Format("LOCPlayniteToolkit_Ps5_FbSyncDone", "Synced: {0} matched (+{1} / -{2})", res.MatchedPlayniteInstalled, res.NewlyMarkedInstalled, res.NewlyMarkedUninstalled)
+                        : Loc.Format("LOCPlayniteToolkit_Ps5_FbSyncFail", "Sync failed: {0}", res.ErrorMessage));
                 });
             });
         }
@@ -1559,7 +1639,7 @@ namespace PlayniteToolkit
         private void RunWakeConsoleAsync()
         {
             if (_service == null) return;
-            SetFeedback("正在唤醒主机...");
+            SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbWaking", "Waking console..."));
             CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
@@ -1568,7 +1648,7 @@ namespace PlayniteToolkit
                     string msg = await _service.WakeConsoleSmartAsync(20, ct).ConfigureAwait(false);
                     RunOnUi(delegate { RenderLanStatus(_service.GetCachedLanHost()); SetFeedback(msg); });
                 }
-                catch (Exception ex) { SetFeedbackOnUi("唤醒失败：" + ex.Message); }
+                catch (Exception ex) { SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbWakeFail", "Wake failed: {0}", ex.Message)); }
             });
         }
 
@@ -1578,13 +1658,13 @@ namespace PlayniteToolkit
             if (_api != null && _api.Dialogs != null)
             {
                 MessageBoxResult r = _api.Dialogs.ShowMessage(
-                    "确定让 " + _service.GetSelectedDeviceDisplayName() + " 进入待机休眠吗？",
-                    "Playnite Toolkit — 待机休眠",
+                    Loc.Format("LOCPlayniteToolkit_Ps5_ConfirmRestMsg", "Put {0} into Rest Mode?", _service.GetSelectedDeviceDisplayName()),
+                    Loc.Get("LOCPlayniteToolkit_Ps5_ConfirmRestTitle", "Playnite Toolkit — Rest Mode"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question);
                 if (r != MessageBoxResult.Yes) return;
             }
-            SetFeedback("正在发送休眠指令...");
+            SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbResting", "Sending Rest Mode command..."));
             CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
@@ -1593,14 +1673,14 @@ namespace PlayniteToolkit
                     string msg = await _service.PutConsoleToRestModeAsync(ct).ConfigureAwait(false);
                     RunOnUi(delegate { RenderLanStatus(_service.GetCachedLanHost()); SetFeedback(msg); });
                 }
-                catch (Exception ex) { SetFeedbackOnUi("休眠失败：" + ex.Message); }
+                catch (Exception ex) { SetFeedbackOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_FbRestFail", "Rest Mode failed: {0}", ex.Message)); }
             });
         }
 
         private void ScanLanAndFillIpAsync()
         {
             if (_service == null) return;
-            SetFeedback("正在扫描局域网 PS5...");
+            SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbScanningLan", "Scanning LAN for PS5..."));
             CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
@@ -1608,8 +1688,8 @@ namespace PlayniteToolkit
                 RunOnUi(delegate
                 {
                     RenderLanStatus(host);
-                    if (host != null) { _txtLanIp.Text = host.IpAddress; SetFeedback("发现主机：" + host.IpAddress); }
-                    else SetFeedback("未发现局域网 PS5。");
+                    if (host != null) { _txtLanIp.Text = host.IpAddress; SetFeedback(Loc.Format("LOCPlayniteToolkit_Ps5_FbLanFound", "Found console: {0}", host.IpAddress)); }
+                    else SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbLanNone", "No PS5 found on LAN."));
                 });
             });
         }
@@ -1618,16 +1698,16 @@ namespace PlayniteToolkit
         {
             if (_service == null) return;
             string exe = _service.ResolveEffectiveRemotePlayPath();
-            if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) { SetFeedback("未检测到串流客户端，请在「连接设置」中指定。"); return; }
+            if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) { SetFeedback(Loc.Get("LOCPlayniteToolkit_Ps5_FbStreamNotFound", "Streaming client not found. Configure it in Connection tab.")); return; }
             try
             {
                 string args = (_plugin != null && _plugin.Settings != null ? _plugin.Settings.Ps5RemotePlayArgs : string.Empty) ?? string.Empty;
                 string ip = (_plugin != null && _plugin.Settings != null ? _plugin.Settings.Ps5LanHostIp : string.Empty) ?? string.Empty;
                 if (!string.IsNullOrEmpty(ip)) args = args.Replace("{ip}", ip);
                 Process.Start(new ProcessStartInfo { FileName = exe, Arguments = args, WorkingDirectory = Path.GetDirectoryName(exe) ?? string.Empty, UseShellExecute = true });
-                SetFeedback("已启动：" + Path.GetFileName(exe));
+                SetFeedback(Loc.Format("LOCPlayniteToolkit_Ps5_FbStreamLaunched", "Launched: {0}", Path.GetFileName(exe)));
             }
-            catch (Exception ex) { SetFeedback("启动失败：" + ex.Message); }
+            catch (Exception ex) { SetFeedback(Loc.Format("LOCPlayniteToolkit_Ps5_FbStreamFail", "Launch failed: {0}", ex.Message)); }
         }
 
         private void RunOnUi(Action action)

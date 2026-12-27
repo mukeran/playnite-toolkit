@@ -282,10 +282,10 @@ namespace PlayniteToolkit
             {
                 if (a.NormExact == b.NormExact)
                 {
-                    reason = "同名完全匹配";
+                    reason = Loc.Get("LOCPlayniteToolkit_Merge_ReasonExact", "Exact title match");
                     return 100;
                 }
-                reason = "平台/包装后缀匹配";
+                reason = Loc.Get("LOCPlayniteToolkit_Merge_ReasonPlatformSuffix", "Platform suffix match");
                 return 97;
             }
 
@@ -298,7 +298,7 @@ namespace PlayniteToolkit
             // Signal 2: Exact canonical EnName match from names.json (e.g., Fall Guys vs Ultimate Knockout, ESO vs Tamriel Unlimited, Tomb Raider I-III vs Starring Lara Croft)
             if (!string.IsNullOrEmpty(a.NormEnFromStore) && a.NormEnFromStore == b.NormEnFromStore)
             {
-                reason = "官方英文名一致";
+                reason = Loc.Get("LOCPlayniteToolkit_Merge_ReasonOfficialEn", "Matching official English title");
                 return 96;
             }
 
@@ -315,18 +315,18 @@ namespace PlayniteToolkit
                     if (!ContainsIgnoreCase(a.EditionTokens, b.EditionTokens[i])) edDiff.Add(b.EditionTokens[i]);
                 }
 
-                string edLabel = edDiff.Count > 0 ? string.Join(" / ", edDiff.ToArray()) : "版本差异";
+                string edLabel = edDiff.Count > 0 ? string.Join(" / ", edDiff.ToArray()) : Loc.Get("LOCPlayniteToolkit_Merge_ReasonEditionDefault", "Edition difference");
                 bool isGoty = edLabel.IndexOf("game of the year", StringComparison.OrdinalIgnoreCase) >= 0 ||
                               edLabel.IndexOf("goty", StringComparison.OrdinalIgnoreCase) >= 0;
 
-                reason = "版本差异: " + edLabel;
+                reason = Loc.Format("LOCPlayniteToolkit_Merge_ReasonEditionDiff", "Edition diff: {0}", edLabel);
                 return isGoty ? 91 : 86;
             }
 
             // Signal 4: Bilingual ZhName exact match
             if (!string.IsNullOrEmpty(a.NormZh) && a.NormZh == b.NormZh)
             {
-                reason = "中文名完全匹配";
+                reason = Loc.Get("LOCPlayniteToolkit_Merge_ReasonExactZh", "Exact Chinese title match");
                 return 95;
             }
 
@@ -379,7 +379,7 @@ namespace PlayniteToolkit
             if (charSim >= 0.85 && dice >= 0.72)
             {
                 score = Math.Round((0.55 * dice + 0.45 * charSim) * 100.0);
-                reason = "字面高相似度";
+                reason = Loc.Get("LOCPlayniteToolkit_Merge_ReasonTextSim", "High string similarity");
             }
             else if (isPrefix && containment >= 0.99 && shortToks.Count >= 2 && extraTokens >= 1 && extraTokens <= 3)
             {
@@ -397,18 +397,18 @@ namespace PlayniteToolkit
                 if (extraHasKnownExpansionOrAlias)
                 {
                     score = Math.Round(74.0 + ratio * 16.0);
-                    reason = "扩展/副标题差异";
+                    reason = Loc.Get("LOCPlayniteToolkit_Merge_ReasonSubtitleDiff", "Expansion / subtitle difference");
                 }
                 else if (ratio >= 0.50)
                 {
                     score = Math.Round(58.0 + ratio * 18.0);
-                    reason = "前缀包含(可能为续作/副标题)";
+                    reason = Loc.Get("LOCPlayniteToolkit_Merge_ReasonPrefix", "Prefix match (possible sequel/subtitle)");
                 }
             }
             else if (dice >= 0.80 && charSim >= 0.72)
             {
                 score = Math.Round((0.60 * dice + 0.40 * charSim) * 100.0);
-                reason = "词元高相似度";
+                reason = Loc.Get("LOCPlayniteToolkit_Merge_ReasonTokenSim", "High token similarity");
             }
 
             if (score > 94)

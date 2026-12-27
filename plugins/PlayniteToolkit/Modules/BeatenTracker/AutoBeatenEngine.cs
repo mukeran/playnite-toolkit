@@ -290,7 +290,7 @@ namespace PlayniteToolkit
                     CompletionStatus curStatus = game.CompletionStatusId != Guid.Empty
                         ? _api.Database.CompletionStatuses.Get(game.CompletionStatusId)
                         : null;
-                    string curName = curStatus != null ? (curStatus.Name ?? string.Empty) : "(未设置)";
+                    string curName = curStatus != null ? (curStatus.Name ?? string.Empty) : Loc.Get("LOCPlayniteToolkit_Beaten_StatusNotSet", "(None)");
 
                     bool excluded = state.IsExcluded(gameId);
                     bool isCompleted = IsProtectedCompletedStatus(curStatus);
@@ -310,19 +310,19 @@ namespace PlayniteToolkit
 
                     if (excluded)
                     {
-                        cand.ActionState = "已排除";
+                        cand.ActionState = Loc.Get("LOCPlayniteToolkit_Beaten_StateExcluded", "Excluded");
                         cand.CanApplyNow = false;
                         summary.SkippedExcludedCount++;
                     }
                     else if (isCompleted)
                     {
-                        cand.ActionState = "已是 Completed（保护跳过）";
+                        cand.ActionState = Loc.Get("LOCPlayniteToolkit_Beaten_StateProtectedCompleted", "Completed (protected)");
                         cand.CanApplyNow = false;
                         summary.SkippedCompletedCount++;
                     }
                     else if (isAlreadyBeaten)
                     {
-                        cand.ActionState = "已是已通关";
+                        cand.ActionState = Loc.Get("LOCPlayniteToolkit_Beaten_StateAlreadyBeaten", "Already Beaten");
                         cand.CanApplyNow = false;
                         summary.SkippedAlreadyBeatenCount++;
                     }
@@ -352,13 +352,13 @@ namespace PlayniteToolkit
                         cand.CurrentStatusId = beatenStatus.Id;
                         cand.CurrentStatusName = beatenStatus.Name ?? "Beaten";
                         cand.IsAlreadyBeaten = true;
-                        cand.ActionState = "本次已自动标记";
+                        cand.ActionState = Loc.Get("LOCPlayniteToolkit_Beaten_StateMarkedNow", "Marked just now");
                         cand.CanApplyNow = false;
                         summary.NewlyMarkedCount++;
                     }
                     else
                     {
-                        cand.ActionState = "可标记为已通关";
+                        cand.ActionState = Loc.Get("LOCPlayniteToolkit_Beaten_StateCanApply", "Ready to mark");
                         cand.CanApplyNow = true;
                         summary.PendingManualCount++;
                     }
@@ -424,7 +424,7 @@ namespace PlayniteToolkit
                     GameId = game.Id,
                     GameName = game.Name ?? game.Id.ToString(),
                     PreviousStatusId = game.CompletionStatusId,
-                    PreviousStatusName = curStatus != null ? (curStatus.Name ?? string.Empty) : "(未设置)",
+                    PreviousStatusName = curStatus != null ? (curStatus.Name ?? string.Empty) : Loc.Get("LOCPlayniteToolkit_Beaten_StatusNotSet", "(None)"),
                     AppliedStatusId = beatenStatus.Id,
                     AppliedStatusName = beatenStatus.Name ?? "Beaten",
                     TriggerAchievementName = hit != null ? (hit.DisplayName ?? hit.ApiName) : "WinCondition",

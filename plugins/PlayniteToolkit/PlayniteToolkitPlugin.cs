@@ -49,6 +49,8 @@ namespace PlayniteToolkit
         private bool _paEventsSubscribed;
         private bool _assemblyHooksRegistered;
         private bool _disposed;
+        private SidebarItem _mergeSidebarItem;
+        private SidebarItem _ps5SidebarItem;
         private MergeManagerView _sidebarMergeView;
         private Ps5ManagerView _sidebarPs5View;
 
@@ -102,6 +104,7 @@ namespace PlayniteToolkit
             };
 
             _pluginDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty;
+            Loc.Initialize(_pluginDir, api != null && api.ApplicationSettings != null ? api.ApplicationSettings.Language : null);
             RegisterAssemblyHooks();
 
             string userDataPath = GetPluginUserDataPath();
@@ -124,7 +127,7 @@ namespace PlayniteToolkit
 
             Searches = new List<SearchSupport>
             {
-                new SearchSupport("m", "多语言游戏搜索 (中/英/别名)", new MultilingualSearchContext(this))
+                new SearchSupport("m", Loc.Get("LOCPlayniteToolkit_Search_SupportName", "Multilingual Game Search (EN/ZH/Aliases)"), new MultilingualSearchContext(this))
             };
 
             AddCustomElementSupport(new AddCustomElementSupportArgs
@@ -363,6 +366,9 @@ namespace PlayniteToolkit
             // 4c. PS5 Remote Control & PSNLibrary Install Popup Suppressor live toggle
             PsnLibraryInstallPatcher.SetEnabled(settings.EnablePs5RemoteControl);
 
+            // 4d. Live sidebar visibility update (no restart required)
+            UpdateSidebarVisibility(settings);
+
             if (refreshLiveViews)
             {
                 if (!settings.AutoBeatenSyncAcrossGroups && _beatenEngine != null)
@@ -429,37 +435,67 @@ namespace PlayniteToolkit
 
         public override IEnumerable<SidebarItem> GetSidebarItems()
         {
-            var items = new List<SidebarItem>();
-
-            if (Settings == null || (Settings.EnableCrossPlatformMerge && Settings.ShowMergeSidebarItem))
+            if (_mergeSidebarItem == null)
             {
-                var mergeSidebar = new SidebarItem();
-                mergeSidebar.Type = SiderbarItemType.View;
-                mergeSidebar.Title = "跨平台合并管理";
-                mergeSidebar.Icon = CreateMergeSidebarIcon();
-                mergeSidebar.Opened = delegate
+                _mergeSidebarItem = new SidebarItem
                 {
-                    if (_sidebarMergeView == null) _sidebarMergeView = new MergeManagerView(this);
-                    return _sidebarMergeView;
+                    Type = SiderbarItemType.View,
+                    Title = Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"),
+                    Icon = CreateMergeSidebarIcon(),
+                    Opened = delegate
+                    {
+                        if (_sidebarMergeView == null) _sidebarMergeView = new MergeManagerView(this);
+                        return _sidebarMergeView;
+                    }
                 };
-                items.Add(mergeSidebar);
             }
 
-            if (Settings == null || (Settings.EnablePs5RemoteControl && Settings.ShowPs5SidebarItem))
+            if (_ps5SidebarItem == null)
             {
-                var ps5Sidebar = new SidebarItem();
-                ps5Sidebar.Type = SiderbarItemType.View;
-                ps5Sidebar.Title = "PS5 控制台与安装";
-                ps5Sidebar.Icon = CreatePs5SidebarIcon();
-                ps5Sidebar.Opened = delegate
+                _ps5SidebarItem = new SidebarItem
                 {
-                    if (_sidebarPs5View == null) _sidebarPs5View = new Ps5ManagerView(this);
-                    return _sidebarPs5View;
+                    Type = SiderbarItemType.View,
+                    Title = Loc.Get("LOCPlayniteToolkit_Sidebar_Ps5Title", "PS5 Console & Installs"),
+                    Icon = CreatePs5SidebarIcon(),
+                    Opened = delegate
+                    {
+                        if (_sidebarPs5View == null) _sidebarPs5View = new Ps5ManagerView(this);
+                        return _sidebarPs5View;
+                    }
                 };
-                items.Add(ps5Sidebar);
             }
 
-            return items;
+            UpdateSidebarVisibility(Settings);
+
+            return new List<SidebarItem> { _mergeSidebarItem, _ps5SidebarItem };
+        }
+
+        internal void UpdateSidebarVisibility(ToolkitSettings settings)
+        {
+            bool showMerge = settings == null || (settings.EnableCrossPlatformMerge && settings.ShowMergeSidebarItem);
+            bool showPs5 = settings == null || (settings.EnablePs5RemoteControl && settings.ShowPs5SidebarItem);
+
+            Action apply = delegate
+            {
+                if (_mergeSidebarItem != null && _mergeSidebarItem.Visible != showMerge)
+                {
+                    _mergeSidebarItem.Visible = showMerge;
+                }
+                if (_ps5SidebarItem != null && _ps5SidebarItem.Visible != showPs5)
+                {
+                    _ps5SidebarItem.Visible = showPs5;
+                }
+            };
+
+            Application app = Application.Current;
+            if (app != null && app.Dispatcher != null && !app.Dispatcher.CheckAccess())
+            {
+                app.Dispatcher.BeginInvoke(apply);
+            }
+            else
+            {
+                apply();
+            }
         }
 
         private static UIElement CreatePs5SidebarIcon()
@@ -968,97 +1004,105 @@ namespace PlayniteToolkit
         {
             var items = new List<MainMenuItem>();
 
+            string secPs5 = "@Playnite Toolkit|" + Loc.Get("LOCPlayniteToolkit_Menu_GroupPs5", "PS5 Control");
+            string secMerge = "@Playnite Toolkit|" + Loc.Get("LOCPlayniteToolkit_Menu_GroupMergeLibrary", "Merge & Library");
+            string secMulti = "@Playnite Toolkit|" + Loc.Get("LOCPlayniteToolkit_Menu_GroupMultilingual", "Multilingual Names");
+            string secAch = "@Playnite Toolkit|" + Loc.Get("LOCPlayniteToolkit_Menu_GroupAchievements", "Achievements & Beaten");
+
             items.Add(new MainMenuItem
             {
                 MenuSection = "@Playnite Toolkit",
-                Description = "打开设置...",
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_OpenSettings", "Settings..."),
                 Action = delegate { OpenSettingsView(); }
             });
 
             // Group 1: PS5 Control
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|PS5 控制",
-                Description = "打开控制台...",
+                MenuSection = secPs5,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_Ps5Console", "Open Console..."),
                 Action = delegate { OpenPs5ManagerWindow(); }
             });
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|PS5 控制",
-                Description = "同步已安装游戏",
+                MenuSection = secPs5,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_Ps5Sync", "Sync Installed Games"),
                 Action = delegate { RunPs5SyncWithFeedback(); }
             });
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|PS5 控制",
-                Description = "唤醒主机",
+                MenuSection = secPs5,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_Ps5Wake", "Wake Console"),
                 Action = delegate { RunPs5WakeWithFeedback(); }
             });
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|PS5 控制",
-                Description = "待机休眠",
+                MenuSection = secPs5,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_Ps5Rest", "Enter Rest Mode"),
                 Action = delegate { RunPs5RestModeWithFeedback(); }
             });
 
             // Group 2: Merge & Library Hygiene
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|跨平台与库整理",
-                Description = "跨平台合并管理...",
+                MenuSection = secMerge,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_MergeManager", "Cross-Platform Merge Manager..."),
                 Action = delegate { OpenMergeManagerWindow(); }
             });
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|跨平台与库整理",
-                Description = "清理 Demo / 附赠内容",
+                MenuSection = secMerge,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_CleanDemos", "Clean Demos & Bonus Content"),
                 Action = delegate { RunDemoCleanupWithFeedback(); }
             });
 
             // Group 3: Multilingual Names
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|多语言名称",
-                Description = "补全缺失名称",
+                MenuSection = secMulti,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_FetchMissingNames", "Fetch Missing Names"),
                 Action = delegate { FetchMissingNamesWithProgress(); }
             });
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|多语言名称",
-                Description = "规范化英文主名",
+                MenuSection = secMulti,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_NormalizeEnglish", "Normalize Primary Names to English"),
                 Action = delegate { NormalizeAllCjkGameNamesWithFeedback(); }
             });
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|多语言名称",
-                Description = "重载本地缓存",
+                MenuSection = secMulti,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_ReloadCache", "Reload Local Cache"),
                 Action = delegate { ReloadCacheAndNotify(); }
             });
 
             // Group 4: Achievements & Beaten
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|成就与通关",
-                Description = "通关审计与分组排序...",
+                MenuSection = secAch,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_BeatenAudit", "Beaten Audit & Group Ordering..."),
                 Action = delegate { OpenAuditWindow(0); }
             });
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|成就与通关",
-                Description = "立即扫描通关成就",
+                MenuSection = secAch,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_ScanBeaten", "Scan Beaten Achievements Now"),
                 Action = delegate { RunBeatenScanWithFeedback(); }
             });
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit|成就与通关",
-                Description = "查看运行时状态",
+                MenuSection = secAch,
+                Description = Loc.Get("LOCPlayniteToolkit_Menu_RuntimeStatus", "View Runtime Status"),
                 Action = delegate
                 {
                     if (Settings == null || Settings.EnablePsnTrophyStrictMatch) PsnTrophyStrictMatchPatcher.TryPatchLoadedAssemblies();
                     if (Settings == null || Settings.EnableTrueGamingThrottle) TrueGamingThrottlePatcher.TryPatchLoadedAssemblies();
-                    string report = "【PSN 奖杯严格匹配】\r\n" + PsnTrophyStrictMatchPatcher.GetStatusSummary(true)
-                        + "\r\n\r\n【TrueGaming 请求限流】\r\n" + TrueGamingThrottlePatcher.GetStatusSummary(true);
-                    PlayniteApi.Dialogs.ShowMessage(report, "Playnite Toolkit — 运行时状态");
+                    string report = Loc.Format(
+                        "LOCPlayniteToolkit_Dialog_RuntimeStatusFormat",
+                        "[PSN Trophy Strict Match]\n{0}\n\n[TrueGaming Request Throttling]\n{1}",
+                        PsnTrophyStrictMatchPatcher.GetStatusSummary(true),
+                        TrueGamingThrottlePatcher.GetStatusSummary(true));
+                    PlayniteApi.Dialogs.ShowMessage(report, Loc.Get("LOCPlayniteToolkit_Dialog_RuntimeStatusTitle", "Playnite Toolkit — Runtime Status"));
                 }
             });
 
@@ -1078,7 +1122,7 @@ namespace PlayniteToolkit
                 items.Add(new GameMenuItem
                 {
                     MenuSection = "Playnite Toolkit",
-                    Description = "编辑多语言名称...",
+                    Description = Loc.Get("LOCPlayniteToolkit_GameMenu_EditMultilingual", "Edit Multilingual Name..."),
                     Action = delegate(GameMenuItemActionArgs actionArgs)
                     {
                         if (actionArgs != null && actionArgs.Games != null && actionArgs.Games.Count > 0)
@@ -1092,7 +1136,7 @@ namespace PlayniteToolkit
             items.Add(new GameMenuItem
             {
                 MenuSection = "Playnite Toolkit",
-                Description = "重新拉取多语言名称",
+                Description = Loc.Get("LOCPlayniteToolkit_GameMenu_RefetchMultilingual", "Re-fetch Multilingual Name"),
                 Action = delegate(GameMenuItemActionArgs actionArgs)
                 {
                     if (actionArgs != null && actionArgs.Games != null && actionArgs.Games.Count > 0)
@@ -1105,26 +1149,27 @@ namespace PlayniteToolkit
             if ((Settings == null || Settings.EnablePs5RemoteControl) &&
                 args.Games.Any(g => Ps5Service.IsSupportedPsnConsoleGame(g)))
             {
+                string ps5Section = "Playnite Toolkit|" + Loc.Get("LOCPlayniteToolkit_GameMenu_Ps5Group", "PS5");
                 if (args.Games.Count == 1 && args.Games[0].IsInstalled)
                 {
                     Game targetGame = args.Games[0];
                     items.Add(new GameMenuItem
                     {
-                        MenuSection = "Playnite Toolkit|PS5",
-                        Description = "在主机上启动",
+                        MenuSection = ps5Section,
+                        Description = Loc.Get("LOCPlayniteToolkit_GameMenu_Ps5Launch", "Launch on Console"),
                         Action = delegate { RunPs5CloudLaunchWithFeedback(targetGame); }
                     });
                 }
                 items.Add(new GameMenuItem
                 {
-                    MenuSection = "Playnite Toolkit|PS5",
-                    Description = "打开控制台...",
+                    MenuSection = ps5Section,
+                    Description = Loc.Get("LOCPlayniteToolkit_GameMenu_Ps5OpenConsole", "Open Console..."),
                     Action = delegate { OpenPs5ManagerWindow(); }
                 });
                 items.Add(new GameMenuItem
                 {
-                    MenuSection = "Playnite Toolkit|PS5",
-                    Description = "同步已安装状态",
+                    MenuSection = ps5Section,
+                    Description = Loc.Get("LOCPlayniteToolkit_GameMenu_Ps5Sync", "Sync Installed Status"),
                     Action = delegate { RunPs5SyncWithFeedback(); }
                 });
             }
@@ -1161,7 +1206,7 @@ namespace PlayniteToolkit
             options.ShowCloseButton = true;
 
             Window win = PlayniteApi.Dialogs.CreateWindow(options);
-            win.Title = "PS5 控制台与安装管理 (Playnite Toolkit)";
+            win.Title = Loc.Get("LOCPlayniteToolkit_Window_Ps5Title", "PS5 Console & Installs (Playnite Toolkit)");
             win.Width = 1020;
             win.Height = 720;
             win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -1179,7 +1224,7 @@ namespace PlayniteToolkit
         {
             if (_ps5Service == null) return;
             Ps5SyncResult res = null;
-            var opts = new GlobalProgressOptions("正在连接 PSN 同步 PS5 已安装游戏与占用空间...", true);
+            var opts = new GlobalProgressOptions(Loc.Get("LOCPlayniteToolkit_Dialog_Ps5SyncProgress", "Connecting to PSN to sync PS5 installed games and sizes..."), true);
             opts.IsIndeterminate = true;
             PlayniteApi.Dialogs.ActivateGlobalProgress(delegate(GlobalProgressActionArgs pArgs)
             {
@@ -1189,17 +1234,15 @@ namespace PlayniteToolkit
             if (res == null) return;
             if (!res.Success)
             {
-                PlayniteApi.Dialogs.ShowErrorMessage("同步 PS5 已安装游戏失败：\r\n" + res.ErrorMessage, "Playnite Toolkit — PS5 同步");
+                PlayniteApi.Dialogs.ShowErrorMessage(
+                    Loc.Format("LOCPlayniteToolkit_Dialog_Ps5SyncFailMsg", "Failed to sync PS5 installed games:\n{0}", res.ErrorMessage),
+                    Loc.Get("LOCPlayniteToolkit_Dialog_Ps5SyncFailTitle", "Playnite Toolkit — PS5 Sync"));
                 return;
             }
 
-            string msg = string.Format(
-                "已同步主机：{0}\r\n" +
-                "• PS5 SSD 已安装总数：{1} 款（共占用 {2}）\r\n" +
-                "• 匹配到 Playnite 库中游戏：{3} 款\r\n" +
-                "• 本次新增标记「已安装」：{4} 款\r\n" +
-                "• 本次标记「未安装」：{5} 款\r\n" +
-                "• 更新磁盘占用体积：{6} 款",
+            string msg = Loc.Format(
+                "LOCPlayniteToolkit_Dialog_Ps5SyncDoneMsg",
+                "Synced Console: {0}\n• Installed on PS5 SSD: {1} ({2})\n• Matched in Playnite library: {3}\n• Newly marked Installed: {4}\n• Marked Uninstalled: {5}\n• Install sizes updated: {6}",
                 res.DeviceName,
                 res.DeviceInstalledTotal,
                 Ps5FormatHelper.FormatBytes(res.DeviceInstalledBytes),
@@ -1207,7 +1250,7 @@ namespace PlayniteToolkit
                 res.NewlyMarkedInstalled,
                 res.NewlyMarkedUninstalled,
                 res.UpdatedSizeCount);
-            PlayniteApi.Dialogs.ShowMessage(msg, "Playnite Toolkit — PS5 同步完成");
+            PlayniteApi.Dialogs.ShowMessage(msg, Loc.Get("LOCPlayniteToolkit_Dialog_Ps5SyncDoneTitle", "Playnite Toolkit — PS5 Sync Complete"));
         }
 
         public void RunPs5WakeWithFeedback()
@@ -1215,7 +1258,7 @@ namespace PlayniteToolkit
             if (_ps5Service == null) return;
             string resultMsg = null;
             string err = null;
-            var opts = new GlobalProgressOptions("正在通过 PSN 云端唤醒 PS5 主机...", true);
+            var opts = new GlobalProgressOptions(Loc.Get("LOCPlayniteToolkit_Dialog_Ps5WakeProgress", "Waking PS5 console via PSN Cloud..."), true);
             opts.IsIndeterminate = true;
             PlayniteApi.Dialogs.ActivateGlobalProgress(delegate(GlobalProgressActionArgs pArgs)
             {
@@ -1229,14 +1272,15 @@ namespace PlayniteToolkit
                 }
             }, opts);
 
+            string title = Loc.Get("LOCPlayniteToolkit_Dialog_Ps5WakeTitle", "Playnite Toolkit — Wake PS5");
             if (!string.IsNullOrEmpty(err))
             {
-                PlayniteApi.Dialogs.ShowErrorMessage("唤醒 PS5 失败：\r\n" + err, "Playnite Toolkit — PS5 唤醒");
+                PlayniteApi.Dialogs.ShowErrorMessage(Loc.Format("LOCPlayniteToolkit_Dialog_Ps5WakeFailMsg", "Failed to wake PS5:\n{0}", err), title);
                 return;
             }
             if (!string.IsNullOrEmpty(resultMsg))
             {
-                PlayniteApi.Dialogs.ShowMessage(resultMsg, "Playnite Toolkit — PS5 唤醒");
+                PlayniteApi.Dialogs.ShowMessage(resultMsg, title);
             }
         }
 
@@ -1244,15 +1288,15 @@ namespace PlayniteToolkit
         {
             if (_ps5Service == null) return;
             MessageBoxResult confirm = PlayniteApi.Dialogs.ShowMessage(
-                "确定通过 PSN 云端让 " + _ps5Service.GetSelectedDeviceDisplayName() + " 进入待机休眠（Rest Mode）吗？",
-                "Playnite Toolkit — PS5 待机休眠确认",
+                Loc.Format("LOCPlayniteToolkit_Dialog_Ps5RestConfirmMsg", "Put {0} into Rest Mode via PSN Cloud?", _ps5Service.GetSelectedDeviceDisplayName()),
+                Loc.Get("LOCPlayniteToolkit_Dialog_Ps5RestConfirmTitle", "Playnite Toolkit — Confirm Rest Mode"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
             if (confirm != MessageBoxResult.Yes) return;
 
             string resultMsg = null;
             string err = null;
-            var opts = new GlobalProgressOptions("正在通过 PSN 云端发送待机休眠指令...", true);
+            var opts = new GlobalProgressOptions(Loc.Get("LOCPlayniteToolkit_Dialog_Ps5RestProgress", "Sending Rest Mode command via PSN Cloud..."), true);
             opts.IsIndeterminate = true;
             PlayniteApi.Dialogs.ActivateGlobalProgress(delegate(GlobalProgressActionArgs pArgs)
             {
@@ -1266,14 +1310,15 @@ namespace PlayniteToolkit
                 }
             }, opts);
 
+            string title = Loc.Get("LOCPlayniteToolkit_Dialog_Ps5RestTitle", "Playnite Toolkit — PS5 Rest Mode");
             if (!string.IsNullOrEmpty(err))
             {
-                PlayniteApi.Dialogs.ShowErrorMessage("待机休眠失败：\r\n" + err, "Playnite Toolkit — PS5 休眠");
+                PlayniteApi.Dialogs.ShowErrorMessage(Loc.Format("LOCPlayniteToolkit_Dialog_Ps5RestFailMsg", "Failed to enter Rest Mode:\n{0}", err), title);
                 return;
             }
             if (!string.IsNullOrEmpty(resultMsg))
             {
-                PlayniteApi.Dialogs.ShowMessage(resultMsg, "Playnite Toolkit — PS5 休眠");
+                PlayniteApi.Dialogs.ShowMessage(resultMsg, title);
             }
         }
 
@@ -1282,7 +1327,7 @@ namespace PlayniteToolkit
             if (_ps5Service == null || game == null) return;
             Ps5CanCommandStatus st = null;
             string err = null;
-            var opts = new GlobalProgressOptions("正在通过 PSN 云端唤醒 PS5 并启动《" + game.Name + "》...", true);
+            var opts = new GlobalProgressOptions(Loc.Format("LOCPlayniteToolkit_Dialog_Ps5LaunchProgress", "Waking PS5 and launching \"{0}\" via PSN Cloud...", game.Name), true);
             opts.IsIndeterminate = true;
             PlayniteApi.Dialogs.ActivateGlobalProgress(delegate(GlobalProgressActionArgs pArgs)
             {
@@ -1296,37 +1341,40 @@ namespace PlayniteToolkit
                 }
             }, opts);
 
+            string title = Loc.Get("LOCPlayniteToolkit_Dialog_Ps5LaunchTitle", "Playnite Toolkit — Play on PS5");
             if (!string.IsNullOrEmpty(err))
             {
-                PlayniteApi.Dialogs.ShowErrorMessage("云端启动游戏失败：\r\n" + err, "Playnite Toolkit — 在 PS5 上游玩");
+                PlayniteApi.Dialogs.ShowErrorMessage(Loc.Format("LOCPlayniteToolkit_Dialog_Ps5LaunchFailMsg", "Cloud launch failed:\n{0}", err), title);
                 return;
             }
             if (st != null && st.IsSucceeded)
             {
-                PlayniteApi.Dialogs.ShowMessage("《" + game.Name + "》已在 " + _ps5Service.GetSelectedDeviceDisplayName() + " 上启动！", "Playnite Toolkit — 在 PS5 上游玩");
+                PlayniteApi.Dialogs.ShowMessage(Loc.Format("LOCPlayniteToolkit_Dialog_Ps5LaunchDoneMsg", "\"{0}\" launched on {1}.", game.Name, _ps5Service.GetSelectedDeviceDisplayName()), title);
             }
             else
             {
-                string detail = st != null && !string.IsNullOrEmpty(st.ErrorMessage) ? st.ErrorMessage : (st != null ? st.CommandResult : "未知");
-                PlayniteApi.Dialogs.ShowErrorMessage("启动指令未完成：" + detail, "Playnite Toolkit — 在 PS5 上游玩");
+                string detail = st != null && !string.IsNullOrEmpty(st.ErrorMessage) ? st.ErrorMessage : (st != null ? st.CommandResult : Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown"));
+                PlayniteApi.Dialogs.ShowErrorMessage(Loc.Format("LOCPlayniteToolkit_Dialog_Ps5LaunchIncompleteMsg", "Launch command did not complete: {0}", detail), title);
             }
         }
 
         public void RunDemoCleanupWithFeedback()
         {
             DemoCleanupResult res = DemoExclusionEngine.ScanAndExclude(PlayniteApi, _copyDiffService, false);
+            string title = Loc.Get("LOCPlayniteToolkit_Dialog_DemoCleanTitle", "Playnite Toolkit — Demo Cleanup");
             if (res.RemovedCount == 0)
             {
-                PlayniteApi.Dialogs.ShowMessage("当前游戏库中没有检测到需要清理的 Demo / 试玩版 / 附赠内容。", "Playnite Toolkit — Demo 自动清理");
+                PlayniteApi.Dialogs.ShowMessage(Loc.Get("LOCPlayniteToolkit_Dialog_DemoCleanNone", "No demos, trials, or bonus content items were found in your library."), title);
                 return;
             }
 
-            string msg = string.Format(
-                "已删除 {0} 个 Demo / 附赠内容条目，并新增 {1} 条官方导入排除规则（后续同步不再重新导入）：\r\n\r\n• {2}",
+            string msg = Loc.Format(
+                "LOCPlayniteToolkit_Dialog_DemoCleanDone",
+                "Removed {0} demo/bonus item(s) and added {1} import exclusion rule(s):\n\n• {2}",
                 res.RemovedCount,
                 res.AddedExclusionsCount,
                 string.Join("\r\n• ", res.RemovedDescriptions.ToArray()));
-            PlayniteApi.Dialogs.ShowMessage(msg, "Playnite Toolkit — Demo 自动清理");
+            PlayniteApi.Dialogs.ShowMessage(msg, title);
         }
 
         public void RunBeatenScanWithFeedback()
@@ -1336,19 +1384,20 @@ namespace PlayniteToolkit
             string msg;
             if (!string.IsNullOrEmpty(summary.ErrorMessage))
             {
-                msg = "扫描失败：" + summary.ErrorMessage;
+                msg = Loc.Format("LOCPlayniteToolkit_Dialog_BeatenScanFail", "Scan failed: {0}", summary.ErrorMessage);
             }
             else
             {
-                msg =
-                    "扫描完成（纯 WinCondition 结构化标签模式）：\r\n" +
-                    "• 含 WinCondition 标签游戏数：" + summary.GamesWithWinConditionMetadata + "\r\n" +
-                    "• 已解锁命中游戏数：" + summary.TotalMatchedGames + "\r\n" +
-                    "• 本次新增标记为已通关：" + summary.NewlyMarkedCount + "\r\n" +
-                    "• 已是 Completed 保护跳过：" + summary.SkippedCompletedCount + "\r\n" +
-                    "• 已是已通关跳过：" + summary.SkippedAlreadyBeatenCount;
+                msg = Loc.Format(
+                    "LOCPlayniteToolkit_Dialog_BeatenScanDone",
+                    "Scan complete (WinCondition tag mode):\n• Games with WinCondition tags: {0}\n• Matched unlocked games: {1}\n• Newly marked Beaten: {2}\n• Protected Completed skipped: {3}\n• Already Beaten skipped: {4}",
+                    summary.GamesWithWinConditionMetadata,
+                    summary.TotalMatchedGames,
+                    summary.NewlyMarkedCount,
+                    summary.SkippedCompletedCount,
+                    summary.SkippedAlreadyBeatenCount);
             }
-            PlayniteApi.Dialogs.ShowMessage(msg, "Playnite Toolkit — WinCondition 通关追踪");
+            PlayniteApi.Dialogs.ShowMessage(msg, Loc.Get("LOCPlayniteToolkit_Dialog_BeatenScanTitle", "Playnite Toolkit — WinCondition Beaten Tracker"));
         }
 
         public void OpenAuditWindow(int initialTabIndex)
@@ -1360,7 +1409,7 @@ namespace PlayniteToolkit
             catch (Exception ex)
             {
                 Logger.Error(ex, "[PlayniteToolkit] Failed to open audit window.");
-                PlayniteApi.Dialogs.ShowErrorMessage("打开审计窗口失败：" + ex.Message, "Playnite Toolkit");
+                PlayniteApi.Dialogs.ShowErrorMessage(Loc.Format("LOCPlayniteToolkit_Dialog_AuditOpenFail", "Failed to open audit window: {0}", ex.Message), "Playnite Toolkit");
             }
         }
 
@@ -1373,7 +1422,7 @@ namespace PlayniteToolkit
             options.ShowCloseButton = true;
 
             Window win = PlayniteApi.Dialogs.CreateWindow(options);
-            win.Title = "跨平台合并管理 (Playnite Toolkit)";
+            win.Title = Loc.Get("LOCPlayniteToolkit_Window_MergeTitle", "Cross-Platform Merge Manager (Playnite Toolkit)");
             win.Width = 1040;
             win.Height = 740;
             win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -1400,7 +1449,7 @@ namespace PlayniteToolkit
 
             if (missingGames.Count == 0)
             {
-                PlayniteApi.Dialogs.ShowMessage("所有可见游戏均已存在多语言名称记录。", "Playnite Toolkit");
+                PlayniteApi.Dialogs.ShowMessage(Loc.Get("LOCPlayniteToolkit_Dialog_AllNamesPresent", "All visible games already have multilingual name entries."), "Playnite Toolkit");
                 return;
             }
 
@@ -1421,7 +1470,7 @@ namespace PlayniteToolkit
             bool wasCanceled = false;
             var toNormalize = new List<Game>();
 
-            var progressOptions = new GlobalProgressOptions("正在获取多语言游戏名称...", true);
+            var progressOptions = new GlobalProgressOptions(Loc.Get("LOCPlayniteToolkit_Dialog_FetchProgressTitle", "Fetching multilingual game names..."), true);
             progressOptions.IsIndeterminate = false;
 
             PlayniteApi.Dialogs.ActivateGlobalProgress(delegate(GlobalProgressActionArgs progressArgs)
@@ -1445,7 +1494,7 @@ namespace PlayniteToolkit
                         continue;
                     }
 
-                    progressArgs.Text = string.Format("正在匹配 ({0}/{1}): {2}", i + 1, targetGames.Count, game.Name);
+                    progressArgs.Text = Loc.Format("LOCPlayniteToolkit_Dialog_FetchProgressItem", "Matching ({0}/{1}): {2}", i + 1, targetGames.Count, game.Name);
 
                     if (_store.IsManual(game.Id))
                     {
@@ -1539,16 +1588,18 @@ namespace PlayniteToolkit
             }
 
             var lines = new List<string>();
-            lines.Add(wasCanceled ? "多语言名称获取已取消。" : "多语言名称获取完成。");
-            lines.Add("成功更新多语言记录: " + updatedCount + " 个");
+            lines.Add(wasCanceled
+                ? Loc.Get("LOCPlayniteToolkit_Dialog_FetchCanceled", "Multilingual name fetch canceled.")
+                : Loc.Get("LOCPlayniteToolkit_Dialog_FetchCompleted", "Multilingual name fetch complete."));
+            lines.Add(Loc.Format("LOCPlayniteToolkit_Dialog_FetchUpdated", "Updated entries: {0}", updatedCount));
             if (normalizedCount > 0)
             {
-                lines.Add("自动规范化英文主名: " + normalizedCount + " 个（中文名已保留在副标题与搜索中）");
+                lines.Add(Loc.Format("LOCPlayniteToolkit_Dialog_FetchNormalized", "Normalized to English primary name: {0} (Chinese preserved in subtitle & search)", normalizedCount));
             }
-            lines.Add("未匹配: " + notFoundCount + " 个");
+            lines.Add(Loc.Format("LOCPlayniteToolkit_Dialog_FetchNotFound", "Unmatched: {0}", notFoundCount));
             if (skippedManualCount > 0)
             {
-                lines.Add("跳过手动编辑: " + skippedManualCount + " 个（如需覆盖请在编辑窗口中使用在线自动匹配）");
+                lines.Add(Loc.Format("LOCPlayniteToolkit_Dialog_FetchSkippedManual", "Skipped manual entries: {0} (use online match in Edit dialog to overwrite)", skippedManualCount));
             }
 
             PlayniteApi.Dialogs.ShowMessage(string.Join(Environment.NewLine, lines.ToArray()), "Playnite Toolkit");
@@ -1743,12 +1794,12 @@ namespace PlayniteToolkit
             {
                 NotifyNamesUpdated();
                 PlayniteApi.Dialogs.ShowMessage(
-                    string.Format("已将 {0} 款中文名游戏的主名规范化为英文（中文名保留在副标题与多语言搜索中，DuplicateHider 会自动重新合并）。", count),
+                    Loc.Format("LOCPlayniteToolkit_Dialog_NormalizeDone", "Normalized {0} CJK game name(s) to English (Chinese preserved in subtitle & search; DuplicateHider will update automatically).", count),
                     "Playnite Toolkit");
             }
             else
             {
-                PlayniteApi.Dialogs.ShowMessage("当前没有需要规范化为英文的中文名游戏。", "Playnite Toolkit");
+                PlayniteApi.Dialogs.ShowMessage(Loc.Get("LOCPlayniteToolkit_Dialog_NormalizeNone", "No CJK game names need English normalization."), "Playnite Toolkit");
             }
         }
 
@@ -1765,7 +1816,7 @@ namespace PlayniteToolkit
             int byNormCount;
             _store.GetCounts(out byIdCount, out byNormCount);
             PlayniteApi.Dialogs.ShowMessage(
-                string.Format("已重新加载本地名称缓存。\n按游戏 ID 映射: {0} 条\n按规范化名称映射: {1} 条", byIdCount, byNormCount),
+                Loc.Format("LOCPlayniteToolkit_Dialog_CacheReloaded", "Local name cache reloaded.\nBy Game ID: {0}\nBy Normalized Name: {1}", byIdCount, byNormCount),
                 "Playnite Toolkit");
         }
 

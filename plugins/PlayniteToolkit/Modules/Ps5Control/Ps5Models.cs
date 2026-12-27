@@ -200,7 +200,7 @@ namespace PlayniteToolkit
         {
             get
             {
-                string name = string.IsNullOrWhiteSpace(DeviceName) ? "PlayStation 主机" : DeviceName;
+                string name = string.IsNullOrWhiteSpace(DeviceName) ? Loc.Get("LOCPlayniteToolkit_Ps5_DefaultDeviceName", "PlayStation Console") : DeviceName;
                 string plat = string.IsNullOrWhiteSpace(DevicePlatform) ? "PS5" : DevicePlatform;
                 return name + " [" + plat + "]";
             }
@@ -333,10 +333,10 @@ namespace PlayniteToolkit
         {
             get
             {
-                if (StatusCode == 200) return "已开机 (200 Ok)";
-                if (StatusCode == 620) return "待机休眠 (620 Standby)";
-                if (StatusCode > 0) return "状态 " + StatusCode + " " + (StatusMessage ?? string.Empty);
-                return "未检测到";
+                if (StatusCode == 200) return Loc.Get("LOCPlayniteToolkit_Ps5_PowerAwakeText", "Awake (200 Ok)");
+                if (StatusCode == 620) return Loc.Get("LOCPlayniteToolkit_Ps5_PowerStandbyText", "Standby (620 Standby)");
+                if (StatusCode > 0) return Loc.Format("LOCPlayniteToolkit_Ps5_PowerOtherText", "Status {0} {1}", StatusCode, StatusMessage ?? string.Empty);
+                return Loc.Get("LOCPlayniteToolkit_Ps5_PowerNoneText", "Not detected");
             }
         }
     }
@@ -392,31 +392,31 @@ namespace PlayniteToolkit
             TimeSpan ts = TimeSpan.FromSeconds(seconds);
             if (ts.TotalHours >= 1.0)
             {
-                return string.Format("{0} 小时 {1} 分钟", (int)ts.TotalHours, ts.Minutes);
+                return Loc.Format("LOCPlayniteToolkit_Common_HoursMinutesUnit", "{0}h {1}m", (int)ts.TotalHours, ts.Minutes);
             }
             if (ts.TotalMinutes >= 1.0)
             {
-                return string.Format("{0} 分钟 {1} 秒", ts.Minutes, ts.Seconds);
+                return Loc.Format("LOCPlayniteToolkit_Common_MinutesSecondsUnit", "{0}m {1}s", ts.Minutes, ts.Seconds);
             }
-            return ts.Seconds + " 秒";
+            return Loc.Format("LOCPlayniteToolkit_Common_SecondsUnit", "{0}s", ts.Seconds);
         }
 
         public static string TranslateDownloadStatus(string status)
         {
-            if (string.IsNullOrWhiteSpace(status)) return "未知";
+            if (string.IsNullOrWhiteSpace(status)) return Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown");
             switch (status.Trim().ToUpperInvariant())
             {
-                case "PLAYABLE": return "已可游玩 / 完成";
-                case "INSTALLED": return "已安装";
-                case "DOWNLOADING": return "下载中";
-                case "INSTALLING": return "安装中";
-                case "QUEUED": return "排队中";
-                case "SCHEDULED": return "已调度（等待主机拉取）";
-                case "PAUSED": return "已暂停";
-                case "STOPPED": return "已停止 / 未开始";
-                case "FAILED": return "失败";
+                case "PLAYABLE": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusPlayable", "Playable / Done");
+                case "INSTALLED": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusInstalled", "Installed");
+                case "DOWNLOADING": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusDownloading", "Downloading");
+                case "INSTALLING": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusInstalling", "Installing");
+                case "QUEUED": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusQueued", "Queued");
+                case "SCHEDULED": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusScheduled", "Scheduled");
+                case "PAUSED": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusPaused", "Paused");
+                case "STOPPED": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusStopped", "Stopped");
+                case "FAILED": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusFailed", "Failed");
                 case "CANCELLED":
-                case "CANCELED": return "已取消";
+                case "CANCELED": return Loc.Get("LOCPlayniteToolkit_Ps5_DlStatusCanceled", "Canceled");
                 default: return status;
             }
         }
@@ -434,12 +434,12 @@ namespace PlayniteToolkit
 
         public static string TranslateStorageDrive(string storageKey)
         {
-            if (string.IsNullOrWhiteSpace(storageKey)) return "未知存储";
+            if (string.IsNullOrWhiteSpace(storageKey)) return Loc.Get("LOCPlayniteToolkit_Ps5_StorageUnknown", "Unknown Storage");
             switch (storageKey.Trim().ToLowerInvariant())
             {
-                case "embedded": return "机身 SSD";
-                case "m2extended": return "M.2 扩展 SSD";
-                case "mounted": return "外置 USB";
+                case "embedded": return Loc.Get("LOCPlayniteToolkit_Ps5_StorageEmbedded", "Console SSD");
+                case "m2extended": return Loc.Get("LOCPlayniteToolkit_Ps5_StorageM2", "M.2 SSD");
+                case "mounted": return Loc.Get("LOCPlayniteToolkit_Ps5_StorageUsb", "USB Storage");
                 default: return storageKey;
             }
         }
@@ -449,8 +449,8 @@ namespace PlayniteToolkit
             if (string.IsNullOrWhiteSpace(disc)) return string.Empty;
             switch (disc.Trim().ToLowerInvariant())
             {
-                case "available": return "光盘在驱";
-                case "unavailable": return "需插光盘";
+                case "available": return Loc.Get("LOCPlayniteToolkit_Ps5_DiscAvailable", "Disc inserted");
+                case "unavailable": return Loc.Get("LOCPlayniteToolkit_Ps5_DiscUnavailable", "Disc required");
                 case "inapplicable": return string.Empty;
                 default: return string.Empty;
             }

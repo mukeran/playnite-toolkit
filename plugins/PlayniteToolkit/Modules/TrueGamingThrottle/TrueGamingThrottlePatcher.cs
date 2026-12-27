@@ -1007,8 +1007,8 @@ namespace PlayniteToolkit
                 if (!_enabled)
                 {
                     return detailed
-                        ? "状态：已关闭（可在 Playnite 设置 → 扩展插件 → Playnite Toolkit 中重新启用）"
-                        : "已关闭（设置中已停用）";
+                        ? Loc.Get("LOCPlayniteToolkit_Patcher_DisabledDetail", "Status: Disabled (re-enable in Playnite Settings → Extensions → Playnite Toolkit)")
+                        : Loc.Get("LOCPlayniteToolkit_Patcher_DisabledShort", "Disabled");
                 }
 
                 if (_patched)
@@ -1022,36 +1022,49 @@ namespace PlayniteToolkit
 
                     if (!detailed)
                     {
-                        return string.Format("已生效 · 间隔 {0:0.#}s · 429重试 {1}次 · {2}{3} · 已节流 {4} · 已重试 {5}(恢复 {6}) · 已跳过 {7}",
-                            sec, _max429Retries, _skipTrueAchievements ? "仅TT+TSA" : "三站", _preferTrueTrophies ? "(TT优先)" : "", paced, retried, recovered, skipped);
+                        string sitesLabel = _skipTrueAchievements
+                            ? Loc.Get("LOCPlayniteToolkit_Patcher_TgSitesTwo", "TT+TSA")
+                            : Loc.Get("LOCPlayniteToolkit_Patcher_TgSitesThree", "3 sites");
+                        string ttShort = _preferTrueTrophies ? Loc.Get("LOCPlayniteToolkit_Patcher_TgPreferTtShort", " (TT first)") : string.Empty;
+                        return Loc.Format(
+                            "LOCPlayniteToolkit_Patcher_TgShort",
+                            "Active · {0:0.#}s · 429 retry {1}x · {2}{3} · Paced {4} · Retried {5} (ok {6}) · Skipped {7}",
+                            sec, _max429Retries, sitesLabel, ttShort, paced, retried, recovered, skipped);
                     }
 
-                    long delaySec = Interlocked.Read(ref _totalDelayMs) / 1000;
-                    return
-                        "状态：已生效 (Active)\r\n" +
-                        "目标程序集：" + (_patchedAssemblyInfo ?? TargetAssemblyName) + "\r\n" +
-                        string.Format("单站最小请求间隔：{0:0.#} 秒（串行排队）\r\n", sec) +
-                        "HTTP 429 指数退避自动重试：" + (_max429Retries > 0 ? ("最多 " + _max429Retries + " 次（15s → 30s → 60s）") : "已关闭") + "\r\n" +
-                        "多次重试仍 429 后的单站冷却：" + _cooldownMinutes + " 分钟\r\n" +
-                        "跳过 TrueAchievements（避免 403 丢弃已匹配标签）：" + (_skipTrueAchievements ? "开启（仅用 TT + TSA）" : "关闭") + "\r\n" +
-                        "优先 TrueTrophies 并降权 -v2/-v3 外区空壳栈：" + (_preferTrueTrophies ? "开启（Steam 跨平台游戏优先走 TT）" : "关闭") + "\r\n" +
-                        "跳过 0 解锁游戏：" + (_skipZeroUnlocked ? "开启" : "关闭") + "\r\n" +
-                        "跳过 100% 已完美游戏：" + (_skipCompleted ? "开启" : "关闭") + "\r\n\r\n" +
-                        "本次启动运行统计：\r\n" +
-                        "• 已节流放行网络请求：" + paced + " 次（累计平滑等待约 " + delaySec + " 秒）\r\n" +
-                        "• HTTP 429 自动重试：" + retried + " 次（成功恢复 " + recovered + " 次）\r\n" +
-                        "• 已智能跳过无效查询：" + skipped + " 次（保留本地已有标签）\r\n" +
-                        "• 触发长冷却次数：" + cooldowns + " 次";
+                    double delaySec = Interlocked.Read(ref _totalDelayMs) / 1000.0;
+                    string onStr = Loc.Get("LOCPlayniteToolkit_Common_Enabled", "On");
+                    string offStr = Loc.Get("LOCPlayniteToolkit_Common_Disabled", "Off");
+                    string retryDesc = _max429Retries > 0
+                        ? Loc.Format("LOCPlayniteToolkit_Patcher_TgRetryFormat", "Up to {0}x (15s → 30s → 60s)", _max429Retries)
+                        : offStr;
+                    return Loc.Format(
+                        "LOCPlayniteToolkit_Patcher_TgDetail",
+                        "Status: Active\nTarget assembly: {0}\nMin per-host interval: {1:0.#}s (serialized)\nHTTP 429 exponential retry: {2}\nPost-429 host cooldown: {3} min\nSkip TrueAchievements: {4}\nPrefer TrueTrophies main stack: {5}\nSkip 0 unlocked games: {6}\nSkip 100% completed games: {7}\n\nSession stats:\n• Paced requests: {8} (waited ~{9:0.0}s)\n• HTTP 429 retries: {10} (recovered {11})\n• Skipped queries: {12}\n• Cooldowns triggered: {13}",
+                        _patchedAssemblyInfo ?? TargetAssemblyName,
+                        sec,
+                        retryDesc,
+                        _cooldownMinutes,
+                        _skipTrueAchievements ? Loc.Get("LOCPlayniteToolkit_Patcher_TgSkipTaOn", "On (TT + TSA only)") : offStr,
+                        _preferTrueTrophies ? Loc.Get("LOCPlayniteToolkit_Patcher_TgPreferTtOn", "On (prefer TT for cross-platform)") : offStr,
+                        _skipZeroUnlocked ? onStr : offStr,
+                        _skipCompleted ? onStr : offStr,
+                        paced,
+                        delaySec,
+                        retried,
+                        recovered,
+                        skipped,
+                        cooldowns);
                 }
 
                 if (!string.IsNullOrEmpty(_lastError))
                 {
-                    return "未生效（发生异常）：" + _lastError;
+                    return Loc.Format("LOCPlayniteToolkit_Patcher_ErrorFormat", "Inactive (error): {0}", _lastError);
                 }
 
                 return detailed
-                    ? "状态：未检测到 PlayniteAchievements 或目标方法已变更（已安全跳过）。"
-                    : "等待中 / 未检测到 PlayniteAchievements";
+                    ? Loc.Get("LOCPlayniteToolkit_Patcher_NotDetectedDetail", "Status: PlayniteAchievements not detected or target method changed (safely skipped).")
+                    : Loc.Get("LOCPlayniteToolkit_Patcher_NotDetectedShort", "Waiting / PlayniteAchievements not detected");
             }
         }
 

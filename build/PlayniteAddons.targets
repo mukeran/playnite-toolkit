@@ -84,8 +84,11 @@
       <_PluginPayload Include="$(TargetDir)PlayniteToolkit.dll" />
       <_PluginPayload Include="$(TargetDir)0Harmony.dll" />
       <_PluginPayload Include="$(MSBuildProjectDirectory)\extension.yaml" />
+      <_PluginLocFiles Include="$(MSBuildProjectDirectory)\Localization\*.xaml" />
     </ItemGroup>
     <Copy SourceFiles="@(_PluginPayload)" DestinationFolder="$(_PluginStageDir)" />
+    <MakeDir Directories="$(_PluginStageDir)\Localization" Condition="'@(_PluginLocFiles)' != ''" />
+    <Copy SourceFiles="@(_PluginLocFiles)" DestinationFolder="$(_PluginStageDir)\Localization" Condition="'@(_PluginLocFiles)' != ''" />
 
     <!-- Stage clean theme payload -->
     <ItemGroup>
@@ -139,9 +142,11 @@
       <_DeployPluginFiles Include="$(TargetDir)PlayniteToolkit.dll" />
       <_DeployPluginFiles Include="$(TargetDir)0Harmony.dll" />
       <_DeployPluginFiles Include="$(MSBuildProjectDirectory)\extension.yaml" />
+      <_DeployPluginLocFiles Include="$(MSBuildProjectDirectory)\Localization\*.xaml" />
     </ItemGroup>
-    <MakeDir Directories="$(_PluginDeployDir)" Condition="'$(_DoDeployPlugin)' == 'true'" />
+    <MakeDir Directories="$(_PluginDeployDir);$(_PluginDeployDir)\Localization" Condition="'$(_DoDeployPlugin)' == 'true'" />
     <Copy SourceFiles="@(_DeployPluginFiles)" DestinationFolder="$(_PluginDeployDir)" Condition="'$(_DoDeployPlugin)' == 'true'" />
+    <Copy SourceFiles="@(_DeployPluginLocFiles)" DestinationFolder="$(_PluginDeployDir)\Localization" Condition="'$(_DoDeployPlugin)' == 'true' and '@(_DeployPluginLocFiles)' != ''" />
     <Message Importance="High" Text="Deployed plugin -> $(_PluginDeployDir)" Condition="'$(_DoDeployPlugin)' == 'true'" />
 
     <ItemGroup Condition="'$(_DoDeployTheme)' == 'true'">

@@ -112,30 +112,34 @@ namespace PlayniteToolkit
             var topStack = new StackPanel();
             var bar = new DockPanel { LastChildFill = false };
 
-            Button btnSync = ToolkitUi.CreateButton("扫描并同步", ToolkitButtonTone.Primary, true);
+            Button btnSync = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Beaten_BtnScanSync", "Scan & Sync"), ToolkitButtonTone.Primary, true);
             btnSync.Click += delegate { RefreshDataAsync(true); };
             DockPanel.SetDock(btnSync, Dock.Right);
             bar.Children.Add(btnSync);
 
             var optPanel = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
-            _chkAutoApply = ToolkitUi.CreateCheckBox("自动写入已通关", "绝不覆盖 Completed。");
+            _chkAutoApply = ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Beaten_ChkAutoApply", "Auto-mark Beaten"),
+                Loc.Get("LOCPlayniteToolkit_Beaten_ChkAutoApplyTip", "Never overwrites Completed status."));
             _chkAutoApply.Margin = new Thickness(0, 0, 12, 2);
             _chkAutoApply.Checked += OnSettingChanged;
             _chkAutoApply.Unchecked += OnSettingChanged;
             optPanel.Children.Add(_chkAutoApply);
 
-            _chkSyncGroups = ToolkitUi.CreateCheckBox("合并组同步", "同组任一副本通关即同步状态。");
+            _chkSyncGroups = ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Beaten_ChkSyncGroups", "Sync Groups"),
+                Loc.Get("LOCPlayniteToolkit_Beaten_ChkSyncGroupsTip", "Sync Beaten status across merged copies."));
             _chkSyncGroups.Margin = new Thickness(0, 0, 12, 2);
             _chkSyncGroups.Checked += OnSettingChanged;
             _chkSyncGroups.Unchecked += OnSettingChanged;
             optPanel.Children.Add(_chkSyncGroups);
 
-            var lblTarget = ToolkitUi.CreateLabel("目标：", true);
+            var lblTarget = ToolkitUi.CreateLabel(Loc.Get("LOCPlayniteToolkit_Beaten_LabelTarget", "Target:"), true);
             lblTarget.FontSize = 12;
             lblTarget.Margin = new Thickness(0, 0, 5, 2);
             optPanel.Children.Add(lblTarget);
 
-            _cmbTargetStatus = new ComboBox { Width = 140, DisplayMemberPath = "Name", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 2) };
+            _cmbTargetStatus = new ComboBox { Width = 150, DisplayMemberPath = "Name", HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 2) };
             _cmbTargetStatus.SelectionChanged += OnTargetStatusChanged;
             optPanel.Children.Add(_cmbTargetStatus);
 
@@ -143,7 +147,7 @@ namespace PlayniteToolkit
             bar.Children.Add(optPanel);
             topStack.Children.Add(bar);
 
-            _txtStats = ToolkitUi.CreateLabel("正在统计...", true);
+            _txtStats = ToolkitUi.CreateLabel(Loc.Get("LOCPlayniteToolkit_Beaten_StatsLoading", "Loading..."), true);
             _txtStats.FontSize = 11.5;
             _txtStats.Margin = new Thickness(0, 5, 0, 0);
             topStack.Children.Add(_txtStats);
@@ -153,10 +157,10 @@ namespace PlayniteToolkit
             root.Children.Add(topCard);
 
             _tabs = ToolkitUi.CreateTabControl();
-            _tabs.Items.Add(new TabItem { Header = "自动标记", Content = BuildListHost(out _markedList, out _markedEmpty, "暂无自动标记记录。") });
-            _tabs.Items.Add(new TabItem { Header = "全部命中", Content = BuildListHost(out _candidatesList, out _candidatesEmpty, "未检测到已解锁的 WinCondition 成就。") });
-            _tabs.Items.Add(new TabItem { Header = "已排除", Content = BuildListHost(out _excludedList, out _excludedEmpty, "暂无已排除游戏。") });
-            _tabs.Items.Add(new TabItem { Header = "分组顺序", Content = BuildGroupOrderTabContent() });
+            _tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Beaten_TabMarked", "Auto-Marked"), Content = BuildListHost(out _markedList, out _markedEmpty, Loc.Get("LOCPlayniteToolkit_Beaten_EmptyMarked", "No auto-marked records.")) });
+            _tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Beaten_TabCandidates", "All Matches"), Content = BuildListHost(out _candidatesList, out _candidatesEmpty, Loc.Get("LOCPlayniteToolkit_Beaten_EmptyCandidates", "No unlocked WinCondition achievements detected.")) });
+            _tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Beaten_TabExcluded", "Excluded"), Content = BuildListHost(out _excludedList, out _excludedEmpty, Loc.Get("LOCPlayniteToolkit_Beaten_EmptyExcluded", "No excluded games.")) });
+            _tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Beaten_TabOrder", "Group Order"), Content = BuildGroupOrderTabContent() });
 
             root.Children.Add(_tabs);
             Content = root;
@@ -182,18 +186,20 @@ namespace PlayniteToolkit
 
             var topLine = new DockPanel();
             var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            Button btnReset = ToolkitUi.CreateButton("恢复默认", ToolkitButtonTone.Default, true);
+            Button btnReset = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Common_RestoreDefaults", "Reset Defaults"), ToolkitButtonTone.Default, true);
             btnReset.Margin = new Thickness(0, 0, 6, 0);
             btnReset.Click += delegate { _workingOrder = CompletionStatusOrderPatcher.GetRecommendedDefaultOrder(_api); RenderOrderList(); };
             btns.Children.Add(btnReset);
 
-            Button btnSaveOrder = ToolkitUi.CreateButton("保存并刷新", ToolkitButtonTone.Primary, true);
+            Button btnSaveOrder = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Beaten_BtnSaveOrder", "Save & Apply"), ToolkitButtonTone.Primary, true);
             btnSaveOrder.Click += delegate { SaveAndApplyOrder(); };
             btns.Children.Add(btnSaveOrder);
             DockPanel.SetDock(btns, Dock.Right);
             topLine.Children.Add(btns);
 
-            _chkCustomOrder = ToolkitUi.CreateCheckBox("启用自定义完成状态分组顺序", "不修改状态名称，保存后主视图实时重排。", true);
+            _chkCustomOrder = ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Beaten_ChkCustomOrder", "Enable custom completion status group order"),
+                Loc.Get("LOCPlayniteToolkit_Beaten_ChkCustomOrderTip", "Reorders groups live without renaming any status."), true);
             topLine.Children.Add(_chkCustomOrder);
             headerBar.Children.Add(topLine);
 
@@ -219,7 +225,9 @@ namespace PlayniteToolkit
             CompletionStatusOrderPatcher.EnsurePatched();
             CompletionStatusOrderPatcher.ApplyConfiguration(_api, state);
             bool liveRefreshed = CompletionStatusOrderPatcher.RefreshLiveGamesView();
-            _txtOrderStatus.Text = liveRefreshed ? "已保存并实时刷新分组视图。" : "已保存。";
+            _txtOrderStatus.Text = liveRefreshed
+                ? Loc.Get("LOCPlayniteToolkit_Beaten_OrderSavedLive", "Saved and refreshed library view.")
+                : Loc.Get("LOCPlayniteToolkit_Beaten_OrderSaved", "Saved.");
             ToolkitUi.BindToneForeground(_txtOrderStatus, ToolkitPillTone.Success);
         }
 
@@ -228,20 +236,22 @@ namespace PlayniteToolkit
             _orderPanel.Children.Clear();
             if (_workingOrder == null || _workingOrder.Count == 0)
             {
-                _orderPanel.Children.Add(ToolkitUi.CreateEmptyState("未读取到完成状态列表。"));
+                _orderPanel.Children.Add(ToolkitUi.CreateEmptyState(Loc.Get("LOCPlayniteToolkit_Beaten_EmptyOrder", "No completion statuses loaded.")));
                 return;
             }
 
+            string topText = Loc.Get("LOCPlayniteToolkit_Common_Top", "Top");
+            string bottomText = Loc.Get("LOCPlayniteToolkit_Common_Bottom", "Bottom");
             for (int i = 0; i < _workingOrder.Count; i++)
             {
                 int idx = i;
                 CompletionStatus cs = _workingOrder[i];
                 var dock = new DockPanel();
                 var actionRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                AddOrderButton(actionRow, "置顶", idx > 0, delegate { MoveOrderItem(idx, 0); });
+                AddOrderButton(actionRow, topText, idx > 0, delegate { MoveOrderItem(idx, 0); });
                 AddOrderButton(actionRow, "▲", idx > 0, delegate { MoveOrderItem(idx, idx - 1); });
                 AddOrderButton(actionRow, "▼", idx < _workingOrder.Count - 1, delegate { MoveOrderItem(idx, idx + 1); });
-                AddOrderButton(actionRow, "置底", idx < _workingOrder.Count - 1, delegate { MoveOrderItem(idx, _workingOrder.Count - 1); });
+                AddOrderButton(actionRow, bottomText, idx < _workingOrder.Count - 1, delegate { MoveOrderItem(idx, _workingOrder.Count - 1); });
                 DockPanel.SetDock(actionRow, Dock.Right);
                 dock.Children.Add(actionRow);
 
@@ -330,7 +340,9 @@ namespace PlayniteToolkit
             }
             finally { _isLoadingUi = false; }
 
-            _txtStats.Text = runAutoApply ? "正在扫描..." : "正在加载...";
+            _txtStats.Text = runAutoApply
+                ? Loc.Get("LOCPlayniteToolkit_Beaten_StatsScanning", "Scanning...")
+                : Loc.Get("LOCPlayniteToolkit_Beaten_StatsLoading", "Loading...");
             Task.Run(delegate
             {
                 SyncRunSummary summary = _engine.EvaluateAndSync(runAutoApply, null, null);
@@ -351,7 +363,7 @@ namespace PlayniteToolkit
             else
             {
                 ToolkitUi.BindTextMuted(_txtStats);
-                _txtStats.Text = string.Format("标签覆盖 {0} · 命中 {1} · 已自动标记 {2} · 新增 {3}",
+                _txtStats.Text = Loc.Format("LOCPlayniteToolkit_Beaten_StatsSummaryFormat", "Tagged {0} · Matched {1} · Auto-marked {2} · New {3}",
                     summary.GamesWithWinConditionMetadata, summary.TotalMatchedGames, recordCount, summary.NewlyMarkedCount);
             }
 
@@ -367,12 +379,14 @@ namespace PlayniteToolkit
                 ? state.AutoMarkedRecords.Values.OrderByDescending(r => r.MarkedUtc).ToList()
                 : new List<AutoMarkedRecord>();
 
+            string undoText = Loc.Get("LOCPlayniteToolkit_Beaten_BtnUndo", "Undo");
             var rows = new List<AuditRowVm>(records.Count);
             foreach (AutoMarkedRecord rec in records)
             {
                 AutoMarkedRecord captured = rec;
                 string detail = captured.TriggerAchievementName + " · " + captured.ProviderKey + " · " + captured.MarkedUtc.ToLocalTime().ToString("yyyy-MM-dd");
-                if (!string.IsNullOrEmpty(captured.SyncedFromGameName)) detail += " · 同步自 " + captured.SyncedFromGameName;
+                if (!string.IsNullOrEmpty(captured.SyncedFromGameName))
+                    detail += " · " + Loc.Format("LOCPlayniteToolkit_Beaten_SyncedFromFormat", "Synced from {0}", captured.SyncedFromGameName);
 
                 rows.Add(new AuditRowVm
                 {
@@ -382,7 +396,7 @@ namespace PlayniteToolkit
                     RightMetaVisibility = Visibility.Visible,
                     DetailText = detail,
                     DetailVisibility = Visibility.Visible,
-                    Action1Text = "撤销",
+                    Action1Text = undoText,
                     Action1Visibility = Visibility.Visible,
                     Action1Fg = p.Danger,
                     Action1Border = p.DangerBorder,
@@ -402,6 +416,8 @@ namespace PlayniteToolkit
 
         private void BindAllCandidates(SyncRunSummary summary, ToolkitThemePalette p)
         {
+            string markText = Loc.Get("LOCPlayniteToolkit_Beaten_BtnMarkBeaten", "Mark Beaten");
+            string exclText = Loc.Get("LOCPlayniteToolkit_Beaten_BtnExclude", "Exclude");
             var rows = new List<AuditRowVm>();
             if (summary.Candidates != null)
             {
@@ -412,7 +428,7 @@ namespace PlayniteToolkit
                     WinConditionHit hit = captured.PrimaryHit;
                     if (hit != null)
                     {
-                        line = (hit.DisplayName ?? hit.ApiName) + (string.IsNullOrEmpty(hit.SyncedFromGameName) ? "" : ("（同步自 " + hit.SyncedFromGameName + "）"));
+                        line = (hit.DisplayName ?? hit.ApiName) + (string.IsNullOrEmpty(hit.SyncedFromGameName) ? "" : (" (" + Loc.Format("LOCPlayniteToolkit_Beaten_SyncedFromFormat", "Synced from {0}", hit.SyncedFromGameName) + ")"));
                     }
 
                     rows.Add(new AuditRowVm
@@ -423,14 +439,14 @@ namespace PlayniteToolkit
                         RightMetaVisibility = Visibility.Visible,
                         DetailText = line,
                         DetailVisibility = string.IsNullOrEmpty(line) ? Visibility.Collapsed : Visibility.Visible,
-                        Action1Text = "标记已通关",
+                        Action1Text = markText,
                         Action1Visibility = captured.CanApplyNow ? Visibility.Visible : Visibility.Collapsed,
                         Action1Fg = p.TextPrimary,
                         Action1Border = p.Accent,
                         Action1BorderThickness = new Thickness(1),
                         Action1Weight = FontWeights.SemiBold,
                         Action1Command = new ToolkitRelayCommand(delegate { _engine.ManualApplyGame(captured.GameId, captured.PrimaryHit); RefreshDataAsync(false); }),
-                        Action2Text = "排除",
+                        Action2Text = exclText,
                         Action2Visibility = (!captured.IsExcluded && !captured.IsProtectedCompleted) ? Visibility.Visible : Visibility.Collapsed,
                         Action2Command = new ToolkitRelayCommand(delegate { _engine.UndoAndExclude(captured.GameId, true); RefreshDataAsync(false); }),
                         RowBg = p.Row,
@@ -446,6 +462,7 @@ namespace PlayniteToolkit
 
         private void BindExcluded(AutoBeatenState state, ToolkitThemePalette p)
         {
+            string unexclText = Loc.Get("LOCPlayniteToolkit_Beaten_BtnUnexclude", "Restore");
             var rows = new List<AuditRowVm>();
             if (state.ExcludedGameIds != null)
             {
@@ -458,7 +475,7 @@ namespace PlayniteToolkit
                         Title = g != null ? g.Name : capturedId.ToString(),
                         RightMetaVisibility = Visibility.Collapsed,
                         DetailVisibility = Visibility.Collapsed,
-                        Action1Text = "取消排除",
+                        Action1Text = unexclText,
                         Action1Visibility = Visibility.Visible,
                         Action1Fg = p.TextPrimary,
                         Action1Border = p.Accent,
@@ -482,7 +499,7 @@ namespace PlayniteToolkit
     {
         public BeatenAuditWindow(IPlayniteAPI api, BeatenStateStore store, AutoBeatenEngine engine, int initialTabIndex = 0, Action onStatePersisted = null)
         {
-            Title = "Playnite Toolkit — 通关审计与分组排序";
+            Title = Loc.Get("LOCPlayniteToolkit_Window_AuditTitle", "Playnite Toolkit — Beaten Audit & Group Ordering");
             Width = 880;
             Height = 600;
             MinWidth = 700;
@@ -498,7 +515,7 @@ namespace PlayniteToolkit
             {
                 var options = new WindowCreationOptions { ShowMinimizeButton = true, ShowMaximizeButton = true, ShowCloseButton = true };
                 Window win = api.Dialogs.CreateWindow(options);
-                win.Title = "Playnite Toolkit — 通关审计与分组排序";
+                win.Title = Loc.Get("LOCPlayniteToolkit_Window_AuditTitle", "Playnite Toolkit — Beaten Audit & Group Ordering");
                 win.Width = 880;
                 win.Height = 600;
                 win.MinWidth = 700;

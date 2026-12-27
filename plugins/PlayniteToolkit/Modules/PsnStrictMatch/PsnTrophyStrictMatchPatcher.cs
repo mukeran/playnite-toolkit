@@ -204,8 +204,8 @@ namespace PlayniteToolkit
                 if (!_enabled)
                 {
                     return detailed
-                        ? "状态：已关闭（可在 Playnite 设置 → 扩展插件 → Playnite Toolkit 中重新启用）"
-                        : "已关闭（设置中已停用）";
+                        ? Loc.Get("LOCPlayniteToolkit_Patcher_DisabledDetail", "Status: Disabled (re-enable in Playnite Settings → Extensions → Playnite Toolkit)")
+                        : Loc.Get("LOCPlayniteToolkit_Patcher_DisabledShort", "Disabled");
                 }
 
                 if (_patched)
@@ -213,24 +213,24 @@ namespace PlayniteToolkit
                     int blocked = Thread.VolatileRead(ref _blockedCount);
                     if (!detailed)
                     {
-                        return "已生效 · 本次启动已拦截按名回退 " + blocked + " 次";
+                        return Loc.Format("LOCPlayniteToolkit_Patcher_PsnShort", "Active · Blocked {0} name fallback(s)", blocked);
                     }
-                    return
-                        "状态：已生效 (Active)\r\n" +
-                        "目标方法：" + TargetTypeName + "." + TargetMethodName + "\r\n" +
-                        "目标程序集：" + (_patchedAssemblyInfo ?? TargetAssemblyName) + "\r\n" +
-                        "本次启动已拦截按名回退次数：" + blocked + "\r\n\r\n" +
-                        "说明：仅使用 PSN 精确 npTitleId 查询与插件自带手动 NPWR 覆写，不再把未游玩的 PS4/PS5 副本按名称误绑到另一版本的奖杯组。";
+                    return Loc.Format(
+                        "LOCPlayniteToolkit_Patcher_PsnDetail",
+                        "Status: Active\nTarget method: {0}\nTarget assembly: {1}\nName fallbacks blocked this session: {2}\n\nOnly exact PSN npTitleId lookups and manual NPWR overrides are allowed.",
+                        TargetTypeName + "." + TargetMethodName,
+                        _patchedAssemblyInfo ?? TargetAssemblyName,
+                        blocked);
                 }
 
                 if (!string.IsNullOrEmpty(_lastError))
                 {
-                    return "未生效（发生异常）：" + _lastError;
+                    return Loc.Format("LOCPlayniteToolkit_Patcher_ErrorFormat", "Inactive (error): {0}", _lastError);
                 }
 
                 return detailed
-                    ? "状态：未检测到 PlayniteAchievements 或目标方法已移除（已安全跳过）。"
-                    : "等待中 / 未检测到 PlayniteAchievements";
+                    ? Loc.Get("LOCPlayniteToolkit_Patcher_NotDetectedDetail", "Status: PlayniteAchievements not detected or target method changed (safely skipped).")
+                    : Loc.Get("LOCPlayniteToolkit_Patcher_NotDetectedShort", "Waiting / PlayniteAchievements not detected");
             }
         }
 

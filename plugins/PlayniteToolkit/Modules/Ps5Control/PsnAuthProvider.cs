@@ -192,7 +192,7 @@ namespace PlayniteToolkit
                 CookieContainer jar = BuildAuthCookieContainer();
                 if (jar == null)
                 {
-                    throw new InvalidOperationException("未找到可用的 PSN 登录凭证。请先在 Playnite 官方 PlayStation 扩展中完成登录，或在 PS5 设置中配置 NPSSO。");
+                    throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrNoCredSource", "No PSN credentials found. Sign in via the official PlayStation plugin or configure NPSSO in PS5 settings."));
                 }
 
                 string codeUrl;
@@ -215,7 +215,7 @@ namespace PlayniteToolkit
                             Uri loc = resp1.Headers != null ? resp1.Headers.Location : null;
                             if (loc == null)
                             {
-                                throw new InvalidOperationException("PSN OAuth 授权未返回重定向（会话可能已过期，请在 PlayStation 扩展中重新登录）。HTTP " + (int)resp1.StatusCode);
+                                throw new InvalidOperationException(Loc.Format("LOCPlayniteToolkit_Ps5_ErrOAuthNoRedirect", "PSN OAuth did not return a redirect (session may have expired; sign in again in PlayStation plugin). HTTP {0}", (int)resp1.StatusCode));
                             }
                             authCode = ExtractQueryParam(loc.Query, "code");
                             if (string.IsNullOrEmpty(authCode))
@@ -223,7 +223,8 @@ namespace PlayniteToolkit
                                 string errCode = ExtractQueryParam(loc.Query, "error_code");
                                 string errDesc = ExtractQueryParam(loc.Query, "error_description");
                                 string detail = string.IsNullOrEmpty(errDesc) ? errCode : errDesc;
-                                throw new InvalidOperationException("PSN 登录凭证已失效或需重新验证" + (string.IsNullOrEmpty(detail) ? "" : "（" + detail + "）") + "。请在 PlayStation 扩展设置中重新登录。");
+                                string detailSuffix = string.IsNullOrEmpty(detail) ? string.Empty : (" (" + detail + ")");
+                                throw new InvalidOperationException(Loc.Format("LOCPlayniteToolkit_Ps5_ErrOAuthExpired", "PSN session expired or requires re-verification{0}. Sign in again in the PlayStation plugin.", detailSuffix));
                             }
                         }
 
@@ -245,7 +246,7 @@ namespace PlayniteToolkit
                                 string body = await resp2.Content.ReadAsStringAsync().ConfigureAwait(false);
                                 if (!resp2.IsSuccessStatusCode)
                                 {
-                                    throw new InvalidOperationException("PSN OAuth 换取访问令牌失败（HTTP " + (int)resp2.StatusCode + "）。");
+                                    throw new InvalidOperationException(Loc.Format("LOCPlayniteToolkit_Ps5_ErrOAuthTokenHttp", "PSN OAuth token exchange failed (HTTP {0}).", (int)resp2.StatusCode));
                                 }
 
                                 JObject jo = JObject.Parse(body);
@@ -253,7 +254,7 @@ namespace PlayniteToolkit
                                 int expiresIn = jo["expires_in"] != null ? jo["expires_in"].Value<int>() : 3600;
                                 if (string.IsNullOrEmpty(accessToken))
                                 {
-                                    throw new InvalidOperationException("PSN OAuth 响应缺少 access_token。");
+                                    throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrOAuthNoToken", "PSN OAuth response is missing access_token."));
                                 }
 
                                 _cachedAccessToken = accessToken;
@@ -279,7 +280,7 @@ namespace PlayniteToolkit
             {
                 var manualJar = new CookieContainer();
                 manualJar.Add(new Cookie("npsso", manualNpsso.Trim(), "/", "ca.account.sony.com"));
-                _lastAuthSource = "手动 NPSSO (DPAPI 加密)";
+                _lastAuthSource = Loc.Get("LOCPlayniteToolkit_Ps5_AuthSourceManual", "Manual NPSSO (DPAPI)");
                 return manualJar;
             }
 
@@ -329,7 +330,7 @@ namespace PlayniteToolkit
                 return null;
             }
 
-            _lastAuthSource = "PlayStation 官方扩展登录态";
+            _lastAuthSource = Loc.Get("LOCPlayniteToolkit_Ps5_AuthSourceOfficial", "Official PlayStation Plugin");
             return jar;
         }
 

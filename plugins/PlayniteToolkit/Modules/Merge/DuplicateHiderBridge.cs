@@ -276,14 +276,14 @@ namespace PlayniteToolkit
             errorMessage = null;
             if (requestedGameIds == null || requestedGameIds.Count < 2)
             {
-                errorMessage = "至少需要选择 2 个游戏才能合并。";
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNeedTwo", "At least 2 games are required to merge.");
                 return false;
             }
 
             Plugin dh = FindLivePlugin();
             if (dh == null)
             {
-                errorMessage = "未检测到正在运行的 DuplicateHider 插件。";
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoDh", "Running DuplicateHider plugin not detected.");
                 return false;
             }
 
@@ -296,7 +296,7 @@ namespace PlayniteToolkit
                     object settings = GetSettingsObject(dh);
                     if (settings == null)
                     {
-                        err = "无法读取 DuplicateHider 设置。";
+                        err = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoSettings", "Unable to read DuplicateHider settings.");
                         return;
                     }
 
@@ -328,7 +328,7 @@ namespace PlayniteToolkit
 
                     if (mergedIds.Count < 2)
                     {
-                        err = "有效游戏数量不足 2 个。";
+                        err = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoValidTwo", "Fewer than 2 valid games selected.");
                         return;
                     }
 
@@ -341,7 +341,7 @@ namespace PlayniteToolkit
                     IList cgList = cgProp != null ? cgProp.GetValue(settings, null) as IList : null;
                     if (cgList == null)
                     {
-                        err = "DuplicateHider CustomGroups 列表不可用。";
+                        err = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoCustomGroups", "DuplicateHider CustomGroups list is unavailable.");
                         return;
                     }
 
@@ -376,7 +376,7 @@ namespace PlayniteToolkit
                     Type cgType = dh.GetType().Assembly.GetType("DuplicateHider.Data.CustomGroup");
                     if (cgType == null)
                     {
-                        err = "无法找到 DuplicateHider.Data.CustomGroup 类型。";
+                        err = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoType", "DuplicateHider.Data.CustomGroup type not found.");
                         return;
                     }
 
@@ -422,14 +422,14 @@ namespace PlayniteToolkit
             errorMessage = null;
             if (groupGameIds == null || groupGameIds.Count == 0)
             {
-                errorMessage = "未指定要取消合并的游戏。";
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoUnmergeTarget", "No games specified to unmerge.");
                 return false;
             }
 
             Plugin dh = FindLivePlugin();
             if (dh == null)
             {
-                errorMessage = "未检测到正在运行的 DuplicateHider 插件。";
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoDh", "Running DuplicateHider plugin not detected.");
                 return false;
             }
 
@@ -442,7 +442,7 @@ namespace PlayniteToolkit
                     object settings = GetSettingsObject(dh);
                     if (settings == null)
                     {
-                        err = "无法读取 DuplicateHider 设置。";
+                        err = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoSettings", "Unable to read DuplicateHider settings.");
                         return;
                     }
 
@@ -480,7 +480,7 @@ namespace PlayniteToolkit
             Plugin dh = FindLivePlugin();
             if (dh == null)
             {
-                errorMessage = "未检测到正在运行的 DuplicateHider 插件。";
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoDh", "Running DuplicateHider plugin not detected.");
                 return false;
             }
 
@@ -493,7 +493,7 @@ namespace PlayniteToolkit
                     object settings = GetSettingsObject(dh);
                     if (settings == null)
                     {
-                        err = "无法读取 DuplicateHider 设置。";
+                        err = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoSettings", "Unable to read DuplicateHider settings.");
                         return;
                     }
 
@@ -527,7 +527,7 @@ namespace PlayniteToolkit
             Plugin dh = FindLivePlugin();
             if (dh == null)
             {
-                errorMessage = "未检测到正在运行的 DuplicateHider 插件。";
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoDh", "Running DuplicateHider plugin not detected.");
                 return false;
             }
 
@@ -540,7 +540,7 @@ namespace PlayniteToolkit
                     object settings = GetSettingsObject(dh);
                     if (settings == null)
                     {
-                        err = "无法读取 DuplicateHider 设置。";
+                        err = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoSettings", "Unable to read DuplicateHider settings.");
                         return;
                     }
 

@@ -315,16 +315,16 @@ namespace PlayniteToolkit
             errors = new List<string>();
             if (_settings == null)
             {
-                errors.Add("设置对象为空。");
+                errors.Add(Loc.Get("LOCPlayniteToolkit_Settings_ErrNull", "Settings object is null."));
                 return false;
             }
             if (_settings.AutoMergeThreshold < 80 || _settings.AutoMergeThreshold > 100)
             {
-                errors.Add("自动合并置信度阈值必须在 80% 到 100% 之间。");
+                errors.Add(Loc.Get("LOCPlayniteToolkit_Settings_ErrAutoMergeRange", "Auto-merge confidence threshold must be between 80% and 100%."));
             }
             if (_settings.CandidateThreshold < 60 || _settings.CandidateThreshold > 95)
             {
-                errors.Add("候选匹配展示阈值必须在 60% 到 95% 之间。");
+                errors.Add(Loc.Get("LOCPlayniteToolkit_Settings_ErrCandidateRange", "Candidate match threshold must be between 60% and 95%."));
             }
             return errors.Count == 0;
         }

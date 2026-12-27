@@ -137,14 +137,15 @@ namespace PlayniteToolkit
                             {
                                 IsDirectPsPlus = false,
                                 HasGroupPsPlus = true,
-                                TooltipText = "PlayStation Plus（合并组包含 PS+ 副本：" + psPlatLabel + "）"
+                                TooltipText = Loc.Format("LOCPlayniteToolkit_PsPlus_GroupTooltip", "PlayStation Plus (group includes PS+ copy: {0})", psPlatLabel)
                             };
                         }
                         else if (!existing.IsDirectPsPlus &&
                                  existing.TooltipText != null &&
                                  existing.TooltipText.IndexOf(psPlatLabel, StringComparison.OrdinalIgnoreCase) < 0)
                         {
-                            existing.TooltipText = existing.TooltipText.TrimEnd('）') + " / " + psPlatLabel + "）";
+                            char closer = existing.TooltipText.EndsWith("）", StringComparison.Ordinal) ? '）' : ')';
+                            existing.TooltipText = existing.TooltipText.TrimEnd('）', ')') + " / " + psPlatLabel + closer;
                         }
                     }
                 }

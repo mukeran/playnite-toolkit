@@ -68,7 +68,7 @@ namespace PlayniteToolkit
                 Match m = TitleDemoBonusRx.Match(name);
                 if (m.Success)
                 {
-                    matchedReason = "标题匹配: " + m.Value.Trim();
+                    matchedReason = Loc.Format("LOCPlayniteToolkit_Demo_ReasonTitle", "Title match: {0}", m.Value.Trim());
                     return true;
                 }
             }
@@ -78,7 +78,7 @@ namespace PlayniteToolkit
                 Match gm = GameIdDemoRx.Match(gameId);
                 if (gm.Success)
                 {
-                    matchedReason = "GameId 匹配: " + gm.Value.Trim();
+                    matchedReason = Loc.Format("LOCPlayniteToolkit_Demo_ReasonGameId", "GameId match: {0}", gm.Value.Trim());
                     return true;
                 }
             }

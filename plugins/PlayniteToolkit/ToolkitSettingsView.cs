@@ -102,10 +102,10 @@ namespace PlayniteToolkit
         {
             TabControl tabs = ToolkitUi.CreateTabControl();
             tabs.Margin = new Thickness(10, 6, 10, 6);
-            tabs.Items.Add(new TabItem { Header = "界面与常规", Content = WrapScroll(BuildGeneralTab()) });
-            tabs.Items.Add(new TabItem { Header = "跨平台与排序", Content = WrapScroll(BuildMergeAndOrderTab()) });
-            tabs.Items.Add(new TabItem { Header = "成就与通关", Content = WrapScroll(BuildAchievementsTab()) });
-            tabs.Items.Add(new TabItem { Header = "PS5 控制", Content = WrapScroll(BuildPs5Tab()) });
+            tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Settings_TabGeneral", "Display & General"), Content = WrapScroll(BuildGeneralTab()) });
+            tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Settings_TabMergeOrder", "Merge & Ordering"), Content = WrapScroll(BuildMergeAndOrderTab()) });
+            tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Settings_TabAchievements", "Achievements & Beaten"), Content = WrapScroll(BuildAchievementsTab()) });
+            tabs.Items.Add(new TabItem { Header = Loc.Get("LOCPlayniteToolkit_Settings_TabPs5", "PS5 Control"), Content = WrapScroll(BuildPs5Tab()) });
             Content = tabs;
         }
 
@@ -126,18 +126,24 @@ namespace PlayniteToolkit
 
             // Page & Sidebar Display Controls
             var displayBody = new StackPanel();
-            displayBody.Children.Add(ToolkitUi.CreateSectionHeading("页面与侧边栏显示", null));
+            displayBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Settings_SecDisplay", "Pages & Sidebar"), null));
 
             var displayRow = new WrapPanel();
-            _chkShowMergeSidebar = BindToggle(ToolkitUi.CreateCheckBox("侧边栏显示「跨平台合并」", "关闭后仍可从扩展菜单打开；侧边栏显隐重启生效。"));
+            _chkShowMergeSidebar = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowMergeSidebar", "Show \"Cross-Platform Merge\" in sidebar"),
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowMergeSidebarTip", "Takes effect immediately upon saving; still accessible from the Extensions menu.")));
             _chkShowMergeSidebar.Margin = new Thickness(0, 2, 18, 4);
             displayRow.Children.Add(_chkShowMergeSidebar);
 
-            _chkShowPs5Sidebar = BindToggle(ToolkitUi.CreateCheckBox("侧边栏显示「PS5 控制台」", "关闭后仍可从扩展菜单打开；侧边栏显隐重启生效。"));
+            _chkShowPs5Sidebar = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowPs5Sidebar", "Show \"PS5 Console\" in sidebar"),
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowPs5SidebarTip", "Takes effect immediately upon saving; still accessible from the Extensions menu.")));
             _chkShowPs5Sidebar.Margin = new Thickness(0, 2, 18, 4);
             displayRow.Children.Add(_chkShowPs5Sidebar);
 
-            _chkCompactRows = BindToggle(ToolkitUi.CreateCheckBox("管理页使用紧凑行高", "在跨平台合并页与 PS5 控制台默认使用紧凑单行视图。"));
+            _chkCompactRows = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_CompactRows", "Compact row density in manager views"),
+                Loc.Get("LOCPlayniteToolkit_Settings_CompactRowsTip", "Use single-line compact rows by default in Merge Manager and PS5 Console.")));
             _chkCompactRows.Margin = new Thickness(0, 2, 0, 4);
             displayRow.Children.Add(_chkCompactRows);
 
@@ -146,36 +152,54 @@ namespace PlayniteToolkit
 
             // Multilingual Names
             var multiBody = new StackPanel();
-            multiBody.Children.Add(ToolkitUi.CreateSectionHeading("多语言名称与搜索", null));
+            multiBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Settings_SecMultilingual", "Multilingual Names & Search"), null));
 
             var multiGrid = CreateTwoColumnGrid();
-            _chkMultiDisplay = AddGridCheck(multiGrid, 0, 0, "双语标题显示", "英文主标题 + 中文副标题，关闭恢复原名。");
-            _chkMultiAutoFetch = AddGridCheck(multiGrid, 0, 1, "刷新库自动在线补全", "从 Steam / Wikidata 拉取官方中英文名。");
-            _chkMultiNormalize = AddGridCheck(multiGrid, 1, 0, "中文主名规范化为英文", "中文保留在副标题与搜索中，便于排序与合并。");
-            _chkMultiSearch = AddGridCheck(multiGrid, 1, 1, "全局搜索 m 前缀检索", "Ctrl+F 中使用 m 前缀支持中英文/缩写/别名搜索。");
+            _chkMultiDisplay = AddGridCheck(multiGrid, 0, 0,
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiDisplay", "Bilingual title display"),
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiDisplayTip", "Show English primary title with Chinese subtitle; disable to restore raw game names."));
+            _chkMultiAutoFetch = AddGridCheck(multiGrid, 0, 1,
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiAutoFetch", "Auto-fetch names on library update"),
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiAutoFetchTip", "Fetch official English/Chinese names from Steam and Wikidata."));
+            _chkMultiNormalize = AddGridCheck(multiGrid, 1, 0,
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiNormalize", "Normalize CJK primary names to English"),
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiNormalizeTip", "Keeps Chinese in subtitle and search while improving sorting and cross-platform matching."));
+            _chkMultiSearch = AddGridCheck(multiGrid, 1, 1,
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiSearch", "Global search \"m\" prefix"),
+                Loc.Get("LOCPlayniteToolkit_Settings_MultiSearchTip", "Use \"m\" prefix in Ctrl+F to search by English, Chinese, initials, or aliases."));
             multiBody.Children.Add(multiGrid);
 
             var multiBtns = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-            AddActionBtn(multiBtns, "补全缺失名称", ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.FetchMissingNamesWithProgress(); });
-            AddActionBtn(multiBtns, "规范英文主名", ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.NormalizeAllCjkGameNamesWithFeedback(); });
-            AddActionBtn(multiBtns, "重载缓存", ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.ReloadCacheAndNotify(); });
+            AddActionBtn(multiBtns, Loc.Get("LOCPlayniteToolkit_Settings_BtnFetchMissing", "Fetch Missing Names"), ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.FetchMissingNamesWithProgress(); });
+            AddActionBtn(multiBtns, Loc.Get("LOCPlayniteToolkit_Settings_BtnNormalizeEn", "Normalize Names"), ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.NormalizeAllCjkGameNamesWithFeedback(); });
+            AddActionBtn(multiBtns, Loc.Get("LOCPlayniteToolkit_Settings_BtnReloadCache", "Reload Cache"), ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.ReloadCacheAndNotify(); });
             multiBody.Children.Add(multiBtns);
             stack.Children.Add(ToolkitUi.CreateCard(multiBody));
 
             // Library Hygiene & Platform Icons
             var hygieneBody = new StackPanel();
-            hygieneBody.Children.Add(ToolkitUi.CreateSectionHeading("库清理与平台徽标", null));
+            hygieneBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Settings_SecHygiene", "Library Hygiene & Badges"), null));
 
             var hygGrid = CreateTwoColumnGrid();
-            _chkAutoExcludeDemos = AddGridCheck(hygGrid, 0, 0, "自动清理并排除 Demo / 附赠内容", "启动与刷新库时移除试玩版和数字画集并加入排除列表。");
-            _chkShowCopyDiffBadge = AddGridCheck(hygGrid, 0, 1, "同平台副本显示 SKU / 区域差异", "同平台多份副本时在详情页展示差异胶囊。");
-            _chkShowGroupPsPlus = AddGridCheck(hygGrid, 1, 0, "合并组共享金色 PS+ 徽标", "同组含 PS+ 副本时首选其他平台也显示 PS+ 标识。");
-            _chkGroupSamePlatformIcons = AddGridCheck(hygGrid, 1, 1, "同生态平台图标相邻分组", "PS5/PS4 或多个 Xbox 版本图标相邻排列。");
-            _chkDisableIconDoubleClick = AddGridCheck(hygGrid, 2, 0, "禁止双击平台图标启动游戏", "保留单击切换与右键菜单，防止误触启动。");
+            _chkAutoExcludeDemos = AddGridCheck(hygGrid, 0, 0,
+                Loc.Get("LOCPlayniteToolkit_Settings_AutoExcludeDemos", "Auto-remove & exclude demos / bonus items"),
+                Loc.Get("LOCPlayniteToolkit_Settings_AutoExcludeDemosTip", "Removes trials, demos, and digital artbooks on startup/update and adds Playnite import exclusions."));
+            _chkShowCopyDiffBadge = AddGridCheck(hygGrid, 0, 1,
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowCopyDiff", "Show SKU / region diff for same-platform copies"),
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowCopyDiffTip", "Displays SKU, region, or OS differences on details view when multiple copies share a platform."));
+            _chkShowGroupPsPlus = AddGridCheck(hygGrid, 1, 0,
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowGroupPsPlus", "Share gold PS+ badge across merged group"),
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowGroupPsPlusTip", "Shows the PS+ badge even when another platform is selected as the primary copy."));
+            _chkGroupSamePlatformIcons = AddGridCheck(hygGrid, 1, 1,
+                Loc.Get("LOCPlayniteToolkit_Settings_GroupSamePlatform", "Cluster same-ecosystem platform icons"),
+                Loc.Get("LOCPlayniteToolkit_Settings_GroupSamePlatformTip", "Keeps PS5/PS4 or multiple Xbox icons adjacent in DuplicateHider bars."));
+            _chkDisableIconDoubleClick = AddGridCheck(hygGrid, 2, 0,
+                Loc.Get("LOCPlayniteToolkit_Settings_DisableIconDoubleClick", "Disable double-click launch on platform icons"),
+                Loc.Get("LOCPlayniteToolkit_Settings_DisableIconDoubleClickTip", "Keeps single-click switching and right-click menus while preventing accidental launches."));
             hygieneBody.Children.Add(hygGrid);
 
             var hygBtns = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-            AddActionBtn(hygBtns, "立即清理 Demo", ToolkitButtonTone.Primary, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunDemoCleanupWithFeedback(); });
+            AddActionBtn(hygBtns, Loc.Get("LOCPlayniteToolkit_Settings_BtnCleanDemos", "Clean Demos Now"), ToolkitButtonTone.Primary, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunDemoCleanupWithFeedback(); });
             hygieneBody.Children.Add(hygBtns);
             stack.Children.Add(ToolkitUi.CreateCard(hygieneBody));
 
@@ -187,47 +211,59 @@ namespace PlayniteToolkit
             var stack = new StackPanel();
 
             var mergeBody = new StackPanel();
-            mergeBody.Children.Add(ToolkitUi.CreateSectionHeading("跨平台合并 (DuplicateHider)", null));
+            mergeBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Settings_SecMerge", "Cross-Platform Merge (DuplicateHider)"), null));
 
-            _chkMergeEnable = BindToggle(ToolkitUi.CreateCheckBox("启用跨平台合并管理", "基于词元相似度识别跨平台副本并与 DuplicateHider 实时联动。", true));
+            _chkMergeEnable = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_EnableMerge", "Enable cross-platform merge manager"),
+                Loc.Get("LOCPlayniteToolkit_Settings_EnableMergeTip", "Matches cross-platform copies by token similarity and syncs directly with DuplicateHider."), true));
             mergeBody.Children.Add(_chkMergeEnable);
 
             _mergeSubPanel = new StackPanel { Margin = new Thickness(20, 2, 0, 0) };
-            _chkMergeAuto = BindToggle(ToolkitUi.CreateCheckBox("刷新库时自动合并高置信副本", "仅自动合并达到下方阈值的跨平台副本。"));
+            _chkMergeAuto = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_AutoMergeOnUpdate", "Auto-merge high-confidence copies on update"),
+                Loc.Get("LOCPlayniteToolkit_Settings_AutoMergeOnUpdateTip", "Automatically merges cross-platform matches reaching the threshold below.")));
             _mergeSubPanel.Children.Add(_chkMergeAuto);
 
             var thRow = new WrapPanel { Margin = new Thickness(0, 4, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            thRow.Children.Add(CreateInlineLabel("自动阈值："));
-            _cmbAutoMergeThreshold = new ComboBox { Width = 100, Margin = new Thickness(0, 0, 14, 4), VerticalAlignment = VerticalAlignment.Center };
+            thRow.Children.Add(CreateInlineLabel(Loc.Get("LOCPlayniteToolkit_Settings_AutoThresholdLabel", "Auto threshold:")));
+            _cmbAutoMergeThreshold = new ComboBox { Width = 128, Margin = new Thickness(0, 0, 14, 4), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             int[] autoVals = new int[] { 85, 90, 95, 98, 100 };
             for (int i = 0; i < autoVals.Length; i++)
             {
-                _cmbAutoMergeThreshold.Items.Add(new ComboBoxItem { Content = autoVals[i] == 95 ? "95% (推荐)" : (autoVals[i] + "%"), Tag = autoVals[i] });
+                _cmbAutoMergeThreshold.Items.Add(new ComboBoxItem
+                {
+                    Content = autoVals[i] == 95 ? Loc.Format("LOCPlayniteToolkit_Settings_RecommendedFormat", "{0}% (Recommended)", 95) : (autoVals[i] + "%"),
+                    Tag = autoVals[i]
+                });
             }
             _cmbAutoMergeThreshold.SelectionChanged += OnThresholdChanged;
             thRow.Children.Add(_cmbAutoMergeThreshold);
 
-            thRow.Children.Add(CreateInlineLabel("候选阈值："));
-            _cmbCandidateThreshold = new ComboBox { Width = 100, Margin = new Thickness(0, 0, 14, 4), VerticalAlignment = VerticalAlignment.Center };
+            thRow.Children.Add(CreateInlineLabel(Loc.Get("LOCPlayniteToolkit_Settings_CandidateThresholdLabel", "Candidate threshold:")));
+            _cmbCandidateThreshold = new ComboBox { Width = 128, Margin = new Thickness(0, 0, 14, 4), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             int[] candVals = new int[] { 65, 70, 75, 80, 85, 90 };
             for (int i = 0; i < candVals.Length; i++)
             {
-                _cmbCandidateThreshold.Items.Add(new ComboBoxItem { Content = candVals[i] == 75 ? "75% (推荐)" : (candVals[i] + "%"), Tag = candVals[i] });
+                _cmbCandidateThreshold.Items.Add(new ComboBoxItem
+                {
+                    Content = candVals[i] == 75 ? Loc.Format("LOCPlayniteToolkit_Settings_RecommendedFormat", "{0}% (Recommended)", 75) : (candVals[i] + "%"),
+                    Tag = candVals[i]
+                });
             }
             _cmbCandidateThreshold.SelectionChanged += OnThresholdChanged;
             thRow.Children.Add(_cmbCandidateThreshold);
 
-            AddActionBtn(thRow, "打开合并管理...", ToolkitButtonTone.Primary, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.OpenMergeManagerWindow(); });
+            AddActionBtn(thRow, Loc.Get("LOCPlayniteToolkit_Settings_BtnOpenMerge", "Open Merge Manager..."), ToolkitButtonTone.Primary, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.OpenMergeManagerWindow(); });
             _mergeSubPanel.Children.Add(thRow);
             mergeBody.Children.Add(_mergeSubPanel);
             stack.Children.Add(ToolkitUi.CreateCard(mergeBody));
 
             // CompletionStatus Group Ordering
             var orderBody = new StackPanel();
-            orderBody.Children.Add(ToolkitUi.CreateSectionHeading("完成状态分组排序", null));
+            orderBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Settings_SecOrder", "Completion Status Group Ordering"), null));
 
             var orderTop = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-            Button btnReset = ToolkitUi.CreateButton("恢复默认", ToolkitButtonTone.Default, true);
+            Button btnReset = ToolkitUi.CreateButton(Loc.Get("LOCPlayniteToolkit_Common_RestoreDefaults", "Reset Defaults"), ToolkitButtonTone.Default, true);
             btnReset.Click += delegate
             {
                 if (_vm != null && _vm.Plugin != null && _vm.Plugin.PlayniteApi != null)
@@ -240,7 +276,9 @@ namespace PlayniteToolkit
             DockPanel.SetDock(btnReset, Dock.Right);
             orderTop.Children.Add(btnReset);
 
-            _chkCustomOrder = BindToggle(ToolkitUi.CreateCheckBox("启用自定义分组顺序", "不修改状态原名，保存后主视图实时重排。", true));
+            _chkCustomOrder = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_EnableCustomOrder", "Enable custom group order"),
+                Loc.Get("LOCPlayniteToolkit_Settings_EnableCustomOrderTip", "Reorders Completion Status groups live without renaming any statuses."), true));
             orderTop.Children.Add(_chkCustomOrder);
             orderBody.Children.Add(orderTop);
 
@@ -258,34 +296,46 @@ namespace PlayniteToolkit
             var stack = new StackPanel();
 
             var beatenBody = new StackPanel();
-            beatenBody.Children.Add(ToolkitUi.CreateSectionHeading("自动通关追踪 (WinCondition)", null));
+            beatenBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Settings_SecBeaten", "Auto Beaten Tracker (WinCondition)"), null));
 
-            _chkBeatenEnable = BindToggle(ToolkitUi.CreateCheckBox("启用自动通关追踪", "监听 PlayniteAchievements 成就缓存并自动同步。", true));
+            _chkBeatenEnable = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_EnableBeaten", "Enable auto beaten tracking"),
+                Loc.Get("LOCPlayniteToolkit_Settings_EnableBeatenTip", "Watches PlayniteAchievements cache and automatically syncs beaten status."), true));
             beatenBody.Children.Add(_chkBeatenEnable);
 
             _beatenSubPanel = new StackPanel { Margin = new Thickness(20, 2, 0, 4) };
             var beatGrid = CreateTwoColumnGrid();
-            _chkBeatenAutoApply = AddGridCheck(beatGrid, 0, 0, "自动写入「已通关」", "绝不降级已标记为 Completed 的游戏。");
-            _chkBeatenProgFallback = AddGridCheck(beatGrid, 0, 1, "主线 Progression 全解锁兜底", "未标 WinCondition 时，本体主线流程成就（≥3项）全解锁自动判定。");
-            _chkBeatenSyncGroups = AddGridCheck(beatGrid, 1, 0, "跨平台合并组同步状态", "同组任一平台通关即同步整组；徽章仅在通关平台显示。");
-            _chkShowBeatenBadge = AddGridCheck(beatGrid, 1, 1, "详情页显示已通关徽章", "实时生效。");
+            _chkBeatenAutoApply = AddGridCheck(beatGrid, 0, 0,
+                Loc.Get("LOCPlayniteToolkit_Settings_BeatenAutoApply", "Auto-mark as Beaten"),
+                Loc.Get("LOCPlayniteToolkit_Settings_BeatenAutoApplyTip", "Never downgrades games already marked Completed."));
+            _chkBeatenProgFallback = AddGridCheck(beatGrid, 0, 1,
+                Loc.Get("LOCPlayniteToolkit_Settings_BeatenProgFallback", "All-Progression fallback"),
+                Loc.Get("LOCPlayniteToolkit_Settings_BeatenProgFallbackTip", "When no WinCondition tag exists, marks Beaten if all base-game story Progression achievements (≥3) are unlocked."));
+            _chkBeatenSyncGroups = AddGridCheck(beatGrid, 1, 0,
+                Loc.Get("LOCPlayniteToolkit_Settings_BeatenSyncGroups", "Sync status across merged groups"),
+                Loc.Get("LOCPlayniteToolkit_Settings_BeatenSyncGroupsTip", "Syncs Beaten status across merged copies; badge only appears on the beaten platform."));
+            _chkShowBeatenBadge = AddGridCheck(beatGrid, 1, 1,
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowBeatenBadge", "Show Beaten badge in details view"),
+                Loc.Get("LOCPlayniteToolkit_Settings_ShowBeatenBadgeTip", "Takes effect immediately."));
             _beatenSubPanel.Children.Add(beatGrid);
 
             var targetRow = new WrapPanel { Margin = new Thickness(0, 6, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            targetRow.Children.Add(CreateInlineLabel("目标状态："));
-            _cmbBeatenTargetStatus = new ComboBox { Width = 190, Margin = new Thickness(0, 0, 12, 4), VerticalAlignment = VerticalAlignment.Center };
+            targetRow.Children.Add(CreateInlineLabel(Loc.Get("LOCPlayniteToolkit_Settings_TargetStatusLabel", "Target status:")));
+            _cmbBeatenTargetStatus = new ComboBox { Width = 200, Margin = new Thickness(0, 0, 12, 4), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             _cmbBeatenTargetStatus.SelectionChanged += OnTargetStatusChanged;
             targetRow.Children.Add(_cmbBeatenTargetStatus);
-            AddActionBtn(targetRow, "审计窗口...", ToolkitButtonTone.Primary, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.OpenAuditWindow(0); });
-            AddActionBtn(targetRow, "立即扫描", ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunBeatenScanWithFeedback(); });
+            AddActionBtn(targetRow, Loc.Get("LOCPlayniteToolkit_Settings_BtnOpenAudit", "Audit Window..."), ToolkitButtonTone.Primary, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.OpenAuditWindow(0); });
+            AddActionBtn(targetRow, Loc.Get("LOCPlayniteToolkit_Settings_BtnScanNow", "Scan Now"), ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunBeatenScanWithFeedback(); });
             _beatenSubPanel.Children.Add(targetRow);
             beatenBody.Children.Add(_beatenSubPanel);
             stack.Children.Add(ToolkitUi.CreateCard(beatenBody));
 
             // PSN Strict Match
             var psnBody = new StackPanel();
-            psnBody.Children.Add(ToolkitUi.CreateSectionHeading("PSN 奖杯严格匹配", null));
-            _chkPsnStrict = BindToggle(ToolkitUi.CreateCheckBox("仅允许精确 npTitleId 匹配", "禁用按游戏名模糊回退，防止 PS4/PS5 跨世代奖杯误绑。", true));
+            psnBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Settings_SecPsnStrict", "PSN Trophy Strict Match"), null));
+            _chkPsnStrict = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_EnablePsnStrict", "Require exact npTitleId match only"),
+                Loc.Get("LOCPlayniteToolkit_Settings_EnablePsnStrictTip", "Disables fuzzy name fallback so unplayed PS4/PS5 versions do not inherit the wrong trophy list."), true));
             psnBody.Children.Add(_chkPsnStrict);
             _txtPsnStatus = CreateInlineStatus();
             psnBody.Children.Add(_txtPsnStatus);
@@ -293,48 +343,58 @@ namespace PlayniteToolkit
 
             // TrueGaming Throttle
             var tgBody = new StackPanel();
-            tgBody.Children.Add(ToolkitUi.CreateSectionHeading("TrueGaming 请求限流", null));
-            _chkTgThrottle = BindToggle(ToolkitUi.CreateCheckBox("启用单站串行节流与范围优化", "减少批量抓取元数据时的 429 限流，不干预 Cloudflare 验证。", true));
+            tgBody.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Settings_SecTrueGaming", "TrueGaming Request Throttling"), null));
+            _chkTgThrottle = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_EnableTrueGaming", "Enable per-host throttling & scope filtering"),
+                Loc.Get("LOCPlayniteToolkit_Settings_EnableTrueGamingTip", "Reduces HTTP 429 rate limits during batch metadata refreshes without interfering with Cloudflare checks."), true));
             tgBody.Children.Add(_chkTgThrottle);
 
             _tgSubPanel = new StackPanel { Margin = new Thickness(20, 4, 0, 0) };
             var pacingRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 4), VerticalAlignment = VerticalAlignment.Center };
-            pacingRow.Children.Add(CreateInlineLabel("间隔："));
-            _cmbTgInterval = new ComboBox { Width = 100, Margin = new Thickness(0, 0, 12, 4), VerticalAlignment = VerticalAlignment.Center };
+            pacingRow.Children.Add(CreateInlineLabel(Loc.Get("LOCPlayniteToolkit_Settings_TgIntervalLabel", "Interval:")));
+            _cmbTgInterval = new ComboBox { Width = 100, Margin = new Thickness(0, 0, 12, 4), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             int[] intervals = new int[] { 500, 1000, 1500, 2000, 3000, 5000 };
             for (int i = 0; i < intervals.Length; i++)
             {
-                _cmbTgInterval.Items.Add(new ComboBoxItem { Content = intervals[i] == 1500 ? "1.5 秒" : string.Format("{0:0.#} 秒", intervals[i] / 1000.0), Tag = intervals[i] });
+                _cmbTgInterval.Items.Add(new ComboBoxItem { Content = Loc.Format("LOCPlayniteToolkit_Settings_SecondsFormat", "{0:0.#} s", intervals[i] / 1000.0), Tag = intervals[i] });
             }
             _cmbTgInterval.SelectionChanged += OnTrueGamingComboChanged;
             pacingRow.Children.Add(_cmbTgInterval);
 
-            pacingRow.Children.Add(CreateInlineLabel("429 重试："));
-            _cmbTgRetries = new ComboBox { Width = 90, Margin = new Thickness(0, 0, 12, 4), VerticalAlignment = VerticalAlignment.Center };
+            pacingRow.Children.Add(CreateInlineLabel(Loc.Get("LOCPlayniteToolkit_Settings_TgRetriesLabel", "429 Retries:")));
+            _cmbTgRetries = new ComboBox { Width = 90, Margin = new Thickness(0, 0, 12, 4), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             int[] retries = new int[] { 0, 1, 2, 3, 5 };
             for (int i = 0; i < retries.Length; i++)
             {
-                _cmbTgRetries.Items.Add(new ComboBoxItem { Content = retries[i] + " 次", Tag = retries[i] });
+                _cmbTgRetries.Items.Add(new ComboBoxItem { Content = Loc.Format("LOCPlayniteToolkit_Settings_RetriesFormat", "{0}x", retries[i]), Tag = retries[i] });
             }
             _cmbTgRetries.SelectionChanged += OnTrueGamingComboChanged;
             pacingRow.Children.Add(_cmbTgRetries);
 
-            pacingRow.Children.Add(CreateInlineLabel("冷却："));
-            _cmbTgCooldown = new ComboBox { Width = 96, Margin = new Thickness(0, 0, 0, 4), VerticalAlignment = VerticalAlignment.Center };
+            pacingRow.Children.Add(CreateInlineLabel(Loc.Get("LOCPlayniteToolkit_Settings_TgCooldownLabel", "Cooldown:")));
+            _cmbTgCooldown = new ComboBox { Width = 96, Margin = new Thickness(0, 0, 0, 4), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             int[] cooldowns = new int[] { 1, 3, 5, 10 };
             for (int i = 0; i < cooldowns.Length; i++)
             {
-                _cmbTgCooldown.Items.Add(new ComboBoxItem { Content = cooldowns[i] + " 分钟", Tag = cooldowns[i] });
+                _cmbTgCooldown.Items.Add(new ComboBoxItem { Content = Loc.Format("LOCPlayniteToolkit_Settings_MinutesFormat", "{0} min", cooldowns[i]), Tag = cooldowns[i] });
             }
             _cmbTgCooldown.SelectionChanged += OnTrueGamingComboChanged;
             pacingRow.Children.Add(_cmbTgCooldown);
             _tgSubPanel.Children.Add(pacingRow);
 
             var tgGrid = CreateTwoColumnGrid();
-            _chkTgSkipZero = AddGridCheck(tgGrid, 0, 0, "跳过 0 解锁成就游戏", "手动绑定链接不受影响。");
-            _chkTgSkipCompleted = AddGridCheck(tgGrid, 0, 1, "跳过已 100% 游戏", "保留本地已有缓存标签。");
-            _chkTgSkipTa = AddGridCheck(tgGrid, 1, 0, "跳过 TrueAchievements", "仅用 TrueTrophies + TrueSteamAchievements。");
-            _chkTgPreferTt = AddGridCheck(tgGrid, 1, 1, "优先 TrueTrophies 主栈", "降权 -v2/-v3 外区空壳栈，纯 PC 自动回退 TSA。");
+            _chkTgSkipZero = AddGridCheck(tgGrid, 0, 0,
+                Loc.Get("LOCPlayniteToolkit_Settings_TgSkipZero", "Skip games with 0 unlocked"),
+                Loc.Get("LOCPlayniteToolkit_Settings_TgSkipZeroTip", "Manual links remain unaffected."));
+            _chkTgSkipCompleted = AddGridCheck(tgGrid, 0, 1,
+                Loc.Get("LOCPlayniteToolkit_Settings_TgSkipCompleted", "Skip 100% completed games"),
+                Loc.Get("LOCPlayniteToolkit_Settings_TgSkipCompletedTip", "Preserves existing local cached tags."));
+            _chkTgSkipTa = AddGridCheck(tgGrid, 1, 0,
+                Loc.Get("LOCPlayniteToolkit_Settings_TgSkipTa", "Skip TrueAchievements"),
+                Loc.Get("LOCPlayniteToolkit_Settings_TgSkipTaTip", "Uses TrueTrophies and TrueSteamAchievements only."));
+            _chkTgPreferTt = AddGridCheck(tgGrid, 1, 1,
+                Loc.Get("LOCPlayniteToolkit_Settings_TgPreferTt", "Prefer TrueTrophies main stack"),
+                Loc.Get("LOCPlayniteToolkit_Settings_TgPreferTtTip", "Demotes -v2/-v3 regional stacks; PC-only games automatically fall back to TSA."));
             _tgSubPanel.Children.Add(tgGrid);
             tgBody.Children.Add(_tgSubPanel);
 
@@ -349,38 +409,42 @@ namespace PlayniteToolkit
         {
             var stack = new StackPanel();
             var ps5Body = new StackPanel();
-            ps5Body.Children.Add(ToolkitUi.CreateSectionHeading("PS5 远程控制与存储同步", null));
+            ps5Body.Children.Add(ToolkitUi.CreateSectionHeading(Loc.Get("LOCPlayniteToolkit_Settings_SecPs5", "PS5 Remote Control & Storage Sync"), null));
 
-            _chkPs5Enable = BindToggle(ToolkitUi.CreateCheckBox("启用 PS5 远程控制", "复用官方 PlayStation 登录态，接管安装 / 卸载 / 游玩操作。", true));
+            _chkPs5Enable = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_EnablePs5", "Enable PS5 remote control"),
+                Loc.Get("LOCPlayniteToolkit_Settings_EnablePs5Tip", "Reuses official PlayStation plugin login to handle Install, Uninstall, and Play actions."), true));
             ps5Body.Children.Add(_chkPs5Enable);
 
             _ps5SubPanel = new StackPanel { Margin = new Thickness(20, 4, 0, 0) };
             var syncRow = new WrapPanel();
-            _chkPs5SyncStartup = BindToggle(ToolkitUi.CreateCheckBox("启动时同步已安装游戏", "自动同步 SSD 已安装列表与占用大小。"));
+            _chkPs5SyncStartup = BindToggle(ToolkitUi.CreateCheckBox(
+                Loc.Get("LOCPlayniteToolkit_Settings_Ps5SyncStartup", "Sync installed games on startup"),
+                Loc.Get("LOCPlayniteToolkit_Settings_Ps5SyncStartupTip", "Syncs PS5 SSD installed games and install sizes automatically.")));
             _chkPs5SyncStartup.Margin = new Thickness(0, 2, 18, 4);
             syncRow.Children.Add(_chkPs5SyncStartup);
 
-            _chkPs5SyncLibUpdate = BindToggle(ToolkitUi.CreateCheckBox("刷新库时同步已安装", null));
+            _chkPs5SyncLibUpdate = BindToggle(ToolkitUi.CreateCheckBox(Loc.Get("LOCPlayniteToolkit_Settings_Ps5SyncLibUpdate", "Sync on library update"), null));
             _chkPs5SyncLibUpdate.Margin = new Thickness(0, 2, 0, 4);
             syncRow.Children.Add(_chkPs5SyncLibUpdate);
             _ps5SubPanel.Children.Add(syncRow);
 
             var modeRow = new WrapPanel { Margin = new Thickness(0, 4, 0, 4), VerticalAlignment = VerticalAlignment.Center };
-            modeRow.Children.Add(CreateInlineLabel("点击「游玩」："));
-            _cmbPs5PlayMode = new ComboBox { Width = 280, VerticalAlignment = VerticalAlignment.Center };
-            _cmbPs5PlayMode.Items.Add(new ComboBoxItem { Content = "每次询问（主机直启 / 串流 / 唤醒）", Tag = "Ask" });
-            _cmbPs5PlayMode.Items.Add(new ComboBoxItem { Content = "直接在 PS5 上启动 (Play on Console)", Tag = "CloudLaunch" });
-            _cmbPs5PlayMode.Items.Add(new ComboBoxItem { Content = "启动串流客户端（Chiaki / Remote Play）", Tag = "RemotePlay" });
-            _cmbPs5PlayMode.Items.Add(new ComboBoxItem { Content = "仅唤醒开机", Tag = "WakeLan" });
+            modeRow.Children.Add(CreateInlineLabel(Loc.Get("LOCPlayniteToolkit_Settings_Ps5PlayModeLabel", "Play action:")));
+            _cmbPs5PlayMode = new ComboBox { Width = 300, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            _cmbPs5PlayMode.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Settings_PlayModeAsk", "Ask every time (Console / Stream / Wake)"), Tag = "Ask" });
+            _cmbPs5PlayMode.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Settings_PlayModeCloudLaunch", "Launch directly on PS5 (Play on Console)"), Tag = "CloudLaunch" });
+            _cmbPs5PlayMode.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Settings_PlayModeRemotePlay", "Launch streaming client (Chiaki / Remote Play)"), Tag = "RemotePlay" });
+            _cmbPs5PlayMode.Items.Add(new ComboBoxItem { Content = Loc.Get("LOCPlayniteToolkit_Settings_PlayModeWakeLan", "Wake console only"), Tag = "WakeLan" });
             _cmbPs5PlayMode.SelectionChanged += OnPs5PlayModeChanged;
             modeRow.Children.Add(_cmbPs5PlayMode);
             _ps5SubPanel.Children.Add(modeRow);
 
             var btnRow = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-            AddActionBtn(btnRow, "打开 PS5 控制台...", ToolkitButtonTone.Primary, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.OpenPs5ManagerWindow(); });
-            AddActionBtn(btnRow, "同步已安装", ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunPs5SyncWithFeedback(); });
-            AddActionBtn(btnRow, "唤醒", ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunPs5WakeWithFeedback(); });
-            AddActionBtn(btnRow, "休眠", ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunPs5RestModeWithFeedback(); });
+            AddActionBtn(btnRow, Loc.Get("LOCPlayniteToolkit_Settings_BtnOpenPs5", "Open PS5 Console..."), ToolkitButtonTone.Primary, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.OpenPs5ManagerWindow(); });
+            AddActionBtn(btnRow, Loc.Get("LOCPlayniteToolkit_Settings_BtnSyncInstalled", "Sync Installed"), ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunPs5SyncWithFeedback(); });
+            AddActionBtn(btnRow, Loc.Get("LOCPlayniteToolkit_Settings_BtnWake", "Wake"), ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunPs5WakeWithFeedback(); });
+            AddActionBtn(btnRow, Loc.Get("LOCPlayniteToolkit_Settings_BtnRest", "Rest"), ToolkitButtonTone.Default, delegate { if (_vm != null && _vm.Plugin != null) _vm.Plugin.RunPs5RestModeWithFeedback(); });
             _ps5SubPanel.Children.Add(btnRow);
             ps5Body.Children.Add(_ps5SubPanel);
 
@@ -529,25 +593,40 @@ namespace PlayniteToolkit
         {
             if (s == null || !s.EnablePs5RemoteControl)
             {
-                _txtPs5Status.Text = "已关闭";
+                _txtPs5Status.Text = Loc.Get("LOCPlayniteToolkit_Common_Disabled", "Off");
                 ToolkitUi.BindTextMuted(_txtPs5Status);
                 return;
             }
-            string devName = !string.IsNullOrWhiteSpace(s.SelectedPs5DeviceName) ? s.SelectedPs5DeviceName : "待刷新";
-            _txtPs5Status.Text = string.Format("主机：{0} · {1}", devName, PsnLibraryInstallPatcher.IsPatched ? "已就绪" : "等待 PSNLibrary");
+            string devName = !string.IsNullOrWhiteSpace(s.SelectedPs5DeviceName)
+                ? s.SelectedPs5DeviceName
+                : Loc.Get("LOCPlayniteToolkit_Settings_Ps5PendingRefresh", "Pending refresh");
+            string readyStr = PsnLibraryInstallPatcher.IsPatched
+                ? Loc.Get("LOCPlayniteToolkit_Settings_Ps5Ready", "Ready")
+                : Loc.Get("LOCPlayniteToolkit_Settings_Ps5WaitPsnLib", "Waiting for PSNLibrary");
+            _txtPs5Status.Text = Loc.Format("LOCPlayniteToolkit_Settings_Ps5StatusFormat", "Console: {0} · {1}", devName, readyStr);
             ToolkitUi.BindToneForeground(_txtPs5Status, PsnLibraryInstallPatcher.IsPatched ? ToolkitPillTone.Success : ToolkitPillTone.Neutral);
         }
 
         private void UpdateTgStatus(bool enabled)
         {
-            if (!enabled) { _txtTgStatus.Text = "已关闭"; ToolkitUi.BindTextMuted(_txtTgStatus); return; }
+            if (!enabled)
+            {
+                _txtTgStatus.Text = Loc.Get("LOCPlayniteToolkit_Common_Disabled", "Off");
+                ToolkitUi.BindTextMuted(_txtTgStatus);
+                return;
+            }
             _txtTgStatus.Text = TrueGamingThrottlePatcher.GetStatusSummary(false);
             ToolkitUi.BindToneForeground(_txtTgStatus, TrueGamingThrottlePatcher.IsPatched ? ToolkitPillTone.Success : ToolkitPillTone.Neutral);
         }
 
         private void UpdatePsnStatus(bool enabled)
         {
-            if (!enabled) { _txtPsnStatus.Text = "已关闭"; ToolkitUi.BindTextMuted(_txtPsnStatus); return; }
+            if (!enabled)
+            {
+                _txtPsnStatus.Text = Loc.Get("LOCPlayniteToolkit_Common_Disabled", "Off");
+                ToolkitUi.BindTextMuted(_txtPsnStatus);
+                return;
+            }
             _txtPsnStatus.Text = PsnTrophyStrictMatchPatcher.GetStatusSummary(false);
             ToolkitUi.BindToneForeground(_txtPsnStatus, PsnTrophyStrictMatchPatcher.IsPatched() ? ToolkitPillTone.Success : ToolkitPillTone.Neutral);
         }
@@ -555,7 +634,7 @@ namespace PlayniteToolkit
         private void PopulateTargetStatusCombo(Guid selectedId)
         {
             _cmbBeatenTargetStatus.Items.Clear();
-            var autoChoice = new StatusChoice { Id = Guid.Empty, Label = "自动识别（已通关 / Beaten）" };
+            var autoChoice = new StatusChoice { Id = Guid.Empty, Label = Loc.Get("LOCPlayniteToolkit_Settings_TargetStatusAuto", "Auto-detect (Beaten)") };
             _cmbBeatenTargetStatus.Items.Add(autoChoice);
 
             StatusChoice matched = autoChoice;
@@ -602,10 +681,12 @@ namespace PlayniteToolkit
             _orderListPanel.Children.Clear();
             if (_workingOrder == null || _workingOrder.Count == 0)
             {
-                _orderListPanel.Children.Add(ToolkitUi.CreateMutedHint("未检测到完成状态列表。"));
+                _orderListPanel.Children.Add(ToolkitUi.CreateMutedHint(Loc.Get("LOCPlayniteToolkit_Settings_NoStatuses", "No completion statuses found.")));
                 return;
             }
 
+            string topText = Loc.Get("LOCPlayniteToolkit_Common_Top", "Top");
+            string bottomText = Loc.Get("LOCPlayniteToolkit_Common_Bottom", "Bottom");
             for (int i = 0; i < _workingOrder.Count; i++)
             {
                 int idx = i;
@@ -613,10 +694,10 @@ namespace PlayniteToolkit
                 var dock = new DockPanel();
 
                 var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                AddMiniOrderBtn(actions, "置顶", idx > 0, delegate { MoveOrderItem(idx, 0); });
+                AddMiniOrderBtn(actions, topText, idx > 0, delegate { MoveOrderItem(idx, 0); });
                 AddMiniOrderBtn(actions, "▲", idx > 0, delegate { MoveOrderItem(idx, idx - 1); });
                 AddMiniOrderBtn(actions, "▼", idx < _workingOrder.Count - 1, delegate { MoveOrderItem(idx, idx + 1); });
-                AddMiniOrderBtn(actions, "置底", idx < _workingOrder.Count - 1, delegate { MoveOrderItem(idx, _workingOrder.Count - 1); });
+                AddMiniOrderBtn(actions, bottomText, idx < _workingOrder.Count - 1, delegate { MoveOrderItem(idx, _workingOrder.Count - 1); });
                 DockPanel.SetDock(actions, Dock.Right);
                 dock.Children.Add(actions);
 

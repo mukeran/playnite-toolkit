@@ -236,13 +236,13 @@ namespace PlayniteToolkit
             var res = new Ps5SyncResult();
             if (_api == null || _api.Database == null || _api.Database.Games == null)
             {
-                res.ErrorMessage = "Playnite 数据库不可用。";
+                res.ErrorMessage = Loc.Get("LOCPlayniteToolkit_Ps5_ErrDbUnavailable", "Playnite database is unavailable.");
                 return res;
             }
 
             if (Interlocked.CompareExchange(ref _syncInFlight, 1, 0) != 0)
             {
-                res.ErrorMessage = "正在同步 PS5 已安装列表，请稍候。";
+                res.ErrorMessage = Loc.Get("LOCPlayniteToolkit_Ps5_ErrSyncInFlight", "PS5 installed list sync is already in progress.");
                 return res;
             }
 
@@ -252,7 +252,7 @@ namespace PlayniteToolkit
                 Ps5DeviceInfo device = ResolveSelectedDevice(devices);
                 if (device == null)
                 {
-                    res.ErrorMessage = "未在当前 PSN 账号下找到已绑定的 PS5/PS4 主机设备。";
+                    res.ErrorMessage = Loc.Get("LOCPlayniteToolkit_Ps5_ErrNoDeviceBound", "No PS5/PS4 console linked to this PSN account was found.");
                     return res;
                 }
 
@@ -382,11 +382,11 @@ namespace PlayniteToolkit
             }
             if (dev == null)
             {
-                throw new InvalidOperationException("未在当前 PSN 账号下找到已绑定的 PS5 主机。");
+                throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrNoDeviceBound", "No PS5/PS4 console linked to this PSN account was found."));
             }
             if (string.IsNullOrWhiteSpace(dev.CanDuid))
             {
-                throw new InvalidOperationException("未获取到 PS5 云端控制 ID (CAN DUID)，请确认主机已在 PS5 设置中开启「保持与互联网连接」并登录同一 PSN 账号。");
+                throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrNoCanDuid", "PS5 cloud control ID (CAN DUID) unavailable. Ensure \"Stay Connected to the Internet\" is enabled on PS5 under the same PSN account."));
             }
             return dev;
         }
@@ -460,11 +460,11 @@ namespace PlayniteToolkit
                 try { await RefreshLanStatusAsync(ct).ConfigureAwait(false); } catch { }
                 if (st != null && st.IsSucceeded)
                 {
-                    return "已通过 PSN 云端成功唤醒 " + dev.DeviceName + "！";
+                    return Loc.Format("LOCPlayniteToolkit_Ps5_WakeCloudOk", "Woke {0} via PSN Cloud.", dev.DeviceName);
                 }
                 if (st != null && !string.IsNullOrEmpty(st.CommandId))
                 {
-                    return "已通过 PSN 云端向 " + dev.DeviceName + " 发送开机指令（状态：" + (st.CommandStatus ?? "处理中") + "）。";
+                    return Loc.Format("LOCPlayniteToolkit_Ps5_WakeCloudSent", "Wake command sent to {0} via PSN Cloud (status: {1}).", dev.DeviceName, st.CommandStatus ?? "...");
                 }
             }
             catch (Exception ex)
@@ -480,12 +480,13 @@ namespace PlayniteToolkit
                 Ps5LanHostInfo host = await WakeConfiguredConsoleAsync(waitSeconds, ct).ConfigureAwait(false);
                 if (host != null && host.IsAwake)
                 {
-                    return "已通过局域网 (UDP 9302) 成功唤醒 " + host.HostName + " (" + host.IpAddress + ")！";
+                    return Loc.Format("LOCPlayniteToolkit_Ps5_WakeLanOk", "Woke {0} ({1}) via LAN (UDP 9302).", host.HostName, host.IpAddress);
                 }
-                return "已通过局域网发送唤醒包，请稍候查看主机指示灯。";
+                return Loc.Get("LOCPlayniteToolkit_Ps5_WakeLanSent", "LAN wakeup packet sent; check your console power indicator.");
             }
 
-            throw new InvalidOperationException("云端唤醒失败" + (string.IsNullOrEmpty(cloudErr) ? "" : "（" + cloudErr + "）") + "，且未配置局域网唤醒凭证。");
+            string errSuffix = string.IsNullOrEmpty(cloudErr) ? string.Empty : (" (" + cloudErr + ")");
+            throw new InvalidOperationException(Loc.Format("LOCPlayniteToolkit_Ps5_WakeAllFailed", "Cloud wake failed{0}, and no LAN wake credential is configured.", errSuffix));
         }
 
         public async Task<string> PutConsoleToRestModeAsync(CancellationToken ct)
@@ -496,9 +497,9 @@ namespace PlayniteToolkit
             try { await RefreshLanStatusAsync(ct).ConfigureAwait(false); } catch { }
             if (st != null && st.IsSucceeded)
             {
-                return "已通过 PSN 云端让 " + dev.DeviceName + " 进入待机休眠（Rest Mode）！";
+                return Loc.Format("LOCPlayniteToolkit_Ps5_RestCloudOk", "Put {0} into Rest Mode via PSN Cloud.", dev.DeviceName);
             }
-            return "已向 " + dev.DeviceName + " 发送待机休眠指令（状态：" + (st != null ? st.CommandStatus : "已发送") + "）。";
+            return Loc.Format("LOCPlayniteToolkit_Ps5_RestCloudSent", "Rest Mode command sent to {0} (status: {1}).", dev.DeviceName, st != null ? st.CommandStatus : "sent");
         }
 
         public async Task<Ps5LanHostInfo> WakeConfiguredConsoleAsync(int waitSeconds, CancellationToken ct)
@@ -506,7 +507,7 @@ namespace PlayniteToolkit
             string cred = _secretStore != null ? _secretStore.GetLanUserCredential() : string.Empty;
             if (string.IsNullOrWhiteSpace(cred))
             {
-                throw new InvalidOperationException("尚未配置 PS5 局域网唤醒凭证 (user-credential / Chiaki regist_key)。请在「PS5 控制台与安装管理 → 局域网唤醒与串流配置」中填入并保存。");
+                throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrNoLanCred", "PS5 LAN wake credential (user-credential / Chiaki regist_key) is not configured. Set it in PS5 Console → Connection."));
             }
             ToolkitSettings s = _plugin != null ? _plugin.Settings : null;
             string ip = s != null ? s.Ps5LanHostIp : string.Empty;
@@ -553,7 +554,7 @@ namespace PlayniteToolkit
         {
             _service = service;
             _api = api;
-            Name = "远程安装到 " + (service != null ? service.GetSelectedDeviceDisplayName() : "PS5");
+            Name = Loc.Format("LOCPlayniteToolkit_Ps5_CtrlInstallName", "Remote install to {0}", service != null ? service.GetSelectedDeviceDisplayName() : "PS5");
         }
 
         public override void Dispose()
@@ -595,7 +596,7 @@ namespace PlayniteToolkit
                     Ps5DeviceInfo device = _service.ResolveSelectedDevice(devices);
                     if (device == null)
                     {
-                        ShowErrorOnUi("未找到已绑定的 PS5 主机。请确认已在 PlayStation 扩展中登录 PSN，且主机已登录同一账号并开启远程下载。");
+                        ShowErrorOnUi(Loc.Get("LOCPlayniteToolkit_Ps5_InstallNoDevice", "No linked PS5 console found. Verify you are signed into PSN in the PlayStation plugin and remote downloads are enabled on your console."));
                         InvokeOnInstallationCancelled(new GameInstallationCancelledEventArgs());
                         return;
                     }
@@ -609,7 +610,7 @@ namespace PlayniteToolkit
                     if (already != null)
                     {
                         UpdateGameInstallSizeOnUi(already.InstallationSizeBytes);
-                        ShowNotification("《" + Game.Name + "》已在 " + device.DeviceName + " 上安装，已直接同步状态。");
+                        ShowNotification(Loc.Format("LOCPlayniteToolkit_Ps5_InstallAlreadyOnPs5", "\"{0}\" is already installed on {1}; status synced.", Game.Name, device.DeviceName));
                         InvokeOnInstalled(new GameInstalledEventArgs(new GameInstallationData()));
                         return;
                     }
@@ -618,7 +619,7 @@ namespace PlayniteToolkit
                     Ps5EntitlementEntry ent = await _service.CloudClient.FindEntitlementByTitleIdAsync(titleId, ct).ConfigureAwait(false);
                     if (ent == null || string.IsNullOrEmpty(ent.EntitlementId))
                     {
-                        ShowErrorOnUi("未在当前 PSN 账号的可下载库中找到《" + Game.Name + "》(" + titleId + ") 的数字版授权（可能是实体光盘版、跨服账号游戏或已下架内容），无法远程下载。");
+                        ShowErrorOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_InstallNoEntitlement", "No digital download entitlement found for \"{0}\" ({1}) on this PSN account (may be disc-only, cross-region, or delisted).", Game.Name, titleId));
                         InvokeOnInstallationCancelled(new GameInstallationCancelledEventArgs());
                         return;
                     }
@@ -650,7 +651,7 @@ namespace PlayniteToolkit
                     };
                     _service.SetActiveDownload(active);
 
-                    ShowNotification("已向 " + device.DeviceName + " 推送远程下载：《" + Game.Name + "》。主机将在在线/待机联网时自动拉取。");
+                    ShowNotification(Loc.Format("LOCPlayniteToolkit_Ps5_InstallPushedNotif", "Remote download scheduled on {0}: \"{1}\". Your console will download when online or in Rest Mode.", device.DeviceName, Game.Name));
 
                     // 4. Poll live download progress until PLAYABLE / installed on PS5 SSD or cancelled
                     string commandId = null;
@@ -683,7 +684,7 @@ namespace PlayniteToolkit
                                 {
                                     UpdateGameInstallSizeOnUi(prog.TotalBytes);
                                     _service.RemoveActiveDownload(Game.Id);
-                                    ShowNotification("《" + Game.Name + "》已在 " + device.DeviceName + " 上下载完成！");
+                                    ShowNotification(Loc.Format("LOCPlayniteToolkit_Ps5_InstallDoneNotif", "\"{0}\" finished downloading on {1}.", Game.Name, device.DeviceName));
                                     InvokeOnInstalled(new GameInstalledEventArgs(new GameInstallationData()));
                                     return;
                                 }
@@ -718,7 +719,7 @@ namespace PlayniteToolkit
                                             : null;
                                         if (freshInst != null) UpdateGameInstallSizeOnUi(freshInst.InstallationSizeBytes);
                                         _service.RemoveActiveDownload(Game.Id);
-                                        ShowNotification("《" + Game.Name + "》已在 " + device.DeviceName + " 上准备就绪！");
+                                        ShowNotification(Loc.Format("LOCPlayniteToolkit_Ps5_InstallReadyNotif", "\"{0}\" is ready to play on {1}.", Game.Name, device.DeviceName));
                                         InvokeOnInstalled(new GameInstalledEventArgs(new GameInstallationData()));
                                         return;
                                     }
@@ -740,7 +741,7 @@ namespace PlayniteToolkit
                                 {
                                     UpdateGameInstallSizeOnUi(freshInst.InstallationSizeBytes);
                                     _service.RemoveActiveDownload(Game.Id);
-                                    ShowNotification("《" + Game.Name + "》已检测到安装在 " + device.DeviceName + " SSD 上！");
+                                    ShowNotification(Loc.Format("LOCPlayniteToolkit_Ps5_InstallDetectedNotif", "\"{0}\" detected on {1} SSD.", Game.Name, device.DeviceName));
                                     InvokeOnInstalled(new GameInstalledEventArgs(new GameInstallationData()));
                                     return;
                                 }
@@ -761,7 +762,7 @@ namespace PlayniteToolkit
                 {
                     Logger.Error(ex, "[PlayniteToolkit:PS5] Remote install failed for " + (Game != null ? Game.Name : string.Empty));
                     if (_service != null && Game != null) _service.RemoveActiveDownload(Game.Id);
-                    ShowErrorOnUi("PS5 远程安装失败：" + ex.Message);
+                    ShowErrorOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_InstallFail", "PS5 remote install failed: {0}", ex.Message));
                     InvokeOnInstallationCancelled(new GameInstallationCancelledEventArgs());
                 }
             });
@@ -812,7 +813,7 @@ namespace PlayniteToolkit
             if (_api == null || _api.Dialogs == null) return;
             Action work = delegate
             {
-                try { _api.Dialogs.ShowErrorMessage(text, "Playnite Toolkit — PS5 远程安装"); } catch { }
+                try { _api.Dialogs.ShowErrorMessage(text, Loc.Get("LOCPlayniteToolkit_Ps5_InstallFailTitle", "Playnite Toolkit — PS5 Remote Install")); } catch { }
             };
             if (Application.Current != null && Application.Current.Dispatcher != null && !Application.Current.Dispatcher.CheckAccess())
             {
@@ -835,7 +836,7 @@ namespace PlayniteToolkit
         {
             _service = service;
             _api = api;
-            Name = "从 " + (service != null ? service.GetSelectedDeviceDisplayName() : "PS5") + " 远程卸载";
+            Name = Loc.Format("LOCPlayniteToolkit_Ps5_CtrlUninstallName", "Remote uninstall from {0}", service != null ? service.GetSelectedDeviceDisplayName() : "PS5");
         }
 
         public override void Uninstall(UninstallActionArgs args)
@@ -845,25 +846,23 @@ namespace PlayniteToolkit
             long bytes = cached != null && cached.InstallationSizeBytes > 0
                 ? cached.InstallationSizeBytes
                 : (Game != null && Game.InstallSize.HasValue ? (long)Game.InstallSize.Value : 0);
-            string sizeHint = bytes > 0 ? Ps5FormatHelper.FormatBytes(bytes) : "未知大小";
+            string sizeHint = bytes > 0 ? Ps5FormatHelper.FormatBytes(bytes) : Loc.Get("LOCPlayniteToolkit_Ps5_UninstallUnknownSize", "Unknown size");
             string devName = _service != null ? _service.GetSelectedDeviceDisplayName() : "PS5";
 
-            var optDelete = new MessageBoxOption("确认远程卸载（从 PS5 删除）", true, false);
-            var optSyncOnly = new MessageBoxOption("仅重新同步已安装状态", false, false);
-            var optCancel = new MessageBoxOption("取消", false, true);
+            var optDelete = new MessageBoxOption(Loc.Get("LOCPlayniteToolkit_Ps5_UninstallOptDelete", "Confirm Remote Uninstall (Delete from PS5)"), true, false);
+            var optSyncOnly = new MessageBoxOption(Loc.Get("LOCPlayniteToolkit_Ps5_UninstallOptSyncOnly", "Re-sync Installed Status Only"), false, false);
+            var optCancel = new MessageBoxOption(Loc.Get("LOCPlayniteToolkit_Common_Cancel", "Cancel"), false, true);
 
             MessageBoxOption chosen = _api != null && _api.Dialogs != null
                 ? _api.Dialogs.ShowMessage(
-                    string.Format(
-                        "确定通过 PSN 云端直接从 {0} 删除《{1}》吗？\r\n\r\n" +
-                        "• 安装位置：{2}\r\n" +
-                        "• 预计释放空间：{3}\r\n" +
-                        "• 存档不会受影响（云存档与本地存档均会保留）。",
+                    Loc.Format(
+                        "LOCPlayniteToolkit_Ps5_UninstallConfirmMsg",
+                        "Delete \"{1}\" from {0} via PSN Cloud?\n\n• Location: {2}\n• Space freed: {3}\n• Save data (local & cloud) will NOT be deleted.",
                         devName,
                         Game != null ? Game.Name : string.Empty,
                         driveLabel,
                         sizeHint),
-                    "Playnite Toolkit — PS5 远程卸载确认",
+                    Loc.Get("LOCPlayniteToolkit_Ps5_UninstallConfirmTitle", "Playnite Toolkit — Confirm PS5 Uninstall"),
                     MessageBoxImage.Warning,
                     new List<MessageBoxOption> { optDelete, optSyncOnly, optCancel })
                 : optCancel;
@@ -875,27 +874,27 @@ namespace PlayniteToolkit
                 {
                     try
                     {
-                        ShowNotification("正在向 " + devName + " 发送远程卸载指令：《" + Game.Name + "》...");
+                        ShowNotification(Loc.Format("LOCPlayniteToolkit_Ps5_UninstallSending", "Sending remote uninstall to {0}: \"{1}\"...", devName, Game.Name));
                         Ps5CanCommandStatus st = await _service.UninstallGameOnConsoleAsync(
                             Game.GameId, explicitStorage, CancellationToken.None).ConfigureAwait(false);
 
                         if (st != null && st.IsSucceeded)
                         {
-                            ShowNotification("《" + Game.Name + "》已从 " + devName + " (" + driveLabel + ") 远程卸载完成！");
+                            ShowNotification(Loc.Format("LOCPlayniteToolkit_Ps5_UninstallDoneNotif", "\"{0}\" uninstalled from {1} ({2}).", Game.Name, devName, driveLabel));
                             InvokeOnUninstalled();
                             return;
                         }
 
                         string errDetail = st != null && !string.IsNullOrEmpty(st.ErrorMessage)
                             ? st.ErrorMessage
-                            : ("命令结果：" + (st != null ? (st.CommandStatus + " / " + st.CommandResult) : "未知"));
-                        ShowErrorOnUi("PS5 远程卸载未完成：" + errDetail + "\r\n请确认主机已开启「待机时保持网络连接」，且当前未处于运行该游戏状态。");
+                            : (st != null ? (st.CommandStatus + " / " + st.CommandResult) : Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown"));
+                        ShowErrorOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_UninstallIncomplete", "PS5 remote uninstall did not complete: {0}\nEnsure Rest Mode internet connection is enabled and the game is not currently running.", errDetail));
                         ResetUninstallingFlagOnUi();
                     }
                     catch (Exception ex)
                     {
                         Logger.Error(ex, "[PlayniteToolkit:PS5] Remote uninstall failed for " + Game.Name);
-                        ShowErrorOnUi("PS5 远程卸载失败：" + ex.Message);
+                        ShowErrorOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_UninstallFail", "PS5 remote uninstall failed: {0}", ex.Message));
                         ResetUninstallingFlagOnUi();
                     }
                 });
@@ -909,7 +908,7 @@ namespace PlayniteToolkit
                     Ps5SyncResult sync = await _service.SyncInstalledGamesAsync(CancellationToken.None).ConfigureAwait(false);
                     if (!sync.Success)
                     {
-                        ShowErrorOnUi("同步 PS5 状态失败：" + sync.ErrorMessage);
+                        ShowErrorOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_UninstallSyncFail", "Failed to sync PS5 status: {0}", sync.ErrorMessage));
                         ResetUninstallingFlagOnUi();
                         return;
                     }
@@ -921,7 +920,7 @@ namespace PlayniteToolkit
                     }
                     else
                     {
-                        ShowInfoOnUi("PS5 云端列表显示《" + (Game != null ? Game.Name : string.Empty) + "》仍安装在 " + still.StorageLabel + " 上，已保持已安装标记。");
+                        ShowInfoOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_UninstallStillInstalled", "PS5 still reports \"{0}\" installed on {1}; kept as Installed.", Game != null ? Game.Name : string.Empty, still.StorageLabel));
                         ResetUninstallingFlagOnUi();
                     }
                 });
@@ -1002,7 +1001,7 @@ namespace PlayniteToolkit
             _plugin = plugin;
             _service = service;
             _api = api;
-            Name = "在 " + (service != null ? service.GetSelectedDeviceDisplayName() : "PS5") + " 上游玩";
+            Name = Loc.Format("LOCPlayniteToolkit_Ps5_CtrlPlayName", "Play on {0}", service != null ? service.GetSelectedDeviceDisplayName() : "PS5");
         }
 
         public override void Dispose()
@@ -1025,24 +1024,24 @@ namespace PlayniteToolkit
             {
                 string rpPath = _service != null ? _service.ResolveEffectiveRemotePlayPath() : string.Empty;
                 string rpLabel = string.IsNullOrEmpty(rpPath)
-                    ? "启动串流客户端 (未配置)"
-                    : ("启动串流 (" + Path.GetFileNameWithoutExtension(rpPath) + ")");
+                    ? Loc.Get("LOCPlayniteToolkit_Ps5_PlayOptRpUnconfigured", "Launch Streaming Client (Not configured)")
+                    : Loc.Format("LOCPlayniteToolkit_Ps5_PlayOptRpNamed", "Launch Stream ({0})", Path.GetFileNameWithoutExtension(rpPath));
 
-                var optCloudLaunch = new MessageBoxOption("在主机上直接启动游戏 (Play on Console)", true, false);
+                var optCloudLaunch = new MessageBoxOption(Loc.Get("LOCPlayniteToolkit_Ps5_PlayOptCloudLaunch", "Launch directly on PS5 (Play on Console)"), true, false);
                 var optRp = new MessageBoxOption(rpLabel, false, false);
-                var optWake = new MessageBoxOption("仅唤醒 PS5 开机", false, false);
-                var optMgr = new MessageBoxOption("打开 PS5 控制台管理", false, false);
-                var optCancel = new MessageBoxOption("取消", false, true);
+                var optWake = new MessageBoxOption(Loc.Get("LOCPlayniteToolkit_Ps5_PlayOptWake", "Wake PS5 Only"), false, false);
+                var optMgr = new MessageBoxOption(Loc.Get("LOCPlayniteToolkit_Ps5_PlayOptManager", "Open PS5 Console Manager"), false, false);
+                var optCancel = new MessageBoxOption(Loc.Get("LOCPlayniteToolkit_Common_Cancel", "Cancel"), false, true);
 
                 Ps5InstalledGame cached = (_service != null && Game != null) ? _service.FindCachedInstalledGame(Game.GameId) : null;
                 string extra = cached != null
-                    ? ("（" + cached.StorageLabel + (string.IsNullOrEmpty(Ps5FormatHelper.TranslateDiscStatus(cached.DiscStatus)) ? "" : " · " + Ps5FormatHelper.TranslateDiscStatus(cached.DiscStatus)) + "）")
+                    ? (" (" + cached.StorageLabel + (string.IsNullOrEmpty(Ps5FormatHelper.TranslateDiscStatus(cached.DiscStatus)) ? "" : " · " + Ps5FormatHelper.TranslateDiscStatus(cached.DiscStatus)) + ")")
                     : string.Empty;
 
                 MessageBoxOption chosen = _api != null && _api.Dialogs != null
                     ? _api.Dialogs.ShowMessage(
-                        "《" + (Game != null ? Game.Name : string.Empty) + "》已安装在 " + _service.GetSelectedDeviceDisplayName() + extra + "。\r\n请选择操作方式：",
-                        "Playnite Toolkit — 在 PS5 上游玩",
+                        Loc.Format("LOCPlayniteToolkit_Ps5_PlayAskMsg", "\"{0}\" is installed on {1}{2}.\nChoose an action:", Game != null ? Game.Name : string.Empty, _service.GetSelectedDeviceDisplayName(), extra),
+                        Loc.Get("LOCPlayniteToolkit_Ps5_PlayAskTitle", "Playnite Toolkit — Play on PS5"),
                         MessageBoxImage.Question,
                         new List<MessageBoxOption> { optCloudLaunch, optRp, optWake, optMgr, optCancel })
                     : optCancel;
@@ -1088,25 +1087,25 @@ namespace PlayniteToolkit
                 try
                 {
                     string devName = _service.GetSelectedDeviceDisplayName();
-                    ShowNotification("正在唤醒 " + devName + " 并启动《" + (Game != null ? Game.Name : string.Empty) + "》...");
+                    ShowNotification(Loc.Format("LOCPlayniteToolkit_Ps5_PlayLaunchingNotif", "Waking {0} and launching \"{1}\"...", devName, Game != null ? Game.Name : string.Empty));
                     Ps5CanCommandStatus st = await _service.LaunchGameOnConsoleAsync(Game.GameId, true, ct).ConfigureAwait(false);
                     if (st != null && st.IsSucceeded)
                     {
-                        ShowNotification("《" + Game.Name + "》已在 " + devName + " 上启动！");
+                        ShowNotification(Loc.Format("LOCPlayniteToolkit_Ps5_PlayLaunchedNotif", "\"{0}\" launched on {1}.", Game.Name, devName));
                     }
                     else
                     {
                         string detail = st != null && !string.IsNullOrEmpty(st.ErrorMessage)
                             ? st.ErrorMessage
-                            : ("状态：" + (st != null ? (st.CommandStatus + " / " + st.CommandResult) : "未知"));
-                        ShowErrorOnUi("云端启动《" + Game.Name + "》未成功：" + detail + "\r\n（如果是实体光盘游戏，请确认光盘已插入光驱。）");
+                            : (st != null ? (st.CommandStatus + " / " + st.CommandResult) : Loc.Get("LOCPlayniteToolkit_Common_Unknown", "Unknown"));
+                        ShowErrorOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_PlayLaunchIncomplete", "Cloud launch of \"{0}\" failed: {1}\n(For disc titles, verify the disc is inserted.)", Game.Name, detail));
                     }
                 }
                 catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
                     Logger.Error(ex, "[PlayniteToolkit:PS5] Cloud launchTitle failed for " + (Game != null ? Game.Name : string.Empty));
-                    ShowErrorOnUi("云端启动游戏失败：" + ex.Message);
+                    ShowErrorOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_PlayLaunchFail", "Cloud launch failed: {0}", ex.Message));
                 }
                 finally
                 {
@@ -1131,7 +1130,7 @@ namespace PlayniteToolkit
                 catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
-                    ShowErrorOnUi("唤醒 PS5 失败：" + ex.Message);
+                    ShowErrorOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_PlayWakeFail", "Failed to wake PS5: {0}", ex.Message));
                 }
                 finally
                 {
@@ -1145,7 +1144,7 @@ namespace PlayniteToolkit
             string exePath = _service != null ? _service.ResolveEffectiveRemotePlayPath() : string.Empty;
             if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
             {
-                ShowInfoOnUi("未检测到 Chiaki-ng 或官方 PS Remote Play 客户端。请先安装客户端并在「PS5 控制台与安装管理 → 局域网唤醒与串流配置」中指定可执行文件路径。");
+                ShowInfoOnUi(Loc.Get("LOCPlayniteToolkit_Ps5_PlayRpMissing", "Chiaki-ng or PS Remote Play not detected. Configure its path in PS5 Console → Connection."));
                 InvokeOnStopped(new GameStoppedEventArgs(0));
                 if (_plugin != null) _plugin.OpenPs5ManagerWindow();
                 return;
@@ -1204,7 +1203,7 @@ namespace PlayniteToolkit
                 catch (Exception ex)
                 {
                     Logger.Error(ex, "[PlayniteToolkit:PS5] Failed launching Remote Play client.");
-                    ShowErrorOnUi("启动串流客户端失败：" + ex.Message);
+                    ShowErrorOnUi(Loc.Format("LOCPlayniteToolkit_Ps5_PlayRpFail", "Failed to launch streaming client: {0}", ex.Message));
                 }
                 finally
                 {

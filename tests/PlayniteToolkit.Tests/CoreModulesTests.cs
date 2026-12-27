@@ -236,7 +236,7 @@ namespace PlayniteToolkit.Tests
 
                 var mHfw = CopyDiffService.ParsePsnPatchHtml("PPSA17903", "<h1>Horizon Forbidden West</h1><span>EP9000-PPSA17903_00-HFWCE00000000000</span>");
                 Assert.Equal("EU", mHfw.RegionCode);
-                Assert.Contains("完整版", mHfw.EditionLabel);
+                Assert.Contains("HFWCE", mHfw.EditionLabel);
 
                 var mDemo = CopyDiffService.ParsePsnPatchHtml("PPSA10234", "<h1>[DEMO] Star Wars</h1><span>HP1082-PPSA10234_00-CHALUPA000000000</span>");
                 Assert.Equal("AS", mDemo.RegionCode);

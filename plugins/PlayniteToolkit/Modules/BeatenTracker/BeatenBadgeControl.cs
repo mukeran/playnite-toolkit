@@ -47,7 +47,7 @@ namespace PlayniteToolkit
 
             var label = new TextBlock
             {
-                Text = "已通关",
+                Text = Loc.Get("LOCPlayniteToolkit_Beaten_BadgeLabel", "Beaten"),
                 Foreground = new SolidColorBrush(Color.FromRgb(167, 243, 208)), // #FFA7F3D0
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
@@ -175,8 +175,8 @@ namespace PlayniteToolkit
         {
             string title = !string.IsNullOrWhiteSpace(hit.DisplayName) ? hit.DisplayName : (hit.ApiName ?? "WinCondition");
             string header = hit.IsProgressionFallback
-                ? ("已解锁全部主线进度成就（" + (!string.IsNullOrWhiteSpace(hit.TagSource) ? hit.TagSource : "Progression全解锁") + "）")
-                : "已解锁通关成就（WinCondition）";
+                ? Loc.Format("LOCPlayniteToolkit_Beaten_TooltipProgHeader", "All main-story Progression achievements unlocked ({0})", !string.IsNullOrWhiteSpace(hit.TagSource) ? hit.TagSource : "Progression")
+                : Loc.Get("LOCPlayniteToolkit_Beaten_TooltipWinHeader", "WinCondition achievement unlocked");
             string text = header + "\n" + title;
 
             if (!string.IsNullOrWhiteSpace(hit.Description))
@@ -187,11 +187,8 @@ namespace PlayniteToolkit
             string meta = string.Empty;
             if (!string.IsNullOrWhiteSpace(hit.ProviderKey))
             {
-                meta += "来源：" + hit.ProviderKey;
-                if (!string.IsNullOrWhiteSpace(hit.TagSource))
-                {
-                    meta += " / " + hit.TagSource;
-                }
+                string src = hit.ProviderKey + (!string.IsNullOrWhiteSpace(hit.TagSource) ? (" / " + hit.TagSource) : string.Empty);
+                meta += Loc.Format("LOCPlayniteToolkit_Beaten_TooltipSource", "Source: {0}", src);
             }
 
             if (!string.IsNullOrWhiteSpace(hit.UnlockTimeUtc))
@@ -200,13 +197,13 @@ namespace PlayniteToolkit
                 if (DateTime.TryParse(hit.UnlockTimeUtc, out dt))
                 {
                     string dateStr = dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
-                    meta += (meta.Length > 0 ? "  ·  " : string.Empty) + "解锁时间：" + dateStr;
+                    meta += (meta.Length > 0 ? "  ·  " : string.Empty) + Loc.Format("LOCPlayniteToolkit_Beaten_TooltipUnlocked", "Unlocked: {0}", dateStr);
                 }
             }
 
             if (!string.IsNullOrWhiteSpace(hit.SyncedFromGameName))
             {
-                meta += (meta.Length > 0 ? "\n" : string.Empty) + "同步自合并副本：" + hit.SyncedFromGameName;
+                meta += (meta.Length > 0 ? "\n" : string.Empty) + Loc.Format("LOCPlayniteToolkit_Beaten_TooltipSyncedFrom", "Synced from copy: {0}", hit.SyncedFromGameName);
             }
 
             if (meta.Length > 0)

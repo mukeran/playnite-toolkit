@@ -16,9 +16,9 @@ namespace PlayniteToolkit
         public MultilingualSearchContext(PlayniteToolkitPlugin plugin)
         {
             _plugin = plugin;
-            Description = "支持中文名、英文名及自定义别名搜索游戏库";
-            Label = "多语言搜索";
-            Hint = "输入中文名、英文名或别名...";
+            Description = Loc.Get("LOCPlayniteToolkit_Search_Description", "Search your library by English name, Chinese name, or custom aliases");
+            Label = Loc.Get("LOCPlayniteToolkit_Search_Label", "Multilingual Search");
+            Hint = Loc.Get("LOCPlayniteToolkit_Search_Hint", "Enter English name, Chinese name, or alias...");
             Delay = 50;
             UseAutoSearch = true;
             CacheAutoSearchResults = false;
@@ -386,18 +386,18 @@ namespace PlayniteToolkit
 
             if (matchedAliases != null && matchedAliases.Count > 0)
             {
-                descParts.Add("别名: " + string.Join(", ", matchedAliases.ToArray()));
+                descParts.Add(Loc.Format("LOCPlayniteToolkit_Search_AliasPrefix", "Alias: {0}", string.Join(", ", matchedAliases.ToArray())));
             }
 
             string description = string.Join(" \u00b7 ", descParts.ToArray());
 
-            var primaryAction = new SearchItemAction("查看游戏", () =>
+            var primaryAction = new SearchItemAction(Loc.Get("LOCPlayniteToolkit_Search_ActionView", "View Game"), () =>
             {
                 _plugin.PlayniteApi.MainView.SelectGame(gameId);
             });
             primaryAction.CloseSearch = true;
 
-            var secondaryAction = new SearchItemAction("启动游戏", () =>
+            var secondaryAction = new SearchItemAction(Loc.Get("LOCPlayniteToolkit_Search_ActionPlay", "Play Game"), () =>
             {
                 _plugin.PlayniteApi.StartGame(gameId);
             });

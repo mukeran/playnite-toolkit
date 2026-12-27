@@ -77,7 +77,7 @@ namespace PlayniteToolkit
             string cred = NormalizeWakeCredential(rawCredential);
             if (string.IsNullOrEmpty(cred))
             {
-                throw new ArgumentException("PS5 唤醒凭证 (user-credential / regist_key) 不能为空。", "rawCredential");
+                throw new ArgumentException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrLanCredEmpty", "PS5 wake credential (user-credential / regist_key) cannot be empty."), "rawCredential");
             }
 
             return "WAKEUP * HTTP/1.1\n"
@@ -265,13 +265,13 @@ namespace PlayniteToolkit
 
             if (string.IsNullOrWhiteSpace(targetIp))
             {
-                throw new InvalidOperationException("局域网内未发现 PS5 主机，请检查 PS5 是否处于待机/开机状态，或在设置中手动填写 PS5 局域网 IP。");
+                throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrLanNotFound", "No PS5 found on LAN. Verify the console is awake/standby or enter its LAN IP in settings."));
             }
 
             IPAddress ip = ResolveIpv4(targetIp.Trim());
             if (ip == null)
             {
-                throw new InvalidOperationException("无法解析 PS5 主机地址：" + targetIp);
+                throw new InvalidOperationException(Loc.Format("LOCPlayniteToolkit_Ps5_ErrLanResolveHost", "Unable to resolve PS5 host address: {0}", targetIp));
             }
 
             // Check if already awake before sending WAKEUP

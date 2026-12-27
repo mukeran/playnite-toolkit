@@ -582,14 +582,14 @@ namespace PlayniteToolkit
                     : 3;
             }
 
-            latest.ErrorMessage = "等待 PS5 主机回执超时（" + timeoutSeconds + " 秒）。主机可能离线或未开启待机联网。";
+            latest.ErrorMessage = Loc.Format("LOCPlayniteToolkit_Ps5_ErrCanTimeout", "Timed out waiting for PS5 response ({0}s). Console may be offline or Rest Mode networking disabled.", timeoutSeconds);
             return latest;
         }
 
         public async Task<Ps5CanCommandStatus> LaunchTitleOnConsoleAsync(string canDuid, string npTitleId, bool waitForCompletion, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(canDuid))
-                throw new InvalidOperationException("缺少 PS5 云端控制设备 ID (CAN DUID)，请先刷新 PS5 设备状态。");
+                throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrMissingCanDuid", "Missing PS5 cloud control ID (CAN DUID). Refresh PS5 devices first."));
             string body = BuildLaunchTitleCommandBody(canDuid, npTitleId);
             string cmdId = await PostCanCommandAsync(body, ct).ConfigureAwait(false);
             if (!waitForCompletion)
@@ -602,9 +602,9 @@ namespace PlayniteToolkit
         public async Task<Ps5CanCommandStatus> DeleteTitlesOnConsoleAsync(string canDuid, IList<Ps5DeleteTitleTarget> targets, bool waitForCompletion, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(canDuid))
-                throw new InvalidOperationException("缺少 PS5 云端控制设备 ID (CAN DUID)，请先刷新 PS5 设备状态。");
+                throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrMissingCanDuid", "Missing PS5 cloud control ID (CAN DUID). Refresh PS5 devices first."));
             if (targets == null || targets.Count == 0)
-                throw new ArgumentException("至少需要指定一个待删除游戏。", "targets");
+                throw new ArgumentException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrDeleteTargetsEmpty", "At least one game must be specified for deletion."), "targets");
             string body = BuildDeleteTitlesCommandBody(canDuid, targets);
             string cmdId = await PostCanCommandAsync(body, ct).ConfigureAwait(false);
             if (!waitForCompletion)
@@ -617,7 +617,7 @@ namespace PlayniteToolkit
         public async Task<string> SendCloudPowerCommandAsync(string canDuid, bool enterRestMode, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(canDuid))
-                throw new InvalidOperationException("缺少 PS5 云端控制设备 ID (CAN DUID)，请先刷新 PS5 设备状态。");
+                throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrMissingCanDuid", "Missing PS5 cloud control ID (CAN DUID). Refresh PS5 devices first."));
             string body = BuildPowerModeCommandBody(canDuid, enterRestMode);
             return await PostCanCommandAsync(body, ct).ConfigureAwait(false);
         }
@@ -824,7 +824,7 @@ namespace PlayniteToolkit
                 return new Ps5ScheduleResult
                 {
                     Success = false,
-                    Message = "缺少有效的 PSN Entitlement ID，无法触发远程下载。"
+                    Message = Loc.Get("LOCPlayniteToolkit_Ps5_ErrMissingEntitlementId", "Missing valid PSN Entitlement ID for remote download.")
                 };
             }
 
@@ -842,7 +842,7 @@ namespace PlayniteToolkit
                 {
                     Success = false,
                     EntitlementId = requestedEntitlementId,
-                    Message = "索尼服务器返回空响应。"
+                    Message = Loc.Get("LOCPlayniteToolkit_Ps5_ErrEmptySonyResp", "Sony server returned an empty response.")
                 };
             }
 
@@ -855,7 +855,7 @@ namespace PlayniteToolkit
                 {
                     Success = false,
                     EntitlementId = requestedEntitlementId,
-                    Message = "远程下载调度失败：" + (string.IsNullOrEmpty(errMsg) ? "GraphQL 错误" : errMsg)
+                    Message = Loc.Format("LOCPlayniteToolkit_Ps5_ErrScheduleGraphQl", "Remote download scheduling failed: {0}", string.IsNullOrEmpty(errMsg) ? "GraphQL error" : errMsg)
                 };
             }
 
@@ -877,7 +877,7 @@ namespace PlayniteToolkit
                 {
                     Success = false,
                     EntitlementId = requestedEntitlementId,
-                    Message = "索尼未返回可调度的下载项（该游戏授权可能不支持此主机平台远程下载，请刷新授权列表后重试）。"
+                    Message = Loc.Get("LOCPlayniteToolkit_Ps5_ErrNoSchedulableItem", "Sony returned no schedulable download item (entitlement may not support remote download on this console).")
                 };
             }
 
@@ -893,8 +893,8 @@ namespace PlayniteToolkit
                 ErrorCode = errCode,
                 ReasonCode = reasonCode,
                 Message = ok
-                    ? "已向主机发送远程下载指令。"
-                    : ("远程下载被主机/服务器拒绝（errorCode=" + errCode + (string.IsNullOrEmpty(reasonCode) ? "" : ", reasonCode=" + reasonCode) + "）。请检查 PS5 是否开启待机联网、剩余空间是否充足或该版本是否可下载。")
+                    ? Loc.Get("LOCPlayniteToolkit_Ps5_MsgDownloadSent", "Remote download command sent to console.")
+                    : Loc.Format("LOCPlayniteToolkit_Ps5_ErrScheduleRejected", "Remote download rejected (errorCode={0}{1}). Check PS5 Rest Mode networking, free space, or entitlement eligibility.", errCode, string.IsNullOrEmpty(reasonCode) ? "" : ", reasonCode=" + reasonCode)
             };
         }
 
@@ -1162,13 +1162,13 @@ namespace PlayniteToolkit
 
                         if (!resp.IsSuccessStatusCode)
                         {
-                            throw new InvalidOperationException("PS5 云端控制 API 返回 HTTP " + (int)resp.StatusCode + ": " + Truncate(body, 220));
+                            throw new InvalidOperationException(Loc.Format("LOCPlayniteToolkit_Ps5_ErrCanHttp", "PS5 Cloud API returned HTTP {0}: {1}", (int)resp.StatusCode, Truncate(body, 220)));
                         }
                         return Tuple.Create(body, pollInterval);
                     }
                 }
             }
-            throw new InvalidOperationException("PS5 云端控制 API 鉴权重试失败。");
+            throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrCanAuthRetry", "PS5 Cloud API authentication retry failed."));
         }
 
         private async Task<string> SendWithAuthRetryAsync(Func<string, HttpRequestMessage> requestFactory, CancellationToken ct)
@@ -1191,14 +1191,14 @@ namespace PlayniteToolkit
                     {
                         if (body.IndexOf("not whitelisted", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            throw new InvalidOperationException("索尼已更新 GraphQL persistedQuery 哈希（" + body + "），可在 ps5_hashes.json 中更新。");
+                            throw new InvalidOperationException(Loc.Format("LOCPlayniteToolkit_Ps5_ErrHashOutdated", "Sony updated GraphQL persistedQuery hash ({0}); update ps5_hashes.json.", body));
                         }
-                        throw new InvalidOperationException("PSN API 返回 HTTP " + (int)resp.StatusCode + ": " + Truncate(body, 200));
+                        throw new InvalidOperationException(Loc.Format("LOCPlayniteToolkit_Ps5_ErrPsnHttp", "PSN API returned HTTP {0}: {1}", (int)resp.StatusCode, Truncate(body, 200)));
                     }
                     return body;
                 }
             }
-            throw new InvalidOperationException("PSN API 鉴权重试失败。");
+            throw new InvalidOperationException(Loc.Get("LOCPlayniteToolkit_Ps5_ErrPsnAuthRetry", "PSN API authentication retry failed."));
         }
 
         private static void ThrowIfGraphQlFatalError(JObject root, string opName)
@@ -1209,7 +1209,7 @@ namespace PlayniteToolkit
             if (errors != null && errors.Count > 0 && (data == null || data.Type == JTokenType.Null))
             {
                 string msg = ReadString(errors[0]["message"]);
-                throw new InvalidOperationException("PSN GraphQL (" + opName + ") 返回错误：" + msg);
+                throw new InvalidOperationException(Loc.Format("LOCPlayniteToolkit_Ps5_ErrGraphQl", "PSN GraphQL ({0}) error: {1}", opName, msg));
             }
         }
 

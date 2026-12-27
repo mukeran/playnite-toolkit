@@ -54,13 +54,20 @@ namespace PlayniteToolkit
         private static readonly Guid PsnPluginId = new Guid("e4ac81cb-1b1a-4ec9-8639-9a9633989a71");
         private static readonly Guid XboxPluginId = new Guid("7e4fbb5e-2ae3-48d4-8ba0-6b30e7a4e287");
 
-        // Known legacy Steam dual-AppIDs where Steam store metadata is delisted or misreports OS
-        private static readonly Dictionary<string, string> KnownSteamOsOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        private static string GetKnownSteamOsOverride(string appId)
         {
-            { "12230", "macOS (旧版独立 AppID)" },
-            { "12240", "macOS (旧版独立 AppID · 已下架)" },
-            { "12250", "macOS (旧版独立 AppID)" }
-        };
+            if (string.IsNullOrEmpty(appId)) return null;
+            if (string.Equals(appId, "12230", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(appId, "12250", StringComparison.OrdinalIgnoreCase))
+            {
+                return Loc.Get("LOCPlayniteToolkit_CopyDiff_SteamLegacyMac", "macOS (Legacy AppID)");
+            }
+            if (string.Equals(appId, "12240", StringComparison.OrdinalIgnoreCase))
+            {
+                return Loc.Get("LOCPlayniteToolkit_CopyDiff_SteamLegacyMacDelisted", "macOS (Legacy AppID · Delisted)");
+            }
+            return null;
+        }
 
         private static readonly HttpClient SharedHttp = CreateHttpClient();
 
@@ -130,7 +137,7 @@ namespace PlayniteToolkit
             if (meta != null && meta.IsDemo)
             {
                 string sku = !string.IsNullOrEmpty(meta.Sku) ? meta.Sku : key;
-                reason = "SKU 元数据确认试玩版 (" + sku + ")";
+                reason = Loc.Format("LOCPlayniteToolkit_CopyDiff_SkuDemoReason", "SKU metadata confirmed demo ({0})", sku);
                 return true;
             }
 
@@ -341,9 +348,10 @@ namespace PlayniteToolkit
                 parts.Add("SKU " + sku);
                 if (meta != null)
                 {
-                    if (!string.IsNullOrEmpty(meta.RegionLabel))
+                    string reg = !string.IsNullOrEmpty(meta.RegionCode) ? MapRegionCodeLocalized(meta.RegionCode) : meta.RegionLabel;
+                    if (!string.IsNullOrEmpty(reg))
                     {
-                        parts.Add(meta.RegionLabel);
+                        parts.Add(reg);
                     }
                     if (!string.IsNullOrEmpty(meta.EditionLabel))
                     {
@@ -373,7 +381,9 @@ namespace PlayniteToolkit
             {
                 string gid = !string.IsNullOrWhiteSpace(game.GameId) ? game.GameId.Trim() : "-";
                 bool isConsole = gid.StartsWith("CONSOLE_", StringComparison.OrdinalIgnoreCase);
-                parts.Add(isConsole ? "Xbox 主机 SKU" : "Xbox PC 包");
+                parts.Add(isConsole
+                    ? Loc.Get("LOCPlayniteToolkit_CopyDiff_XboxConsoleSku", "Xbox Console SKU")
+                    : Loc.Get("LOCPlayniteToolkit_CopyDiff_XboxPcPkg", "Xbox PC Package"));
                 parts.Add(gid.Length > 28 ? (gid.Substring(0, 28) + "…") : gid);
             }
             else
@@ -389,14 +399,14 @@ namespace PlayniteToolkit
                 }
             }
 
-            parts.Add("同平台共 " + totalSamePlat + " 版");
+            parts.Add(Loc.Format("LOCPlayniteToolkit_CopyDiff_SamePlatCountFormat", "{0} copies on platform", totalSamePlat));
             return string.Join("  ·  ", parts.ToArray());
         }
 
         private string BuildComparisonTooltip(Game current, List<Game> siblings, bool sourcesDiffer)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("检测到同平台多版本副本（共 " + siblings.Count + " 个）：");
+            sb.AppendLine(Loc.Format("LOCPlayniteToolkit_CopyDiff_TooltipHeader", "Multiple copies on same platform ({0}):", siblings.Count));
             for (int i = 0; i < siblings.Count; i++)
             {
                 Game g = siblings[i];
@@ -407,17 +417,21 @@ namespace PlayniteToolkit
                 if (g.PluginId == PsnPluginId)
                 {
                     segs.Add(g.GameId ?? "-");
-                    if (m != null && !string.IsNullOrEmpty(m.RegionLabel)) segs.Add(m.RegionLabel);
-                    if (m != null && !string.IsNullOrEmpty(m.EditionLabel)) segs.Add(m.EditionLabel);
-                    if (m != null && !string.IsNullOrEmpty(m.ContentId)) segs.Add(m.ContentId);
-                    if (sourcesDiffer && !string.IsNullOrEmpty(GetSourceName(g))) segs.Add("来源: " + GetSourceName(g));
+                    if (m != null)
+                    {
+                        string reg = !string.IsNullOrEmpty(m.RegionCode) ? MapRegionCodeLocalized(m.RegionCode) : m.RegionLabel;
+                        if (!string.IsNullOrEmpty(reg)) segs.Add(reg);
+                        if (!string.IsNullOrEmpty(m.EditionLabel)) segs.Add(m.EditionLabel);
+                        if (!string.IsNullOrEmpty(m.ContentId)) segs.Add(m.ContentId);
+                    }
+                    if (sourcesDiffer && !string.IsNullOrEmpty(GetSourceName(g))) segs.Add(Loc.Format("LOCPlayniteToolkit_CopyDiff_TooltipSource", "Source: {0}", GetSourceName(g)));
                 }
                 else if (g.PluginId == SteamPluginId)
                 {
                     string appId = (g.GameId ?? "-").Trim();
                     segs.Add("AppID " + appId);
                     string os = ResolveSteamOsLabel(appId, m);
-                    if (!string.IsNullOrEmpty(os)) segs.Add("系统: " + os);
+                    if (!string.IsNullOrEmpty(os)) segs.Add(Loc.Format("LOCPlayniteToolkit_CopyDiff_TooltipOs", "OS: {0}", os));
                 }
                 else
                 {
@@ -425,8 +439,10 @@ namespace PlayniteToolkit
                     if (sourcesDiffer && !string.IsNullOrEmpty(GetSourceName(g))) segs.Add(GetSourceName(g));
                 }
 
-                segs.Add("时长: " + FormatPlaytime(g.Playtime));
-                sb.Append(isCur ? "▶ [当前] " : "   [其他] ");
+                segs.Add(Loc.Format("LOCPlayniteToolkit_CopyDiff_TooltipPlaytime", "Playtime: {0}", FormatPlaytime(g.Playtime)));
+                sb.Append(isCur
+                    ? Loc.Get("LOCPlayniteToolkit_CopyDiff_TooltipCurrent", "▶ [Current] ")
+                    : Loc.Get("LOCPlayniteToolkit_CopyDiff_TooltipOther", "   [Other] "));
                 sb.AppendLine(string.Join(" | ", segs.ToArray()));
             }
             return sb.ToString().TrimEnd();
@@ -434,8 +450,8 @@ namespace PlayniteToolkit
 
         private static string ResolveSteamOsLabel(string appId, CopySkuMeta meta)
         {
-            string known;
-            if (!string.IsNullOrEmpty(appId) && KnownSteamOsOverrides.TryGetValue(appId, out known))
+            string known = GetKnownSteamOsOverride(appId);
+            if (!string.IsNullOrEmpty(known))
             {
                 return known;
             }
@@ -443,14 +459,14 @@ namespace PlayniteToolkit
             {
                 return meta.OsLabel;
             }
-            return "读取系统中…";
+            return Loc.Get("LOCPlayniteToolkit_CopyDiff_OsLoading", "Detecting OS...");
         }
 
         private static string FormatPlaytime(ulong seconds)
         {
-            if (seconds == 0) return "未游玩";
-            if (seconds < 3600) return Math.Max(1, (int)(seconds / 60)) + " 分钟";
-            return (seconds / 3600.0).ToString("0.1") + " 小时";
+            if (seconds == 0) return Loc.Get("LOCPlayniteToolkit_Common_NotPlayed", "Not played");
+            if (seconds < 3600) return Loc.Format("LOCPlayniteToolkit_Common_MinutesShort", "{0} min", Math.Max(1, (int)(seconds / 60)));
+            return Loc.Format("LOCPlayniteToolkit_Common_HoursShort", "{0:0.1} h", seconds / 3600.0);
         }
 
         private void QueueBackgroundFetch(List<Game> games)
@@ -563,7 +579,7 @@ namespace PlayniteToolkit
                 meta.ContentId = cidMatch.Groups[1].Value;
                 string prefix = meta.ContentId.Substring(0, 2).ToUpperInvariant();
                 meta.RegionCode = MapContentPrefixToRegionCode(prefix);
-                meta.RegionLabel = MapRegionCodeToChinese(meta.RegionCode);
+                meta.RegionLabel = MapRegionCodeLocalized(meta.RegionCode);
             }
 
             string h1 = string.Empty;
@@ -588,18 +604,18 @@ namespace PlayniteToolkit
                 ContentIdDemoSuffixRx.IsMatch(cidSuffix))
             {
                 meta.IsDemo = true;
-                meta.EditionLabel = "DEMO 试玩版";
+                meta.EditionLabel = Loc.Get("LOCPlayniteToolkit_CopyDiff_EditionDemo", "DEMO");
             }
             else if (cidSuffix.EndsWith("CE", StringComparison.OrdinalIgnoreCase) ||
                      cidSuffix.IndexOf("COMPLETE", StringComparison.OrdinalIgnoreCase) >= 0 ||
                      h1.IndexOf("Complete Edition", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                meta.EditionLabel = "完整版 (" + cidSuffix + ")";
+                meta.EditionLabel = Loc.Format("LOCPlayniteToolkit_CopyDiff_EditionComplete", "Complete Edition ({0})", cidSuffix);
             }
             else if (cidSuffix.IndexOf("LITE", StringComparison.OrdinalIgnoreCase) >= 0 ||
                      h1.IndexOf("Lite", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                meta.EditionLabel = "Lite 免费版";
+                meta.EditionLabel = Loc.Get("LOCPlayniteToolkit_CopyDiff_EditionLite", "Lite Edition");
             }
             else if (!string.IsNullOrEmpty(cidSuffix) && cidSuffix.Length >= 3)
             {
@@ -614,8 +630,8 @@ namespace PlayniteToolkit
             if (string.IsNullOrWhiteSpace(appId)) return null;
             string clean = appId.Trim();
 
-            string overrideOs;
-            if (KnownSteamOsOverrides.TryGetValue(clean, out overrideOs))
+            string overrideOs = GetKnownSteamOsOverride(clean);
+            if (!string.IsNullOrEmpty(overrideOs))
             {
                 return new CopySkuMeta
                 {
@@ -644,7 +660,7 @@ namespace PlayniteToolkit
                 {
                     Provider = "Steam",
                     Sku = clean,
-                    OsLabel = "已下架 / 历史 AppID"
+                    OsLabel = Loc.Get("LOCPlayniteToolkit_CopyDiff_OsDelisted", "Delisted / Legacy AppID")
                 };
             }
 
@@ -665,9 +681,9 @@ namespace PlayniteToolkit
             {
                 Provider = "Steam",
                 Sku = clean,
-                OsLabel = osList.Count > 0 ? string.Join(" / ", osList.ToArray()) : "未知系统",
+                OsLabel = osList.Count > 0 ? string.Join(" / ", osList.ToArray()) : Loc.Get("LOCPlayniteToolkit_CopyDiff_OsUnknown", "Unknown OS"),
                 IsDemo = isSteamDemo,
-                EditionLabel = isSteamDemo ? "DEMO 试玩版" : null
+                EditionLabel = isSteamDemo ? Loc.Get("LOCPlayniteToolkit_CopyDiff_EditionDemo", "DEMO") : null
             };
         }
 
@@ -682,14 +698,14 @@ namespace PlayniteToolkit
             return prefix;
         }
 
-        private static string MapRegionCodeToChinese(string code)
+        private static string MapRegionCodeLocalized(string code)
         {
-            if (code == "AS") return "亚版/港服 (AS)";
-            if (code == "EU") return "欧版 (EU)";
-            if (code == "US") return "美版 (US)";
-            if (code == "JP") return "日版 (JP)";
-            if (code == "KR") return "韩版 (KR)";
-            if (code == "CN") return "国行 (CN)";
+            if (code == "AS") return Loc.Get("LOCPlayniteToolkit_CopyDiff_RegionAS", "Asia / HK (AS)");
+            if (code == "EU") return Loc.Get("LOCPlayniteToolkit_CopyDiff_RegionEU", "Europe (EU)");
+            if (code == "US") return Loc.Get("LOCPlayniteToolkit_CopyDiff_RegionUS", "Americas (US)");
+            if (code == "JP") return Loc.Get("LOCPlayniteToolkit_CopyDiff_RegionJP", "Japan (JP)");
+            if (code == "KR") return Loc.Get("LOCPlayniteToolkit_CopyDiff_RegionKR", "Korea (KR)");
+            if (code == "CN") return Loc.Get("LOCPlayniteToolkit_CopyDiff_RegionCN", "China (CN)");
             return code;
         }
 
