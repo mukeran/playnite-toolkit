@@ -49,6 +49,8 @@ namespace PlayniteToolkit
         private bool _paEventsSubscribed;
         private bool _assemblyHooksRegistered;
         private bool _disposed;
+        private MergeManagerView _sidebarMergeView;
+        private Ps5ManagerView _sidebarPs5View;
 
         public override Guid Id
         {
@@ -437,7 +439,8 @@ namespace PlayniteToolkit
                 mergeSidebar.Icon = CreateMergeSidebarIcon();
                 mergeSidebar.Opened = delegate
                 {
-                    return new MergeManagerView(this);
+                    if (_sidebarMergeView == null) _sidebarMergeView = new MergeManagerView(this);
+                    return _sidebarMergeView;
                 };
                 items.Add(mergeSidebar);
             }
@@ -450,7 +453,8 @@ namespace PlayniteToolkit
                 ps5Sidebar.Icon = CreatePs5SidebarIcon();
                 ps5Sidebar.Opened = delegate
                 {
-                    return new Ps5ManagerView(this);
+                    if (_sidebarPs5View == null) _sidebarPs5View = new Ps5ManagerView(this);
+                    return _sidebarPs5View;
                 };
                 items.Add(ps5Sidebar);
             }

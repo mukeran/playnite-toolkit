@@ -7,7 +7,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using Playnite.SDK;
 using Playnite.SDK.Models;
@@ -16,10 +19,78 @@ namespace PlayniteToolkit
 {
     public sealed class Ps5ManagerView : UserControl
     {
+        public sealed class InstalledRowVm
+        {
+            public string SearchBlob { get; set; }
+            public string DriveKey { get; set; }
+            public string Title { get; set; }
+            public string Subtitle { get; set; }
+            public string SizeText { get; set; }
+            public string StorageLabel { get; set; }
+            public Brush StorageBg { get; set; }
+            public Brush StorageFg { get; set; }
+            public Visibility StorageVisibility { get; set; }
+            public string DiscLabel { get; set; }
+            public Brush DiscBg { get; set; }
+            public Brush DiscFg { get; set; }
+            public Visibility DiscVisibility { get; set; }
+            public string SyncLabel { get; set; }
+            public Brush SyncBg { get; set; }
+            public Brush SyncFg { get; set; }
+            public Visibility CloudVisibility { get; set; }
+            public Visibility LocateVisibility { get; set; }
+            public Brush RowBg { get; set; }
+            public Brush BorderBrush { get; set; }
+            public Brush TextPrimary { get; set; }
+            public Brush TextMuted { get; set; }
+            public Brush AccentBrush { get; set; }
+            public Brush DangerFg { get; set; }
+            public Brush DangerBorder { get; set; }
+            public ICommand LaunchCommand { get; set; }
+            public ICommand DeleteCommand { get; set; }
+            public ICommand LocateCommand { get; set; }
+        }
+
+        public sealed class QueueRowVm
+        {
+            public string Title { get; set; }
+            public string Subtitle { get; set; }
+            public string StatusText { get; set; }
+            public Brush StatusBg { get; set; }
+            public Brush StatusFg { get; set; }
+            public Brush RowBg { get; set; }
+            public Brush BorderBrush { get; set; }
+            public Brush TextPrimary { get; set; }
+            public Brush TextMuted { get; set; }
+        }
+
+        public sealed class UninstalledRowVm
+        {
+            public string SearchBlob { get; set; }
+            public string Title { get; set; }
+            public string Subtitle { get; set; }
+            public Brush SubtitleFg { get; set; }
+            public string ActionText { get; set; }
+            public FontWeight ActionWeight { get; set; }
+            public Thickness ActionBorderThickness { get; set; }
+            public Brush ActionBorderBrush { get; set; }
+            public Brush RowBg { get; set; }
+            public Brush BorderBrush { get; set; }
+            public Brush TextPrimary { get; set; }
+            public ICommand DownloadCommand { get; set; }
+        }
+
+        private static DataTemplate _installedTemplate;
+        private static DataTemplate _queueTemplate;
+        private static DataTemplate _uninstalledTemplate;
+
         private readonly PlayniteToolkitPlugin _plugin;
         private readonly Ps5Service _service;
         private readonly IPlayniteAPI _api;
-        private readonly CancellationTokenSource _viewCts = new CancellationTokenSource();
+
+        private CancellationTokenSource _viewCts;
+        private DateTime _lastAutoRefreshUtc = DateTime.MinValue;
+        private bool _isRefreshing;
 
         private ComboBox _cmbDevices;
         private TextBlock _txtSummary;
@@ -27,24 +98,27 @@ namespace PlayniteToolkit
         private Border _lanPill;
         private TextBlock _txtLanStatus;
         private TextBlock _txtFeedback;
+        private TabControl _tabs;
 
-        // Tab 1: Installed on PS5
+        // Tab 0: Installed
         private ComboBox _cmbStorageFilter;
         private TextBox _txtInstalledFilter;
-        private StackPanel _installedListPanel;
+        private ItemsControl _installedList;
+        private Border _installedEmpty;
         private TextBlock _txtInstalledCount;
 
-        // Tab 2: Remote downloads
+        // Tab 1: Downloads
         private StackPanel _activeDownloadsPanel;
-        private StackPanel _remoteQueuePanel;
+        private ItemsControl _remoteQueueList;
+        private Border _remoteQueueEmpty;
 
-        // Tab 3: Uninstalled library
+        // Tab 2: Uninstalled
         private TextBox _txtLibraryFilter;
-        private StackPanel _uninstalledListPanel;
+        private ItemsControl _uninstalledList;
+        private Border _uninstalledEmpty;
         private TextBlock _txtLibraryCount;
-        private Dictionary<string, Ps5EntitlementEntry> _entitlements = new Dictionary<string, Ps5EntitlementEntry>(StringComparer.OrdinalIgnoreCase);
 
-        // Tab 4: LAN & Remote Play config
+        // Tab 3: Config
         private TextBox _txtLanIp;
         private PasswordBox _pwdLanCred;
         private TextBlock _txtLanCredStatus;
@@ -56,8 +130,19 @@ namespace PlayniteToolkit
         private CheckBox _chkWakeBeforeRp;
 
         private bool _isPopulatingDevices;
+        private readonly bool[] _tabDirty = new bool[] { true, true, true };
         private List<Ps5DeviceInfo> _devices = new List<Ps5DeviceInfo>();
         private List<Ps5DownloadItem> _remoteQueue = new List<Ps5DownloadItem>();
+        private Dictionary<string, Ps5EntitlementEntry> _entitlements = new Dictionary<string, Ps5EntitlementEntry>(StringComparer.OrdinalIgnoreCase);
+
+        // Cached Playnite PSN maps so typing in search NEVER scans Database.Games
+        private Dictionary<string, Game> _cachedPlaynitePsnByTitleId = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
+        private List<Game> _cachedPsnGames = new List<Game>();
+        private List<InstalledRowVm> _allInstalledRows = new List<InstalledRowVm>();
+        private List<UninstalledRowVm> _allUninstalledRows = new List<UninstalledRowVm>();
+
+        private DispatcherTimer _installedFilterTimer;
+        private DispatcherTimer _libraryFilterTimer;
 
         public Ps5ManagerView(PlayniteToolkitPlugin plugin)
         {
@@ -66,51 +151,84 @@ namespace PlayniteToolkit
             _api = plugin != null ? plugin.PlayniteApi : null;
 
             Background = Brushes.Transparent;
+
+            _installedFilterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(140) };
+            _installedFilterTimer.Tick += delegate
+            {
+                _installedFilterTimer.Stop();
+                ApplyInstalledFilter();
+            };
+
+            _libraryFilterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+            _libraryFilterTimer.Tick += delegate
+            {
+                _libraryFilterTimer.Stop();
+                ApplyUninstalledFilter();
+            };
+
             BuildUi();
+
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            if (_viewCts != null)
+            {
+                try { _viewCts.Cancel(); _viewCts.Dispose(); } catch { }
+            }
+            _viewCts = new CancellationTokenSource();
 
             if (_service != null)
             {
+                _service.StateChanged -= OnServiceStateChanged;
                 _service.StateChanged += OnServiceStateChanged;
             }
 
-            Loaded += delegate
+            RebuildPlaynitePsnCache();
+            LoadConfigFields();
+            RenderHeaderAndActiveTab();
+
+            // Avoid re-hitting PSN on every quick sidebar tab switch; auto-refresh if stale (>45s) or empty
+            bool isStale = _devices.Count == 0 || (DateTime.UtcNow - _lastAutoRefreshUtc).TotalSeconds > 45.0;
+            if (isStale)
             {
-                LoadConfigFields();
-                RenderCachedState();
                 RefreshAllAsync(false);
-            };
-            Unloaded += delegate
+            }
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            _installedFilterTimer.Stop();
+            _libraryFilterTimer.Stop();
+            if (_service != null) _service.StateChanged -= OnServiceStateChanged;
+            if (_viewCts != null)
             {
-                if (_service != null)
-                {
-                    _service.StateChanged -= OnServiceStateChanged;
-                }
-                try { _viewCts.Cancel(); } catch { }
-            };
+                try { _viewCts.Cancel(); _viewCts.Dispose(); } catch { }
+                _viewCts = null;
+            }
         }
 
         private void OnServiceStateChanged(object sender, EventArgs e)
         {
-            if (Dispatcher != null && !Dispatcher.CheckAccess())
+            RunOnUi(delegate
             {
-                Dispatcher.BeginInvoke(new Action(RenderCachedState));
-            }
-            else
-            {
-                RenderCachedState();
-            }
+                RebuildPlaynitePsnCache();
+                RenderHeaderAndActiveTab();
+            });
         }
 
         private void BuildUi()
         {
+            EnsureTemplates();
+
             var root = new DockPanel { Margin = new Thickness(14, 12, 14, 10) };
 
-            // Top console control bar
             Border headerCard = BuildHeaderCard();
             DockPanel.SetDock(headerCard, Dock.Top);
             root.Children.Add(headerCard);
 
-            // Compact bottom status bar
             var footer = new Border
             {
                 BorderBrush = ToolkitUi.GetDividerBrush(),
@@ -125,15 +243,90 @@ namespace PlayniteToolkit
             DockPanel.SetDock(footer, Dock.Bottom);
             root.Children.Add(footer);
 
-            // Native Playnite TabControl
-            TabControl tabs = ToolkitUi.CreateTabControl();
-            tabs.Items.Add(new TabItem { Header = "已安装 (SSD)", Content = BuildInstalledTab() });
-            tabs.Items.Add(new TabItem { Header = "下载队列", Content = BuildDownloadsTab() });
-            tabs.Items.Add(new TabItem { Header = "未安装库", Content = BuildUninstalledTab() });
-            tabs.Items.Add(new TabItem { Header = "连接与串流", Content = BuildConfigTab() });
+            _tabs = ToolkitUi.CreateTabControl();
+            _tabs.SelectionChanged += delegate(object s, SelectionChangedEventArgs args)
+            {
+                if (!ReferenceEquals(args.OriginalSource, _tabs)) return;
+                RenderActiveTabIfDirty();
+            };
 
-            root.Children.Add(tabs);
+            _tabs.Items.Add(new TabItem { Header = "已安装 (SSD)", Content = BuildInstalledTab() });
+            _tabs.Items.Add(new TabItem { Header = "下载队列", Content = BuildDownloadsTab() });
+            _tabs.Items.Add(new TabItem { Header = "未安装库", Content = BuildUninstalledTab() });
+            _tabs.Items.Add(new TabItem { Header = "连接与串流", Content = BuildConfigTab() });
+
+            root.Children.Add(_tabs);
             Content = root;
+        }
+
+        private static void EnsureTemplates()
+        {
+            if (_installedTemplate == null)
+            {
+                const string instXaml =
+                    "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>" +
+                    "  <Border Background='{Binding RowBg}' BorderBrush='{Binding BorderBrush}' BorderThickness='1' CornerRadius='4' Padding='10,6' Margin='0,0,6,4'>" +
+                    "    <DockPanel LastChildFill='True'>" +
+                    "      <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>" +
+                    "        <TextBlock Text='{Binding SizeText}' Foreground='{Binding TextPrimary}' FontWeight='SemiBold' FontSize='12' VerticalAlignment='Center' Margin='0,0,8,0'/>" +
+                    "        <Border Background='{Binding StorageBg}' CornerRadius='3' Padding='6,2' Margin='0,0,5,0' VerticalAlignment='Center' Visibility='{Binding StorageVisibility}'>" +
+                    "          <TextBlock Text='{Binding StorageLabel}' Foreground='{Binding StorageFg}' FontSize='11'/>" +
+                    "        </Border>" +
+                    "        <Border Background='{Binding DiscBg}' CornerRadius='3' Padding='5,2' Margin='0,0,5,0' VerticalAlignment='Center' Visibility='{Binding DiscVisibility}'>" +
+                    "          <TextBlock Text='{Binding DiscLabel}' Foreground='{Binding DiscFg}' FontSize='11'/>" +
+                    "        </Border>" +
+                    "        <Border Background='{Binding SyncBg}' CornerRadius='3' Padding='6,2' Margin='0,0,8,0' VerticalAlignment='Center'>" +
+                    "          <TextBlock Text='{Binding SyncLabel}' Foreground='{Binding SyncFg}' FontSize='11'/>" +
+                    "        </Border>" +
+                    "        <Button Content='启动' Command='{Binding LaunchCommand}' Visibility='{Binding CloudVisibility}' FontWeight='SemiBold' BorderThickness='1' BorderBrush='{Binding AccentBrush}' Padding='8,3' FontSize='11.5' Margin='0,0,5,0' Cursor='Hand' ToolTip='通过 PSN 云端在主机上启动'/>" +
+                    "        <Button Content='卸载' Command='{Binding DeleteCommand}' Visibility='{Binding CloudVisibility}' Foreground='{Binding DangerFg}' BorderBrush='{Binding DangerBorder}' BorderThickness='1' Padding='8,3' FontSize='11.5' Margin='0,0,5,0' Cursor='Hand' ToolTip='通过 PSN 云端从主机 SSD 卸载（保留存档）'/>" +
+                    "        <Button Content='定位' Command='{Binding LocateCommand}' Visibility='{Binding LocateVisibility}' Padding='8,3' FontSize='11.5' Cursor='Hand'/>" +
+                    "      </StackPanel>" +
+                    "      <StackPanel VerticalAlignment='Center' Margin='0,0,12,0'>" +
+                    "        <TextBlock Text='{Binding Title}' Foreground='{Binding TextPrimary}' FontSize='12.5' FontWeight='Medium' TextTrimming='CharacterEllipsis'/>" +
+                    "        <TextBlock Text='{Binding Subtitle}' Foreground='{Binding TextMuted}' FontSize='11' TextTrimming='CharacterEllipsis'/>" +
+                    "      </StackPanel>" +
+                    "    </DockPanel>" +
+                    "  </Border>" +
+                    "</DataTemplate>";
+                _installedTemplate = (DataTemplate)XamlReader.Parse(instXaml);
+            }
+
+            if (_queueTemplate == null)
+            {
+                const string qXaml =
+                    "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>" +
+                    "  <Border Background='{Binding RowBg}' BorderBrush='{Binding BorderBrush}' BorderThickness='1' CornerRadius='4' Padding='10,6' Margin='0,0,6,4'>" +
+                    "    <DockPanel LastChildFill='True'>" +
+                    "      <Border DockPanel.Dock='Right' Background='{Binding StatusBg}' CornerRadius='3' Padding='7,2' VerticalAlignment='Center'>" +
+                    "        <TextBlock Text='{Binding StatusText}' Foreground='{Binding StatusFg}' FontSize='11'/>" +
+                    "      </Border>" +
+                    "      <StackPanel VerticalAlignment='Center' Margin='0,0,10,0'>" +
+                    "        <TextBlock Text='{Binding Title}' Foreground='{Binding TextPrimary}' FontSize='12.5' TextTrimming='CharacterEllipsis'/>" +
+                    "        <TextBlock Text='{Binding Subtitle}' Foreground='{Binding TextMuted}' FontSize='11' TextTrimming='CharacterEllipsis'/>" +
+                    "      </StackPanel>" +
+                    "    </DockPanel>" +
+                    "  </Border>" +
+                    "</DataTemplate>";
+                _queueTemplate = (DataTemplate)XamlReader.Parse(qXaml);
+            }
+
+            if (_uninstalledTemplate == null)
+            {
+                const string unXaml =
+                    "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>" +
+                    "  <Border Background='{Binding RowBg}' BorderBrush='{Binding BorderBrush}' BorderThickness='1' CornerRadius='4' Padding='10,6' Margin='0,0,6,4'>" +
+                    "    <DockPanel LastChildFill='True'>" +
+                    "      <Button DockPanel.Dock='Right' Content='{Binding ActionText}' Command='{Binding DownloadCommand}' FontWeight='{Binding ActionWeight}' BorderThickness='{Binding ActionBorderThickness}' BorderBrush='{Binding ActionBorderBrush}' Padding='8,3' FontSize='11.5' Cursor='Hand'/>" +
+                    "      <StackPanel VerticalAlignment='Center' Margin='0,0,10,0'>" +
+                    "        <TextBlock Text='{Binding Title}' Foreground='{Binding TextPrimary}' FontSize='12.5' TextTrimming='CharacterEllipsis'/>" +
+                    "        <TextBlock Text='{Binding Subtitle}' Foreground='{Binding SubtitleFg}' FontSize='11' TextTrimming='CharacterEllipsis'/>" +
+                    "      </StackPanel>" +
+                    "    </DockPanel>" +
+                    "  </Border>" +
+                    "</DataTemplate>";
+                _uninstalledTemplate = (DataTemplate)XamlReader.Parse(unXaml);
+            }
         }
 
         private Border BuildHeaderCard()
@@ -161,12 +354,7 @@ namespace PlayniteToolkit
             lblHost.Margin = new Thickness(0, 0, 6, 4);
             actionRow.Children.Add(lblHost);
 
-            _cmbDevices = new ComboBox
-            {
-                Width = 210,
-                Margin = new Thickness(0, 0, 8, 4),
-                VerticalAlignment = VerticalAlignment.Center
-            };
+            _cmbDevices = new ComboBox { Width = 210, Margin = new Thickness(0, 0, 8, 4), VerticalAlignment = VerticalAlignment.Center };
             _cmbDevices.SelectionChanged += OnSelectedDeviceChanged;
             actionRow.Children.Add(_cmbDevices);
 
@@ -202,21 +390,20 @@ namespace PlayniteToolkit
             DockPanel.SetDock(_txtInstalledCount, Dock.Left);
 
             Grid searchGrid = ToolkitUi.CreateSearchInput("筛选游戏名或 TitleId...", 210, out _txtInstalledFilter);
-            _txtInstalledFilter.TextChanged += delegate { RenderInstalledList(); };
+            _txtInstalledFilter.TextChanged += delegate
+            {
+                _installedFilterTimer.Stop();
+                _installedFilterTimer.Start();
+            };
             DockPanel.SetDock(searchGrid, Dock.Right);
 
-            _cmbStorageFilter = new ComboBox
-            {
-                Width = 124,
-                Margin = new Thickness(0, 0, 8, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
+            _cmbStorageFilter = new ComboBox { Width = 124, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = "全部存储", Tag = "all" });
             _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = "机身 SSD", Tag = "embedded" });
             _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = "M.2 扩展 SSD", Tag = "m2Extended" });
             _cmbStorageFilter.Items.Add(new ComboBoxItem { Content = "外置 USB", Tag = "mounted" });
             _cmbStorageFilter.SelectedIndex = 0;
-            _cmbStorageFilter.SelectionChanged += delegate { RenderInstalledList(); };
+            _cmbStorageFilter.SelectionChanged += delegate { ApplyInstalledFilter(); };
             DockPanel.SetDock(_cmbStorageFilter, Dock.Right);
 
             bar.Children.Add(_txtInstalledCount);
@@ -225,22 +412,25 @@ namespace PlayniteToolkit
             DockPanel.SetDock(bar, Dock.Top);
             dock.Children.Add(bar);
 
-            _installedListPanel = new StackPanel();
-            dock.Children.Add(new ScrollViewer
-            {
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = _installedListPanel
-            });
+            var listGrid = new Grid();
+            _installedList = ToolkitUi.CreateVirtualizedList(_installedTemplate);
+            _installedEmpty = ToolkitUi.CreateEmptyState("暂无已安装游戏数据，请点击顶部「刷新状态」。");
+            _installedEmpty.VerticalAlignment = VerticalAlignment.Top;
+            _installedEmpty.Visibility = Visibility.Collapsed;
+            listGrid.Children.Add(_installedList);
+            listGrid.Children.Add(_installedEmpty);
+            dock.Children.Add(listGrid);
             return dock;
         }
 
         private UIElement BuildDownloadsTab()
         {
-            var stack = new StackPanel { Margin = new Thickness(2, 8, 6, 4) };
+            var dock = new DockPanel { Margin = new Thickness(2, 8, 2, 2) };
 
-            stack.Children.Add(ToolkitUi.CreateSectionHeading("当前活跃远程下载", null));
-            _activeDownloadsPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-            stack.Children.Add(_activeDownloadsPanel);
+            var topStack = new StackPanel();
+            topStack.Children.Add(ToolkitUi.CreateSectionHeading("当前活跃远程下载", null));
+            _activeDownloadsPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+            topStack.Children.Add(_activeDownloadsPanel);
 
             var queueHeader = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
             Button btnRefreshQ = ToolkitUi.CreateButton("刷新队列", ToolkitButtonTone.Default, true);
@@ -248,16 +438,21 @@ namespace PlayniteToolkit
             DockPanel.SetDock(btnRefreshQ, Dock.Right);
             queueHeader.Children.Add(btnRefreshQ);
             queueHeader.Children.Add(ToolkitUi.CreateSectionHeading("PSN 云端下载队列与历史", null));
-            stack.Children.Add(queueHeader);
+            topStack.Children.Add(queueHeader);
 
-            _remoteQueuePanel = new StackPanel();
-            stack.Children.Add(_remoteQueuePanel);
+            DockPanel.SetDock(topStack, Dock.Top);
+            dock.Children.Add(topStack);
 
-            return new ScrollViewer
-            {
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = stack
-            };
+            var qGrid = new Grid();
+            _remoteQueueList = ToolkitUi.CreateVirtualizedList(_queueTemplate);
+            _remoteQueueEmpty = ToolkitUi.CreateEmptyState("远程下载队列为空，或点击右上角「刷新队列」。");
+            _remoteQueueEmpty.VerticalAlignment = VerticalAlignment.Top;
+            _remoteQueueEmpty.Visibility = Visibility.Collapsed;
+            qGrid.Children.Add(_remoteQueueList);
+            qGrid.Children.Add(_remoteQueueEmpty);
+            dock.Children.Add(qGrid);
+
+            return dock;
         }
 
         private UIElement BuildUninstalledTab()
@@ -275,7 +470,11 @@ namespace PlayniteToolkit
             DockPanel.SetDock(btnReloadEnt, Dock.Right);
 
             Grid searchGrid = ToolkitUi.CreateSearchInput("搜索未安装游戏或 TitleId...", 220, out _txtLibraryFilter);
-            _txtLibraryFilter.TextChanged += delegate { RenderUninstalledList(); };
+            _txtLibraryFilter.TextChanged += delegate
+            {
+                _libraryFilterTimer.Stop();
+                _libraryFilterTimer.Start();
+            };
             DockPanel.SetDock(searchGrid, Dock.Right);
 
             bar.Children.Add(_txtLibraryCount);
@@ -284,12 +483,14 @@ namespace PlayniteToolkit
             DockPanel.SetDock(bar, Dock.Top);
             dock.Children.Add(bar);
 
-            _uninstalledListPanel = new StackPanel();
-            dock.Children.Add(new ScrollViewer
-            {
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = _uninstalledListPanel
-            });
+            var listGrid = new Grid();
+            _uninstalledList = ToolkitUi.CreateVirtualizedList(_uninstalledTemplate);
+            _uninstalledEmpty = ToolkitUi.CreateEmptyState("暂无未安装的 PS5/PS4 游戏。");
+            _uninstalledEmpty.VerticalAlignment = VerticalAlignment.Top;
+            _uninstalledEmpty.Visibility = Visibility.Collapsed;
+            listGrid.Children.Add(_uninstalledList);
+            listGrid.Children.Add(_uninstalledEmpty);
+            dock.Children.Add(listGrid);
             return dock;
         }
 
@@ -297,7 +498,6 @@ namespace PlayniteToolkit
         {
             var stack = new StackPanel { Margin = new Thickness(2, 8, 8, 8) };
 
-            // Card 1: LAN Wake
             var lanBody = new StackPanel();
             lanBody.Children.Add(ToolkitUi.CreateSectionHeading(
                 "局域网唤醒 (UDP 9302 备用通道)",
@@ -322,7 +522,6 @@ namespace PlayniteToolkit
             lanBody.Children.Add(lanForm);
             stack.Children.Add(ToolkitUi.CreateCard(lanBody));
 
-            // Card 2: Play Mode & Remote Play
             var rpBody = new StackPanel();
             rpBody.Children.Add(ToolkitUi.CreateSectionHeading(
                 "游玩动作与串流客户端",
@@ -377,7 +576,6 @@ namespace PlayniteToolkit
             rpBody.Children.Add(_chkWakeBeforeRp);
             stack.Children.Add(ToolkitUi.CreateCard(rpBody));
 
-            // Card 3: PSN Auth Override
             var authBody = new StackPanel();
             authBody.Children.Add(ToolkitUi.CreateSectionHeading(
                 "PSN 鉴权来源",
@@ -394,7 +592,6 @@ namespace PlayniteToolkit
             authBody.Children.Add(authForm);
             stack.Children.Add(ToolkitUi.CreateCard(authBody));
 
-            // Save / Reset Bar
             var btnRow = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
             Button btnSaveCfg = ToolkitUi.CreateButton("保存配置", ToolkitButtonTone.Primary, false);
             btnSaveCfg.Margin = new Thickness(0, 0, 8, 4);
@@ -431,11 +628,7 @@ namespace PlayniteToolkit
             btnRow.Children.Add(btnClearNpsso);
             stack.Children.Add(btnRow);
 
-            return new ScrollViewer
-            {
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = stack
-            };
+            return new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = stack };
         }
 
         private static Grid CreateTwoColumnForm()
@@ -462,6 +655,59 @@ namespace PlayniteToolkit
             Grid.SetRow(wrap, rowIdx);
             Grid.SetColumn(wrap, 1);
             grid.Children.Add(wrap);
+        }
+
+        private void RebuildPlaynitePsnCache()
+        {
+            var map = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
+            var list = new List<Game>();
+            if (_api != null && _api.Database != null && _api.Database.Games != null)
+            {
+                foreach (Game g in _api.Database.Games)
+                {
+                    if (Ps5Service.IsSupportedPsnConsoleGame(g))
+                    {
+                        string key = g.GameId.Trim();
+                        if (!map.ContainsKey(key)) map[key] = g;
+                        list.Add(g);
+                    }
+                }
+            }
+            list.Sort(delegate(Game a, Game b)
+            {
+                return string.Compare(a.Name ?? string.Empty, b.Name ?? string.Empty, StringComparison.CurrentCultureIgnoreCase);
+            });
+            _cachedPlaynitePsnByTitleId = map;
+            _cachedPsnGames = list;
+        }
+
+        private void MarkTabsDirty()
+        {
+            _tabDirty[0] = true;
+            _tabDirty[1] = true;
+            _tabDirty[2] = true;
+        }
+
+        private void RenderHeaderAndActiveTab()
+        {
+            if (_service == null) return;
+            _devices = _service.GetCachedDevicesSnapshot();
+            PopulateDeviceCombo();
+            RenderLanPill(_service.GetCachedLanHost());
+            MarkTabsDirty();
+            RenderActiveTabIfDirty();
+        }
+
+        private void RenderActiveTabIfDirty()
+        {
+            if (_tabs == null) return;
+            int idx = _tabs.SelectedIndex;
+            if (idx < 0 || idx >= _tabDirty.Length || !_tabDirty[idx]) return;
+            _tabDirty[idx] = false;
+
+            if (idx == 0) RebuildAndApplyInstalledTab();
+            else if (idx == 1) RenderDownloadsTab();
+            else if (idx == 2) RebuildAndApplyUninstalledTab();
         }
 
         private void LoadConfigFields()
@@ -526,18 +772,6 @@ namespace PlayniteToolkit
             SetFeedback("连接与串流配置已保存。");
         }
 
-        private void RenderCachedState()
-        {
-            if (_service == null) return;
-            _devices = _service.GetCachedDevicesSnapshot();
-            PopulateDeviceCombo();
-            RenderLanPill(_service.GetCachedLanHost());
-            RenderInstalledList();
-            RenderActiveDownloads();
-            RenderRemoteQueue();
-            RenderUninstalledList();
-        }
-
         private void PopulateDeviceCombo()
         {
             _isPopulatingDevices = true;
@@ -549,10 +783,7 @@ namespace PlayniteToolkit
                 for (int i = 0; i < _devices.Count; i++)
                 {
                     _cmbDevices.Items.Add(_devices[i]);
-                    if (selected != null && string.Equals(_devices[i].Duid, selected.Duid, StringComparison.Ordinal))
-                    {
-                        selIdx = i;
-                    }
+                    if (selected != null && string.Equals(_devices[i].Duid, selected.Duid, StringComparison.Ordinal)) selIdx = i;
                 }
                 if (selIdx >= 0) _cmbDevices.SelectedIndex = selIdx;
 
@@ -635,7 +866,8 @@ namespace PlayniteToolkit
             _plugin.Settings.SelectedPs5DeviceName = dev.DeviceName;
             _plugin.PersistSettingsWithoutReapply();
 
-            RenderInstalledList();
+            MarkTabsDirty();
+            RenderActiveTabIfDirty();
             RefreshRemoteQueueAsync();
         }
 
@@ -647,134 +879,252 @@ namespace PlayniteToolkit
                 return;
             }
 
-            ToolkitPillTone tone = host.IsAwake
-                ? ToolkitPillTone.Success
-                : (host.IsStandby ? ToolkitPillTone.Warning : ToolkitPillTone.Neutral);
+            ToolkitPillTone tone = host.IsAwake ? ToolkitPillTone.Success : (host.IsStandby ? ToolkitPillTone.Warning : ToolkitPillTone.Neutral);
             string name = string.IsNullOrWhiteSpace(host.HostName) ? host.HostType : host.HostName;
             ToolkitUi.UpdateStatusPill(_lanPill, _txtLanStatus, string.Format("LAN {0} ({1}) · {2}", name, host.IpAddress, host.PowerStateText), tone);
         }
 
-        private void RenderInstalledList()
+        private void RebuildAndApplyInstalledTab()
         {
-            _installedListPanel.Children.Clear();
+            ToolkitThemePalette p = ToolkitUi.GetPalette();
             Ps5DeviceInfo dev = _service != null ? _service.ResolveSelectedDevice(_devices) : null;
-            if (dev == null || dev.InstalledGames == null || dev.InstalledGames.Count == 0)
+            var rows = new List<InstalledRowVm>();
+
+            if (dev != null && dev.InstalledGames != null && dev.InstalledGames.Count > 0)
             {
-                _txtInstalledCount.Text = "已安装：0 款";
-                _installedListPanel.Children.Add(ToolkitUi.CreateEmptyState("暂无已安装游戏数据，请点击顶部「刷新状态」。"));
-                return;
+                List<Ps5InstalledGame> sorted = dev.InstalledGames
+                    .Where(g => g != null)
+                    .OrderByDescending(g => g.InstallationSizeBytes)
+                    .ToList();
+
+                for (int i = 0; i < sorted.Count; i++)
+                {
+                    Ps5InstalledGame ig = sorted[i];
+                    Game matchedGame;
+                    bool inPlaynite = _cachedPlaynitePsnByTitleId.TryGetValue(ig.TitleId, out matchedGame);
+                    string title = inPlaynite && !string.IsNullOrWhiteSpace(matchedGame.Name) ? matchedGame.Name : ig.DisplayName;
+                    string plats = ig.TargetPlatforms != null && ig.TargetPlatforms.Count > 0
+                        ? string.Join("/", ig.TargetPlatforms.ToArray())
+                        : (ig.TitleId.StartsWith("PPSA", StringComparison.OrdinalIgnoreCase) ? "PS5" : "PS4");
+                    string verPart = !string.IsNullOrWhiteSpace(ig.InstalledVersion) ? (" · v" + ig.InstalledVersion) : string.Empty;
+
+                    bool hasStorage = !string.IsNullOrWhiteSpace(ig.StorageLocation);
+                    bool isM2 = string.Equals(ig.StorageLocation, "m2Extended", StringComparison.OrdinalIgnoreCase);
+                    string discLabel = Ps5FormatHelper.TranslateDiscStatus(ig.DiscStatus);
+                    bool discIn = string.Equals(ig.DiscStatus, "available", StringComparison.OrdinalIgnoreCase);
+
+                    Ps5InstalledGame capturedIg = ig;
+                    string capturedTitle = title;
+                    Guid targetId = inPlaynite ? matchedGame.Id : Guid.Empty;
+
+                    rows.Add(new InstalledRowVm
+                    {
+                        SearchBlob = (title + " " + ig.DisplayName + " " + ig.TitleId).ToLowerInvariant(),
+                        DriveKey = ig.EffectiveStorageLocation,
+                        Title = title,
+                        Subtitle = ig.TitleId + " · " + plats + verPart,
+                        SizeText = Ps5FormatHelper.FormatBytes(ig.InstallationSizeBytes),
+                        StorageLabel = ig.StorageLabel,
+                        StorageBg = isM2 ? p.PillWarningBg : p.PillNeutralBg,
+                        StorageFg = isM2 ? p.Warning : p.TextMuted,
+                        StorageVisibility = hasStorage ? Visibility.Visible : Visibility.Collapsed,
+                        DiscLabel = discLabel,
+                        DiscBg = discIn ? p.PillSuccessBg : p.PillNeutralBg,
+                        DiscFg = discIn ? p.Success : p.TextMuted,
+                        DiscVisibility = string.IsNullOrEmpty(discLabel) ? Visibility.Collapsed : Visibility.Visible,
+                        SyncLabel = inPlaynite ? (matchedGame.IsInstalled ? "已同步" : "待同步") : (string.Equals(ig.DisplayLocationSpace, "media", StringComparison.OrdinalIgnoreCase) ? "媒体" : "非本库"),
+                        SyncBg = inPlaynite ? p.PillSuccessBg : p.PillNeutralBg,
+                        SyncFg = inPlaynite ? p.Success : p.TextMuted,
+                        CloudVisibility = dev.SupportsCloudCommands ? Visibility.Visible : Visibility.Collapsed,
+                        LocateVisibility = (inPlaynite && _api != null && _api.MainView != null) ? Visibility.Visible : Visibility.Collapsed,
+                        RowBg = p.Row,
+                        BorderBrush = p.Border,
+                        TextPrimary = p.TextPrimary,
+                        TextMuted = p.TextMuted,
+                        AccentBrush = p.Accent,
+                        DangerFg = p.Danger,
+                        DangerBorder = p.DangerBorder,
+                        LaunchCommand = new ToolkitRelayCommand(delegate { RunLaunchInstalledTitleAsync(capturedIg, capturedTitle); }),
+                        DeleteCommand = new ToolkitRelayCommand(delegate { RunDeleteInstalledTitleAsync(capturedIg, capturedTitle); }),
+                        LocateCommand = new ToolkitRelayCommand(delegate
+                        {
+                            try { if (targetId != Guid.Empty && _api != null && _api.MainView != null) _api.MainView.SelectGame(targetId); } catch { }
+                        })
+                    });
+                }
             }
 
-            Dictionary<string, Game> playniteByTitleId = BuildPlaynitePsnMap();
-            string filter = (_txtInstalledFilter.Text ?? string.Empty).Trim();
+            _allInstalledRows = rows;
+            ApplyInstalledFilter();
+        }
+
+        private void ApplyInstalledFilter()
+        {
+            Ps5DeviceInfo dev = _service != null ? _service.ResolveSelectedDevice(_devices) : null;
+            string filter = _txtInstalledFilter != null ? (_txtInstalledFilter.Text ?? string.Empty).Trim().ToLowerInvariant() : string.Empty;
             ComboBoxItem selStorage = _cmbStorageFilter != null ? (_cmbStorageFilter.SelectedItem as ComboBoxItem) : null;
             string driveFilter = (selStorage != null && selStorage.Tag is string) ? (string)selStorage.Tag : "all";
 
-            List<Ps5InstalledGame> items = dev.InstalledGames
-                .Where(g => g != null
-                    && (driveFilter == "all" || string.Equals(g.EffectiveStorageLocation, driveFilter, StringComparison.OrdinalIgnoreCase))
-                    && (string.IsNullOrEmpty(filter)
-                        || (g.TitleId != null && g.TitleId.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
-                        || (g.DisplayName != null && g.DisplayName.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
-                        || (playniteByTitleId.ContainsKey(g.TitleId) && playniteByTitleId[g.TitleId].Name != null && playniteByTitleId[g.TitleId].Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)))
-                .OrderByDescending(g => g.InstallationSizeBytes)
-                .ToList();
+            List<InstalledRowVm> filtered = _allInstalledRows.Where(r =>
+                (driveFilter == "all" || string.Equals(r.DriveKey, driveFilter, StringComparison.OrdinalIgnoreCase)) &&
+                (string.IsNullOrEmpty(filter) || (r.SearchBlob != null && r.SearchBlob.IndexOf(filter, StringComparison.Ordinal) >= 0))).ToList();
 
-            _txtInstalledCount.Text = string.Format(
-                "显示 {0} / {1} 项 · 共 {2}",
-                items.Count,
-                dev.InstalledGames.Count,
-                Ps5FormatHelper.FormatBytes(dev.TotalInstalledBytes));
+            _installedList.ItemsSource = filtered;
+            _installedEmpty.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _txtInstalledCount.Text = dev != null
+                ? string.Format("显示 {0} / {1} 项 · 共 {2}", filtered.Count, _allInstalledRows.Count, Ps5FormatHelper.FormatBytes(dev.TotalInstalledBytes))
+                : "已安装：0 款";
+        }
 
-            for (int i = 0; i < items.Count; i++)
+        private void RenderDownloadsTab()
+        {
+            // Active downloads (typically 0..3 items)
+            _activeDownloadsPanel.Children.Clear();
+            List<Ps5ActiveDownloadState> active = _service != null ? _service.GetActiveDownloadsSnapshot() : new List<Ps5ActiveDownloadState>();
+            if (active.Count == 0)
             {
-                Ps5InstalledGame ig = items[i];
-                Game matchedGame;
-                bool inPlaynite = playniteByTitleId.TryGetValue(ig.TitleId, out matchedGame);
-
-                var row = new DockPanel();
-                var rightStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-
-                var sizeTxt = ToolkitUi.CreateLabel(Ps5FormatHelper.FormatBytes(ig.InstallationSizeBytes), false);
-                sizeTxt.FontWeight = FontWeights.SemiBold;
-                sizeTxt.FontSize = 12;
-                sizeTxt.Margin = new Thickness(0, 0, 8, 0);
-                rightStack.Children.Add(sizeTxt);
-
-                if (!string.IsNullOrWhiteSpace(ig.StorageLocation))
-                {
-                    bool isM2 = string.Equals(ig.StorageLocation, "m2Extended", StringComparison.OrdinalIgnoreCase);
-                    rightStack.Children.Add(ToolkitUi.CreateBadge(
-                        ig.StorageLabel,
-                        isM2 ? ToolkitPillTone.Warning : ToolkitPillTone.Neutral,
-                        FontWeights.Normal,
-                        new Thickness(0, 0, 5, 0)));
-                }
-
-                string discLabel = Ps5FormatHelper.TranslateDiscStatus(ig.DiscStatus);
-                if (!string.IsNullOrEmpty(discLabel))
-                {
-                    bool discIn = string.Equals(ig.DiscStatus, "available", StringComparison.OrdinalIgnoreCase);
-                    rightStack.Children.Add(ToolkitUi.CreateBadge(
-                        discLabel,
-                        discIn ? ToolkitPillTone.Success : ToolkitPillTone.Neutral,
-                        FontWeights.Normal,
-                        new Thickness(0, 0, 5, 0)));
-                }
-
-                rightStack.Children.Add(ToolkitUi.CreateBadge(
-                    inPlaynite ? (matchedGame.IsInstalled ? "已同步" : "待同步") : (string.Equals(ig.DisplayLocationSpace, "media", StringComparison.OrdinalIgnoreCase) ? "媒体" : "非本库"),
-                    inPlaynite ? ToolkitPillTone.Success : ToolkitPillTone.Neutral,
-                    FontWeights.Normal,
-                    new Thickness(0, 0, 8, 0)));
-
-                Ps5InstalledGame capturedIg = ig;
-                string capturedTitle = inPlaynite && !string.IsNullOrWhiteSpace(matchedGame.Name) ? matchedGame.Name : ig.DisplayName;
-
-                if (dev.SupportsCloudCommands)
-                {
-                    Button btnLaunch = ToolkitUi.CreateButton("启动", ToolkitButtonTone.Primary, true);
-                    btnLaunch.Margin = new Thickness(0, 0, 5, 0);
-                    btnLaunch.ToolTip = "通过 PSN 云端在主机上启动";
-                    btnLaunch.Click += delegate { RunLaunchInstalledTitleAsync(capturedIg, capturedTitle); };
-                    rightStack.Children.Add(btnLaunch);
-
-                    Button btnDel = ToolkitUi.CreateButton("卸载", ToolkitButtonTone.Danger, true);
-                    btnDel.Margin = new Thickness(0, 0, 5, 0);
-                    btnDel.ToolTip = "通过 PSN 云端从主机 SSD 卸载（保留存档）";
-                    btnDel.Click += delegate { RunDeleteInstalledTitleAsync(capturedIg, capturedTitle); };
-                    rightStack.Children.Add(btnDel);
-                }
-
-                if (inPlaynite && _api != null && _api.MainView != null)
-                {
-                    Guid targetId = matchedGame.Id;
-                    Button btnSelect = ToolkitUi.CreateButton("定位", ToolkitButtonTone.Default, true);
-                    btnSelect.Click += delegate { try { _api.MainView.SelectGame(targetId); } catch { } };
-                    rightStack.Children.Add(btnSelect);
-                }
-
-                DockPanel.SetDock(rightStack, Dock.Right);
-                row.Children.Add(rightStack);
-
-                var leftStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-                var titleTb = ToolkitUi.CreateLabel(capturedTitle, false);
-                titleTb.FontWeight = FontWeights.Medium;
-                titleTb.TextTrimming = TextTrimming.CharacterEllipsis;
-                leftStack.Children.Add(titleTb);
-
-                string plats = ig.TargetPlatforms != null && ig.TargetPlatforms.Count > 0
-                    ? string.Join("/", ig.TargetPlatforms.ToArray())
-                    : (ig.TitleId.StartsWith("PPSA", StringComparison.OrdinalIgnoreCase) ? "PS5" : "PS4");
-                string verPart = !string.IsNullOrWhiteSpace(ig.InstalledVersion) ? (" · v" + ig.InstalledVersion) : string.Empty;
-                var subTb = ToolkitUi.CreateLabel(ig.TitleId + " · " + plats + verPart, true);
-                subTb.FontSize = 11;
-                subTb.TextTrimming = TextTrimming.CharacterEllipsis;
-                leftStack.Children.Add(subTb);
-                row.Children.Add(leftStack);
-
-                _installedListPanel.Children.Add(ToolkitUi.CreateRow(row));
+                _activeDownloadsPanel.Children.Add(ToolkitUi.CreateMutedHint("当前没有进行中的远程下载任务。"));
             }
+            else
+            {
+                for (int i = 0; i < active.Count; i++)
+                {
+                    Ps5ActiveDownloadState st = active[i];
+                    var stack = new StackPanel();
+                    var top = new DockPanel();
+                    var badge = ToolkitUi.CreateBadge(Ps5FormatHelper.TranslateDownloadStatus(st.Status), ToolkitPillTone.Success);
+                    DockPanel.SetDock(badge, Dock.Right);
+                    top.Children.Add(badge);
+
+                    var nameTb = ToolkitUi.CreateLabel(st.GameName + " (" + st.TitleId + ")", false);
+                    nameTb.FontWeight = FontWeights.SemiBold;
+                    top.Children.Add(nameTb);
+                    stack.Children.Add(top);
+
+                    double pct = st.TotalBytes > 0 ? Math.Min(100.0, (st.DownloadedBytes * 100.0) / st.TotalBytes) : 0;
+                    stack.Children.Add(new ProgressBar
+                    {
+                        Minimum = 0,
+                        Maximum = 100,
+                        Value = pct,
+                        IsIndeterminate = st.TotalBytes <= 0,
+                        Height = 5,
+                        Margin = new Thickness(0, 6, 0, 4)
+                    });
+
+                    string detail = st.TotalBytes > 0
+                        ? string.Format("{0} / {1} ({2:0.0}%) · 剩余 {3} · {4}",
+                            Ps5FormatHelper.FormatBytes(st.DownloadedBytes),
+                            Ps5FormatHelper.FormatBytes(st.TotalBytes),
+                            pct,
+                            Ps5FormatHelper.FormatRemainingSeconds(st.RemainingSeconds),
+                            st.DeviceName)
+                        : ("等待主机回报字节进度... · " + st.DeviceName);
+                    var detTb = ToolkitUi.CreateLabel(detail, true);
+                    detTb.FontSize = 11.5;
+                    stack.Children.Add(detTb);
+                    _activeDownloadsPanel.Children.Add(ToolkitUi.CreateRow(stack));
+                }
+            }
+
+            // Virtualized remote queue list
+            ToolkitThemePalette p = ToolkitUi.GetPalette();
+            var rows = new List<QueueRowVm>(_remoteQueue != null ? _remoteQueue.Count : 0);
+            if (_remoteQueue != null)
+            {
+                for (int i = 0; i < _remoteQueue.Count; i++)
+                {
+                    Ps5DownloadItem item = _remoteQueue[i];
+                    bool isDone = string.Equals(item.Status, "PLAYABLE", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(item.Status, "INSTALLED", StringComparison.OrdinalIgnoreCase);
+                    bool isActive = string.Equals(item.Status, "DOWNLOADING", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(item.Status, "QUEUED", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(item.Status, "INSTALLING", StringComparison.OrdinalIgnoreCase);
+
+                    ToolkitPillTone tone = isDone ? ToolkitPillTone.Success : (isActive ? ToolkitPillTone.Warning : ToolkitPillTone.Neutral);
+                    rows.Add(new QueueRowVm
+                    {
+                        Title = string.IsNullOrWhiteSpace(item.Title) ? item.EntitlementId : item.Title,
+                        Subtitle = item.Platform + " · " + item.EntitlementId + (string.IsNullOrEmpty(item.ReasonCode) ? "" : (" · code=" + item.ReasonCode)),
+                        StatusText = Ps5FormatHelper.TranslateDownloadStatus(item.Status),
+                        StatusBg = p.GetPillBg(tone),
+                        StatusFg = p.GetToneFg(tone),
+                        RowBg = p.Row,
+                        BorderBrush = p.Border,
+                        TextPrimary = p.TextPrimary,
+                        TextMuted = p.TextMuted
+                    });
+                }
+            }
+            _remoteQueueList.ItemsSource = rows;
+            _remoteQueueEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void RebuildAndApplyUninstalledTab()
+        {
+            ToolkitThemePalette p = ToolkitUi.GetPalette();
+            Ps5DeviceInfo dev = _service != null ? _service.ResolveSelectedDevice(_devices) : null;
+            var installedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (dev != null && dev.InstalledGames != null)
+            {
+                for (int i = 0; i < dev.InstalledGames.Count; i++)
+                {
+                    if (!string.IsNullOrEmpty(dev.InstalledGames[i].TitleId)) installedSet.Add(dev.InstalledGames[i].TitleId.Trim());
+                }
+            }
+
+            var rows = new List<UninstalledRowVm>(_cachedPsnGames.Count);
+            int downloadableCount = 0;
+            for (int i = 0; i < _cachedPsnGames.Count; i++)
+            {
+                Game g = _cachedPsnGames[i];
+                string tid = g.GameId.Trim();
+                if (installedSet.Contains(tid)) continue;
+
+                Ps5EntitlementEntry ent;
+                bool hasEnt = _entitlements.TryGetValue(tid, out ent);
+                if (hasEnt) downloadableCount++;
+
+                Game capturedGame = g;
+                Ps5EntitlementEntry capturedEnt = ent;
+                string title = g.Name ?? tid;
+
+                rows.Add(new UninstalledRowVm
+                {
+                    SearchBlob = (title + " " + tid).ToLowerInvariant(),
+                    Title = title,
+                    Subtitle = tid + (hasEnt ? (" · " + ent.Platform + " · " + ent.EntitlementId) : " · 未在缓存授权命中（可刷新授权）"),
+                    SubtitleFg = hasEnt ? p.TextMuted : p.Warning,
+                    ActionText = hasEnt ? "推送下载" : "尝试下载",
+                    ActionWeight = hasEnt ? FontWeights.SemiBold : FontWeights.Normal,
+                    ActionBorderThickness = new Thickness(hasEnt ? 1 : 0),
+                    ActionBorderBrush = hasEnt ? p.Accent : Brushes.Transparent,
+                    RowBg = p.Row,
+                    BorderBrush = p.Border,
+                    TextPrimary = p.TextPrimary,
+                    DownloadCommand = new ToolkitRelayCommand(delegate { TriggerRemoteDownloadFromList(capturedGame, capturedEnt); })
+                });
+            }
+
+            _allUninstalledRows = rows;
+            _txtLibraryCount.Text = string.Format("未安装：{0} 款 · 可推送下载授权：{1} 款", rows.Count, downloadableCount);
+            ApplyUninstalledFilter();
+        }
+
+        private void ApplyUninstalledFilter()
+        {
+            string filter = _txtLibraryFilter != null ? (_txtLibraryFilter.Text ?? string.Empty).Trim().ToLowerInvariant() : string.Empty;
+            List<UninstalledRowVm> filtered = string.IsNullOrEmpty(filter)
+                ? _allUninstalledRows
+                : _allUninstalledRows.Where(r => r.SearchBlob != null && r.SearchBlob.IndexOf(filter, StringComparison.Ordinal) >= 0).ToList();
+
+            _uninstalledList.ItemsSource = filtered;
+            _uninstalledEmpty.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private CancellationToken GetCurrentToken()
+        {
+            return _viewCts != null ? _viewCts.Token : CancellationToken.None;
         }
 
         private void RunLaunchInstalledTitleAsync(Ps5InstalledGame ig, string displayTitle)
@@ -791,7 +1141,7 @@ namespace PlayniteToolkit
             }
 
             SetFeedback("正在通过 PSN 云端在 PS5 上启动《" + displayTitle + "》...");
-            CancellationToken ct = _viewCts.Token;
+            CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 try
@@ -824,7 +1174,7 @@ namespace PlayniteToolkit
             }
 
             SetFeedback("正在从 " + ig.StorageLabel + " 远程卸载《" + displayTitle + "》...");
-            CancellationToken ct = _viewCts.Token;
+            CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 try
@@ -832,7 +1182,8 @@ namespace PlayniteToolkit
                     Ps5CanCommandStatus st = await _service.UninstallGameOnConsoleAsync(ig.TitleId, ig.EffectiveStorageLocation, ct).ConfigureAwait(false);
                     RunOnUi(delegate
                     {
-                        RenderCachedState();
+                        RebuildPlaynitePsnCache();
+                        RenderHeaderAndActiveTab();
                         SetFeedback(st != null && st.IsSucceeded
                             ? ("卸载成功：《" + displayTitle + "》已删除，Playnite 状态与空间已同步。")
                             : ("远程卸载未完成：" + (st != null ? (st.ErrorMessage ?? (st.CommandStatus + " / " + st.CommandResult)) : "未知")));
@@ -843,176 +1194,6 @@ namespace PlayniteToolkit
                     SetFeedbackOnUi("远程卸载失败：" + ex.Message);
                 }
             });
-        }
-
-        private void RenderActiveDownloads()
-        {
-            _activeDownloadsPanel.Children.Clear();
-            List<Ps5ActiveDownloadState> active = _service != null ? _service.GetActiveDownloadsSnapshot() : new List<Ps5ActiveDownloadState>();
-            if (active.Count == 0)
-            {
-                _activeDownloadsPanel.Children.Add(ToolkitUi.CreateMutedHint("当前没有进行中的远程下载任务。"));
-                return;
-            }
-
-            for (int i = 0; i < active.Count; i++)
-            {
-                Ps5ActiveDownloadState st = active[i];
-                var stack = new StackPanel();
-                var top = new DockPanel();
-                var badge = ToolkitUi.CreateBadge(Ps5FormatHelper.TranslateDownloadStatus(st.Status), ToolkitPillTone.Success);
-                DockPanel.SetDock(badge, Dock.Right);
-                top.Children.Add(badge);
-
-                var nameTb = ToolkitUi.CreateLabel(st.GameName + " (" + st.TitleId + ")", false);
-                nameTb.FontWeight = FontWeights.SemiBold;
-                top.Children.Add(nameTb);
-                stack.Children.Add(top);
-
-                double pct = st.TotalBytes > 0 ? Math.Min(100.0, (st.DownloadedBytes * 100.0) / st.TotalBytes) : 0;
-                stack.Children.Add(new ProgressBar
-                {
-                    Minimum = 0,
-                    Maximum = 100,
-                    Value = pct,
-                    IsIndeterminate = st.TotalBytes <= 0,
-                    Height = 5,
-                    Margin = new Thickness(0, 6, 0, 4)
-                });
-
-                string detail = st.TotalBytes > 0
-                    ? string.Format("{0} / {1} ({2:0.0}%) · 剩余 {3} · {4}",
-                        Ps5FormatHelper.FormatBytes(st.DownloadedBytes),
-                        Ps5FormatHelper.FormatBytes(st.TotalBytes),
-                        pct,
-                        Ps5FormatHelper.FormatRemainingSeconds(st.RemainingSeconds),
-                        st.DeviceName)
-                    : ("等待主机回报字节进度... · " + st.DeviceName);
-                var detTb = ToolkitUi.CreateLabel(detail, true);
-                detTb.FontSize = 11.5;
-                stack.Children.Add(detTb);
-                _activeDownloadsPanel.Children.Add(ToolkitUi.CreateRow(stack));
-            }
-        }
-
-        private void RenderRemoteQueue()
-        {
-            _remoteQueuePanel.Children.Clear();
-            if (_remoteQueue == null || _remoteQueue.Count == 0)
-            {
-                _remoteQueuePanel.Children.Add(ToolkitUi.CreateMutedHint("远程下载队列为空，或点击右上角「刷新队列」。"));
-                return;
-            }
-
-            for (int i = 0; i < _remoteQueue.Count; i++)
-            {
-                Ps5DownloadItem item = _remoteQueue[i];
-                var row = new DockPanel();
-
-                bool isDone = string.Equals(item.Status, "PLAYABLE", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(item.Status, "INSTALLED", StringComparison.OrdinalIgnoreCase);
-                bool isActive = string.Equals(item.Status, "DOWNLOADING", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(item.Status, "QUEUED", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(item.Status, "INSTALLING", StringComparison.OrdinalIgnoreCase);
-
-                var pill = ToolkitUi.CreateBadge(
-                    Ps5FormatHelper.TranslateDownloadStatus(item.Status),
-                    isDone ? ToolkitPillTone.Success : (isActive ? ToolkitPillTone.Warning : ToolkitPillTone.Neutral));
-                DockPanel.SetDock(pill, Dock.Right);
-                row.Children.Add(pill);
-
-                var left = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
-                var titleTb = ToolkitUi.CreateLabel(string.IsNullOrWhiteSpace(item.Title) ? item.EntitlementId : item.Title, false);
-                titleTb.TextTrimming = TextTrimming.CharacterEllipsis;
-                left.Children.Add(titleTb);
-
-                var subTb = ToolkitUi.CreateLabel(
-                    item.Platform + " · " + item.EntitlementId + (string.IsNullOrEmpty(item.ReasonCode) ? "" : (" · code=" + item.ReasonCode)),
-                    true);
-                subTb.FontSize = 11;
-                left.Children.Add(subTb);
-                row.Children.Add(left);
-
-                _remoteQueuePanel.Children.Add(ToolkitUi.CreateRow(row));
-            }
-        }
-
-        private void RenderUninstalledList()
-        {
-            _uninstalledListPanel.Children.Clear();
-            if (_api == null || _api.Database == null || _api.Database.Games == null)
-            {
-                _txtLibraryCount.Text = "Playnite 数据库不可用";
-                return;
-            }
-
-            Ps5DeviceInfo dev = _service != null ? _service.ResolveSelectedDevice(_devices) : null;
-            var installedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (dev != null && dev.InstalledGames != null)
-            {
-                for (int i = 0; i < dev.InstalledGames.Count; i++)
-                {
-                    if (!string.IsNullOrEmpty(dev.InstalledGames[i].TitleId))
-                    {
-                        installedSet.Add(dev.InstalledGames[i].TitleId.Trim());
-                    }
-                }
-            }
-
-            string filter = (_txtLibraryFilter.Text ?? string.Empty).Trim();
-            List<Game> uninstalled = _api.Database.Games
-                .Where(g => Ps5Service.IsSupportedPsnConsoleGame(g)
-                    && !installedSet.Contains(g.GameId.Trim())
-                    && (string.IsNullOrEmpty(filter)
-                        || (g.Name != null && g.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
-                        || g.GameId.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0))
-                .OrderBy(g => g.Name ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
-
-            int downloadableCount = 0;
-            for (int i = 0; i < uninstalled.Count; i++)
-            {
-                if (_entitlements.ContainsKey(uninstalled[i].GameId.Trim())) downloadableCount++;
-            }
-
-            _txtLibraryCount.Text = string.Format("未安装：{0} 款 · 可推送下载授权：{1} 款", uninstalled.Count, downloadableCount);
-
-            int maxRender = Math.Min(150, uninstalled.Count);
-            for (int i = 0; i < maxRender; i++)
-            {
-                Game g = uninstalled[i];
-                string tid = g.GameId.Trim();
-                Ps5EntitlementEntry ent;
-                bool hasEnt = _entitlements.TryGetValue(tid, out ent);
-
-                var row = new DockPanel();
-                Button btnDl = ToolkitUi.CreateButton(hasEnt ? "推送下载" : "尝试下载", hasEnt ? ToolkitButtonTone.Primary : ToolkitButtonTone.Default, true);
-                Game capturedGame = g;
-                Ps5EntitlementEntry capturedEnt = ent;
-                btnDl.Click += delegate { TriggerRemoteDownloadFromList(capturedGame, capturedEnt); };
-                DockPanel.SetDock(btnDl, Dock.Right);
-                row.Children.Add(btnDl);
-
-                var left = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
-                var titleTb = ToolkitUi.CreateLabel(g.Name ?? tid, false);
-                titleTb.TextTrimming = TextTrimming.CharacterEllipsis;
-                left.Children.Add(titleTb);
-
-                string sub = tid + (hasEnt ? (" · " + ent.Platform + " · " + ent.EntitlementId) : " · 未在缓存授权命中（可刷新授权）");
-                var subTb = ToolkitUi.CreateLabel(sub, true);
-                subTb.FontSize = 11;
-                if (!hasEnt) ToolkitUi.BindToneForeground(subTb, ToolkitPillTone.Warning);
-                subTb.TextTrimming = TextTrimming.CharacterEllipsis;
-                left.Children.Add(subTb);
-                row.Children.Add(left);
-
-                _uninstalledListPanel.Children.Add(ToolkitUi.CreateRow(row));
-            }
-
-            if (uninstalled.Count > maxRender)
-            {
-                _uninstalledListPanel.Children.Add(ToolkitUi.CreateMutedHint("仅展示前 " + maxRender + " 款，请输入关键词筛选定位其他游戏。"));
-            }
         }
 
         private void TriggerRemoteDownloadFromList(Game game, Ps5EntitlementEntry knownEnt)
@@ -1036,7 +1217,7 @@ namespace PlayniteToolkit
             }
 
             SetFeedback("正在向 " + dev.DeviceName + " 调度远程下载：《" + game.Name + "》...");
-            CancellationToken ct = _viewCts.Token;
+            CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 try
@@ -1066,9 +1247,10 @@ namespace PlayniteToolkit
 
         private void RefreshAllAsync(bool forceEntitlementRefresh)
         {
-            if (_service == null) return;
-            SetFeedback("正在连接 PSN 云端与局域网主机...");
-            CancellationToken ct = _viewCts.Token;
+            if (_service == null || (_isRefreshing && !forceEntitlementRefresh)) return;
+            _isRefreshing = true;
+            SetFeedback("正在后台连接 PSN 云端与局域网主机...");
+            CancellationToken ct = GetCurrentToken();
 
             Task.Run(async delegate
             {
@@ -1082,16 +1264,22 @@ namespace PlayniteToolkit
                     _entitlements = entTask.Result ?? new Dictionary<string, Ps5EntitlementEntry>(StringComparer.OrdinalIgnoreCase);
 
                     await RefreshRemoteQueueInternalAsync(ct).ConfigureAwait(false);
+                    _lastAutoRefreshUtc = DateTime.UtcNow;
 
                     RunOnUi(delegate
                     {
-                        RenderCachedState();
+                        RenderHeaderAndActiveTab();
                         SetFeedback("刷新完成（数字授权：" + _entitlements.Count + " 款 · 认证：" + _service.AuthProvider.LastAuthSource + "）。");
                     });
                 }
+                catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
                     SetFeedbackOnUi("刷新失败：" + ex.Message);
+                }
+                finally
+                {
+                    _isRefreshing = false;
                 }
             });
         }
@@ -1100,7 +1288,7 @@ namespace PlayniteToolkit
         {
             if (_service == null) return;
             SetFeedback("正在刷新远程下载队列...");
-            CancellationToken ct = _viewCts.Token;
+            CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 try
@@ -1108,6 +1296,7 @@ namespace PlayniteToolkit
                     await RefreshRemoteQueueInternalAsync(ct).ConfigureAwait(false);
                     SetFeedbackOnUi("下载队列已刷新（共 " + _remoteQueue.Count + " 条）。");
                 }
+                catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
                     SetFeedbackOnUi("刷新下载队列失败：" + ex.Message);
@@ -1124,14 +1313,18 @@ namespace PlayniteToolkit
             string plat = string.IsNullOrWhiteSpace(dev.DevicePlatform) ? "PS5" : dev.DevicePlatform;
             List<Ps5DownloadItem> list = await _service.CloudClient.GetRemoteDownloadListAsync(dev.Duid, plat, ct).ConfigureAwait(false);
             _remoteQueue = list ?? new List<Ps5DownloadItem>();
-            RunOnUi(RenderRemoteQueue);
+            RunOnUi(delegate
+            {
+                _tabDirty[1] = true;
+                RenderActiveTabIfDirty();
+            });
         }
 
         private void RefreshEntitlementsAsync(bool force)
         {
             if (_service == null) return;
             SetFeedback("正在从 PSN 拉取数字授权列表...");
-            CancellationToken ct = _viewCts.Token;
+            CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 try
@@ -1139,10 +1332,12 @@ namespace PlayniteToolkit
                     _entitlements = await _service.CloudClient.GetEntitlementMapAsync(force, ct).ConfigureAwait(false);
                     RunOnUi(delegate
                     {
-                        RenderUninstalledList();
+                        _tabDirty[2] = true;
+                        RenderActiveTabIfDirty();
                         SetFeedback("授权列表已更新（" + _entitlements.Count + " 款）。");
                     });
                 }
+                catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
                     SetFeedbackOnUi("拉取授权失败：" + ex.Message);
@@ -1154,13 +1349,14 @@ namespace PlayniteToolkit
         {
             if (_service == null) return;
             SetFeedback("正在同步 PS5 SSD 已安装列表到 Playnite...");
-            CancellationToken ct = _viewCts.Token;
+            CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 Ps5SyncResult res = await _service.SyncInstalledGamesAsync(ct).ConfigureAwait(false);
                 RunOnUi(delegate
                 {
-                    RenderCachedState();
+                    RebuildPlaynitePsnCache();
+                    RenderHeaderAndActiveTab();
                     if (res.Success)
                     {
                         SetFeedback(string.Format(
@@ -1180,7 +1376,7 @@ namespace PlayniteToolkit
         {
             if (_service == null) return;
             SetFeedback("正在唤醒 PS5...");
-            CancellationToken ct = _viewCts.Token;
+            CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 try
@@ -1213,7 +1409,7 @@ namespace PlayniteToolkit
             }
 
             SetFeedback("正在发送云端待机休眠指令...");
-            CancellationToken ct = _viewCts.Token;
+            CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 try
@@ -1236,7 +1432,7 @@ namespace PlayniteToolkit
         {
             if (_service == null) return;
             SetFeedback("正在扫描局域网 PS5 (UDP 9302)...");
-            CancellationToken ct = _viewCts.Token;
+            CancellationToken ct = GetCurrentToken();
             Task.Run(async delegate
             {
                 Ps5LanHostInfo host = await _service.RefreshLanStatusAsync(ct).ConfigureAwait(false);
@@ -1286,32 +1482,11 @@ namespace PlayniteToolkit
             }
         }
 
-        private Dictionary<string, Game> BuildPlaynitePsnMap()
-        {
-            var map = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
-            if (_api == null || _api.Database == null || _api.Database.Games == null) return map;
-            foreach (Game g in _api.Database.Games)
-            {
-                if (Ps5Service.IsSupportedPsnConsoleGame(g))
-                {
-                    string key = g.GameId.Trim();
-                    if (!map.ContainsKey(key)) map[key] = g;
-                }
-            }
-            return map;
-        }
-
         private void RunOnUi(Action action)
         {
             if (action == null) return;
-            if (Dispatcher != null && !Dispatcher.CheckAccess())
-            {
-                Dispatcher.BeginInvoke(action);
-            }
-            else
-            {
-                action();
-            }
+            if (Dispatcher != null && !Dispatcher.CheckAccess()) Dispatcher.BeginInvoke(action);
+            else action();
         }
 
         private void SetFeedback(string msg)

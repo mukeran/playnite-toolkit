@@ -3,10 +3,42 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 
 namespace PlayniteToolkit
 {
+    public sealed class ToolkitRelayCommand : ICommand
+    {
+        private readonly Action _execute;
+        private readonly Func<bool> _canExecute;
+
+        public ToolkitRelayCommand(Action execute, Func<bool> canExecute = null)
+        {
+            _execute = execute;
+            _canExecute = canExecute;
+        }
+
+        public event EventHandler CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool CanExecute(object parameter)
+        {
+            return _canExecute == null || _canExecute();
+        }
+
+        public void Execute(object parameter)
+        {
+            if (_execute != null && CanExecute(parameter))
+            {
+                _execute();
+            }
+        }
+    }
+
     public enum ToolkitPillTone
     {
         Neutral = 0,
@@ -24,9 +56,58 @@ namespace PlayniteToolkit
     }
 
     /// <summary>
-    /// Shared WPF styling helpers that dynamically bind to Playnite's active theme
-    /// (Default, Harmony, third-party Dark/Light themes) while keeping native Playnite
-    /// control templates intact and degrading gracefully outside Playnite (e.g. unit tests).
+    /// Cached snapshot of resolved Playnite theme brushes so virtualized lists and
+    /// recycled rows never trigger per-element TryFindResource overhead.
+    /// </summary>
+    public sealed class ToolkitThemePalette
+    {
+        public bool IsLight { get; set; }
+        public Brush WindowBg { get; set; }
+        public Brush TextPrimary { get; set; }
+        public Brush TextMuted { get; set; }
+        public Brush Accent { get; set; }
+        public Brush Success { get; set; }
+        public Brush Warning { get; set; }
+        public Brush Danger { get; set; }
+        public Brush Surface { get; set; }
+        public Brush Row { get; set; }
+        public Brush Border { get; set; }
+        public Brush Divider { get; set; }
+        public Brush DangerBorder { get; set; }
+        public Brush PillNeutralBg { get; set; }
+        public Brush PillAccentBg { get; set; }
+        public Brush PillSuccessBg { get; set; }
+        public Brush PillWarningBg { get; set; }
+        public Brush PillDangerBg { get; set; }
+
+        public Brush GetPillBg(ToolkitPillTone tone)
+        {
+            switch (tone)
+            {
+                case ToolkitPillTone.Accent: return PillAccentBg;
+                case ToolkitPillTone.Success: return PillSuccessBg;
+                case ToolkitPillTone.Warning: return PillWarningBg;
+                case ToolkitPillTone.Danger: return PillDangerBg;
+                default: return PillNeutralBg;
+            }
+        }
+
+        public Brush GetToneFg(ToolkitPillTone tone)
+        {
+            switch (tone)
+            {
+                case ToolkitPillTone.Accent: return Accent;
+                case ToolkitPillTone.Success: return Success;
+                case ToolkitPillTone.Warning: return Warning;
+                case ToolkitPillTone.Danger: return Danger;
+                default: return TextMuted;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Shared WPF styling and virtualization helpers that bind to Playnite's active theme
+    /// (Default, Harmony, third-party Dark/Light themes) with zero per-row resource churn.
     /// </summary>
     public static class ToolkitUi
     {
@@ -58,6 +139,11 @@ namespace PlayniteToolkit
         private static readonly SolidColorBrush LightPillDanger = Freeze(Color.FromArgb(0x22, 0xDC, 0x26, 0x26));
         private static readonly SolidColorBrush DangerBorderBrush = Freeze(Color.FromArgb(0x66, 0xF8, 0x71, 0x71));
 
+        private static ToolkitThemePalette _cachedPalette;
+        private static DateTime _paletteCachedUtc = DateTime.MinValue;
+        private static ControlTemplate _virtualizedItemsControlTemplate;
+        private static ItemsPanelTemplate _virtualizedStackPanelTemplate;
+
         private static SolidColorBrush Freeze(Color c)
         {
             var b = new SolidColorBrush(c);
@@ -65,249 +151,253 @@ namespace PlayniteToolkit
             return b;
         }
 
-        public static bool TryFindResourceKey(out object foundKey, params string[] candidateKeys)
+        private static Brush ResolveBrushOnce(Brush fallback, params string[] keys)
         {
-            foundKey = null;
-            if (Application.Current == null || candidateKeys == null)
+            if (Application.Current != null && keys != null)
             {
-                return false;
-            }
-            for (int i = 0; i < candidateKeys.Length; i++)
-            {
-                string key = candidateKeys[i];
-                if (string.IsNullOrEmpty(key)) continue;
-                try
+                for (int i = 0; i < keys.Length; i++)
                 {
-                    object val = Application.Current.TryFindResource(key);
-                    if (val != null)
+                    string key = keys[i];
+                    if (string.IsNullOrEmpty(key)) continue;
+                    try
                     {
-                        foundKey = key;
-                        return true;
+                        var found = Application.Current.TryFindResource(key) as Brush;
+                        if (found != null) return found;
                     }
-                }
-                catch
-                {
+                    catch { }
                 }
             }
-            return false;
+            return fallback;
+        }
+
+        public static void InvalidatePalette()
+        {
+            _cachedPalette = null;
+            _paletteCachedUtc = DateTime.MinValue;
+        }
+
+        public static ToolkitThemePalette GetPalette()
+        {
+            DateTime now = DateTime.UtcNow;
+            if (_cachedPalette != null && (now - _paletteCachedUtc).TotalSeconds < 5.0)
+            {
+                return _cachedPalette;
+            }
+
+            Brush textPrimary = ResolveBrushOnce(FallbackTextPrimary, "TextBrush");
+            bool light = false;
+            var scb = textPrimary as SolidColorBrush;
+            if (scb != null)
+            {
+                Color c = scb.Color;
+                light = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) < 128.0;
+            }
+
+            Brush accent = ResolveBrushOnce(FallbackAccent, "GlyphBrush");
+            Color accentColor = FallbackAccent.Color;
+            var accentScb = accent as SolidColorBrush;
+            if (accentScb != null) accentColor = accentScb.Color;
+
+            var p = new ToolkitThemePalette
+            {
+                IsLight = light,
+                WindowBg = ResolveBrushOnce(FallbackWindowBg, "WindowBackgroundBrush", "WindowBackgourndBrush", "PopupBackgroundBrush"),
+                TextPrimary = textPrimary,
+                TextMuted = ResolveBrushOnce(FallbackTextMuted, "TextBrushDarker"),
+                Accent = accent,
+                Success = ResolveBrushOnce(FallbackSuccess, "PositiveRatingBrush"),
+                Warning = ResolveBrushOnce(FallbackWarning, "MixedRatingBrush", "DataChangeNotifBrush"),
+                Danger = ResolveBrushOnce(FallbackDanger, "NegativeRatingBrush", "WarningBrush"),
+                Surface = light ? LightSurfaceBg : DarkSurfaceBg,
+                Row = light ? LightRowBg : DarkRowBg,
+                Border = light ? LightBorder : DarkBorder,
+                Divider = light ? LightDivider : DarkDivider,
+                DangerBorder = DangerBorderBrush,
+                PillNeutralBg = light ? LightPillNeutral : DarkPillNeutral,
+                PillAccentBg = Freeze(Color.FromArgb(light ? (byte)0x20 : (byte)0x24, accentColor.R, accentColor.G, accentColor.B)),
+                PillSuccessBg = light ? LightPillSuccess : DarkPillSuccess,
+                PillWarningBg = light ? LightPillWarning : DarkPillWarning,
+                PillDangerBg = light ? LightPillDanger : DarkPillDanger
+            };
+
+            _cachedPalette = p;
+            _paletteCachedUtc = now;
+            return p;
         }
 
         public static bool IsLightTheme()
         {
-            if (Application.Current == null) return false;
-            try
-            {
-                var textBrush = Application.Current.TryFindResource("TextBrush") as SolidColorBrush;
-                if (textBrush != null)
-                {
-                    Color c = textBrush.Color;
-                    double luma = 0.299 * c.R + 0.587 * c.G + 0.114 * c.B;
-                    return luma < 128.0;
-                }
-            }
-            catch
-            {
-            }
-            return false;
-        }
-
-        public static void BindBrush(FrameworkElement element, DependencyProperty property, Brush fallback, params string[] resourceKeys)
-        {
-            if (element == null || property == null) return;
-            object key;
-            if (TryFindResourceKey(out key, resourceKeys))
-            {
-                element.SetResourceReference(property, key);
-            }
-            else if (fallback != null)
-            {
-                element.SetValue(property, fallback);
-            }
+            return GetPalette().IsLight;
         }
 
         public static void BindTextPrimary(FrameworkElement element)
         {
+            if (element == null) return;
             DependencyProperty prop = (element is Control) ? Control.ForegroundProperty : TextElement.ForegroundProperty;
-            BindBrush(element, prop, FallbackTextPrimary, "TextBrush");
+            element.SetValue(prop, GetPalette().TextPrimary);
         }
 
         public static void BindTextMuted(FrameworkElement element)
         {
+            if (element == null) return;
             DependencyProperty prop = (element is Control) ? Control.ForegroundProperty : TextElement.ForegroundProperty;
-            BindBrush(element, prop, FallbackTextMuted, "TextBrushDarker");
+            element.SetValue(prop, GetPalette().TextMuted);
         }
 
         public static void BindAccentForeground(FrameworkElement element)
         {
+            if (element == null) return;
             DependencyProperty prop = (element is Control) ? Control.ForegroundProperty : TextElement.ForegroundProperty;
-            BindBrush(element, prop, FallbackAccent, "GlyphBrush");
+            element.SetValue(prop, GetPalette().Accent);
         }
 
         public static void BindToneForeground(FrameworkElement element, ToolkitPillTone tone)
         {
+            if (element == null) return;
             DependencyProperty prop = (element is Control) ? Control.ForegroundProperty : TextElement.ForegroundProperty;
-            switch (tone)
-            {
-                case ToolkitPillTone.Accent:
-                    BindBrush(element, prop, FallbackAccent, "GlyphBrush");
-                    break;
-                case ToolkitPillTone.Success:
-                    BindBrush(element, prop, FallbackSuccess, "PositiveRatingBrush");
-                    break;
-                case ToolkitPillTone.Warning:
-                    BindBrush(element, prop, FallbackWarning, "MixedRatingBrush", "DataChangeNotifBrush");
-                    break;
-                case ToolkitPillTone.Danger:
-                    BindBrush(element, prop, FallbackDanger, "NegativeRatingBrush", "WarningBrush");
-                    break;
-                default:
-                    BindBrush(element, prop, FallbackTextMuted, "TextBrushDarker", "TextBrush");
-                    break;
-            }
+            element.SetValue(prop, GetPalette().GetToneFg(tone));
         }
 
-        public static Brush GetSurfaceBrush()
+        public static void BindAccentBorder(Control ctrl)
         {
-            return IsLightTheme() ? LightSurfaceBg : DarkSurfaceBg;
+            if (ctrl == null) return;
+            ctrl.BorderBrush = GetPalette().Accent;
         }
 
-        public static Brush GetRowBrush()
-        {
-            return IsLightTheme() ? LightRowBg : DarkRowBg;
-        }
-
-        public static Brush GetSubtleBorderBrush()
-        {
-            return IsLightTheme() ? LightBorder : DarkBorder;
-        }
-
-        public static Brush GetDividerBrush()
-        {
-            return IsLightTheme() ? LightDivider : DarkDivider;
-        }
-
-        public static Brush GetPillBackground(ToolkitPillTone tone)
-        {
-            bool light = IsLightTheme();
-            switch (tone)
-            {
-                case ToolkitPillTone.Accent:
-                    return GetAccentTintBrush(light ? (byte)0x20 : (byte)0x24);
-                case ToolkitPillTone.Success:
-                    return light ? LightPillSuccess : DarkPillSuccess;
-                case ToolkitPillTone.Warning:
-                    return light ? LightPillWarning : DarkPillWarning;
-                case ToolkitPillTone.Danger:
-                    return light ? LightPillDanger : DarkPillDanger;
-                default:
-                    return light ? LightPillNeutral : DarkPillNeutral;
-            }
-        }
-
-        private static Brush GetAccentTintBrush(byte alpha)
-        {
-            Color baseColor = FallbackAccent.Color;
-            if (Application.Current != null)
-            {
-                try
-                {
-                    var glyph = Application.Current.TryFindResource("GlyphBrush") as SolidColorBrush;
-                    if (glyph != null)
-                    {
-                        baseColor = glyph.Color;
-                    }
-                }
-                catch
-                {
-                }
-            }
-            return Freeze(Color.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B));
-        }
+        public static Brush GetSurfaceBrush() { return GetPalette().Surface; }
+        public static Brush GetRowBrush() { return GetPalette().Row; }
+        public static Brush GetSubtleBorderBrush() { return GetPalette().Border; }
+        public static Brush GetDividerBrush() { return GetPalette().Divider; }
+        public static Brush GetPillBackground(ToolkitPillTone tone) { return GetPalette().GetPillBg(tone); }
 
         public static void ApplyNativeWindowStyle(Window window)
         {
             if (window == null) return;
-            BindBrush(window, Control.BackgroundProperty, FallbackWindowBg, "WindowBackgroundBrush", "WindowBackgourndBrush", "PopupBackgroundBrush");
-            BindTextPrimary(window);
+            ToolkitThemePalette p = GetPalette();
+            window.Background = p.WindowBg;
+            window.Foreground = p.TextPrimary;
+        }
+
+        /// <summary>
+        /// Creates a high-performance virtualized ItemsControl with smooth pixel scrolling
+        /// and container recycling so lists with hundreds of cards/rows open and scroll at 60/120fps.
+        /// </summary>
+        public static ItemsControl CreateVirtualizedList(DataTemplate itemTemplate)
+        {
+            if (_virtualizedItemsControlTemplate == null)
+            {
+                const string tplXaml =
+                    "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='ItemsControl'>" +
+                    "  <ScrollViewer Focusable='False' CanContentScroll='True' VerticalScrollBarVisibility='Auto' HorizontalScrollBarVisibility='Disabled' Padding='{TemplateBinding Padding}'>" +
+                    "    <ItemsPresenter SnapsToDevicePixels='{TemplateBinding SnapsToDevicePixels}' />" +
+                    "  </ScrollViewer>" +
+                    "</ControlTemplate>";
+                _virtualizedItemsControlTemplate = (ControlTemplate)XamlReader.Parse(tplXaml);
+            }
+
+            if (_virtualizedStackPanelTemplate == null)
+            {
+                const string panelXaml =
+                    "<ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>" +
+                    "  <VirtualizingStackPanel IsItemsHost='True' />" +
+                    "</ItemsPanelTemplate>";
+                _virtualizedStackPanelTemplate = (ItemsPanelTemplate)XamlReader.Parse(panelXaml);
+            }
+
+            var ic = new ItemsControl
+            {
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Focusable = false,
+                SnapsToDevicePixels = true,
+                Template = _virtualizedItemsControlTemplate,
+                ItemsPanel = _virtualizedStackPanelTemplate,
+                ItemTemplate = itemTemplate
+            };
+
+            VirtualizingPanel.SetIsVirtualizing(ic, true);
+            VirtualizingPanel.SetVirtualizationMode(ic, VirtualizationMode.Recycling);
+            VirtualizingPanel.SetScrollUnit(ic, ScrollUnit.Pixel);
+            VirtualizingPanel.SetCacheLengthUnit(ic, VirtualizationCacheLengthUnit.Item);
+            VirtualizingPanel.SetCacheLength(ic, new VirtualizationCacheLength(6, 6));
+            ScrollViewer.SetCanContentScroll(ic, true);
+            ScrollViewer.SetIsDeferredScrollingEnabled(ic, false);
+
+            return ic;
         }
 
         public static TextBlock CreateTitle(string text, double fontSize)
         {
-            var tb = new TextBlock
+            return new TextBlock
             {
                 Text = text ?? string.Empty,
                 FontSize = fontSize,
                 FontWeight = FontWeights.SemiBold,
+                Foreground = GetPalette().TextPrimary,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
-            BindTextPrimary(tb);
-            return tb;
         }
 
         public static TextBlock CreateLabel(string text, bool muted)
         {
-            var tb = new TextBlock
+            ToolkitThemePalette p = GetPalette();
+            return new TextBlock
             {
                 Text = text ?? string.Empty,
                 FontSize = 12.5,
+                Foreground = muted ? p.TextMuted : p.TextPrimary,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            if (muted) BindTextMuted(tb);
-            else BindTextPrimary(tb);
-            return tb;
         }
 
         public static TextBlock CreateMutedHint(string text)
         {
-            var tb = new TextBlock
+            return new TextBlock
             {
                 Text = text ?? string.Empty,
                 FontSize = 12,
+                Foreground = GetPalette().TextMuted,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 2, 0, 4)
             };
-            BindTextMuted(tb);
-            return tb;
         }
 
         public static UIElement CreateSectionHeading(string title, string subtitle)
         {
+            ToolkitThemePalette p = GetPalette();
             var stack = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
             var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
-            var accentBar = new Border
+            row.Children.Add(new Border
             {
                 Width = 3,
                 Height = 14,
                 CornerRadius = new CornerRadius(1.5),
+                Background = p.Accent,
                 Margin = new Thickness(0, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center
-            };
-            BindBrush(accentBar, Border.BackgroundProperty, FallbackAccent, "GlyphBrush");
-            row.Children.Add(accentBar);
+            });
 
-            var tb = new TextBlock
+            row.Children.Add(new TextBlock
             {
                 Text = title ?? string.Empty,
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold,
+                Foreground = p.TextPrimary,
                 VerticalAlignment = VerticalAlignment.Center
-            };
-            BindTextPrimary(tb);
-            row.Children.Add(tb);
+            });
             stack.Children.Add(row);
 
             if (!string.IsNullOrWhiteSpace(subtitle))
             {
-                var sub = new TextBlock
+                stack.Children.Add(new TextBlock
                 {
                     Text = subtitle,
                     FontSize = 11.5,
+                    Foreground = p.TextMuted,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(11, 2, 0, 0)
-                };
-                BindTextMuted(sub);
-                stack.Children.Add(sub);
+                });
             }
 
             return stack;
@@ -315,10 +405,11 @@ namespace PlayniteToolkit
 
         public static Border CreateCard(UIElement child, Thickness padding, Thickness margin)
         {
+            ToolkitThemePalette p = GetPalette();
             return new Border
             {
-                Background = GetSurfaceBrush(),
-                BorderBrush = GetSubtleBorderBrush(),
+                Background = p.Surface,
+                BorderBrush = p.Border,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(5),
                 Padding = padding,
@@ -334,10 +425,11 @@ namespace PlayniteToolkit
 
         public static Border CreateRow(UIElement child)
         {
+            ToolkitThemePalette p = GetPalette();
             return new Border
             {
-                Background = GetRowBrush(),
-                BorderBrush = GetSubtleBorderBrush(),
+                Background = p.Row,
+                BorderBrush = p.Border,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(10, 6, 10, 6),
@@ -351,7 +443,7 @@ namespace PlayniteToolkit
             return new Border
             {
                 Height = 1,
-                Background = GetDividerBrush(),
+                Background = GetPalette().Divider,
                 Margin = margin,
                 SnapsToDevicePixels = true
             };
@@ -359,23 +451,22 @@ namespace PlayniteToolkit
 
         public static Border CreateBadge(string text, ToolkitPillTone tone, FontWeight weight, Thickness margin)
         {
-            var tb = new TextBlock
-            {
-                Text = text ?? string.Empty,
-                FontSize = 11,
-                FontWeight = weight,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            BindToneForeground(tb, tone);
-
+            ToolkitThemePalette p = GetPalette();
             return new Border
             {
-                Background = GetPillBackground(tone),
+                Background = p.GetPillBg(tone),
                 CornerRadius = new CornerRadius(3),
                 Padding = new Thickness(7, 2, 7, 2),
                 Margin = margin,
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = tb
+                Child = new TextBlock
+                {
+                    Text = text ?? string.Empty,
+                    FontSize = 11,
+                    FontWeight = weight,
+                    Foreground = p.GetToneFg(tone),
+                    VerticalAlignment = VerticalAlignment.Center
+                }
             };
         }
 
@@ -386,17 +477,18 @@ namespace PlayniteToolkit
 
         public static Border CreateStatusPill(out TextBlock textBlock)
         {
+            ToolkitThemePalette p = GetPalette();
             textBlock = new TextBlock
             {
                 FontSize = 11.5,
+                Foreground = p.TextMuted,
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            BindTextMuted(textBlock);
 
             return new Border
             {
-                Background = GetPillBackground(ToolkitPillTone.Neutral),
+                Background = p.PillNeutralBg,
                 CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(9, 4, 9, 4),
                 HorizontalAlignment = HorizontalAlignment.Left,
@@ -407,22 +499,18 @@ namespace PlayniteToolkit
 
         public static void UpdateStatusPill(Border pill, TextBlock textBlock, string text, ToolkitPillTone tone)
         {
-            if (pill != null)
-            {
-                pill.Background = GetPillBackground(tone);
-            }
+            ToolkitThemePalette p = GetPalette();
+            if (pill != null) pill.Background = p.GetPillBg(tone);
             if (textBlock != null)
             {
                 textBlock.Text = text ?? string.Empty;
-                BindToneForeground(textBlock, tone);
+                textBlock.Foreground = p.GetToneFg(tone);
             }
         }
 
-        /// <summary>
-        /// Creates a Playnite-native Button (preserving theme templates, hover states, and corner radii).
-        /// </summary>
         public static Button CreateButton(string text, ToolkitButtonTone tone, bool compact)
         {
+            ToolkitThemePalette p = GetPalette();
             var btn = new Button
             {
                 Content = text ?? string.Empty,
@@ -436,13 +524,13 @@ namespace PlayniteToolkit
             {
                 btn.FontWeight = FontWeights.SemiBold;
                 btn.BorderThickness = new Thickness(1);
-                BindBrush(btn, Control.BorderBrushProperty, FallbackAccent, "GlyphBrush");
+                btn.BorderBrush = p.Accent;
             }
             else if (tone == ToolkitButtonTone.Danger)
             {
                 btn.BorderThickness = new Thickness(1);
-                btn.BorderBrush = DangerBorderBrush;
-                BindBrush(btn, Control.ForegroundProperty, FallbackDanger, "NegativeRatingBrush", "WarningBrush");
+                btn.BorderBrush = p.DangerBorder;
+                btn.Foreground = p.Danger;
             }
 
             return btn;
@@ -455,25 +543,20 @@ namespace PlayniteToolkit
 
         public static CheckBox CreateCheckBox(string text, string toolTip, bool isBold)
         {
-            var tb = new TextBlock
-            {
-                Text = text ?? string.Empty,
-                FontSize = 12.5,
-                FontWeight = isBold ? FontWeights.SemiBold : FontWeights.Normal,
-                TextWrapping = TextWrapping.Wrap
-            };
-            BindTextPrimary(tb);
-
             var cb = new CheckBox
             {
-                Content = tb,
+                Content = new TextBlock
+                {
+                    Text = text ?? string.Empty,
+                    FontSize = 12.5,
+                    FontWeight = isBold ? FontWeights.SemiBold : FontWeights.Normal,
+                    Foreground = GetPalette().TextPrimary,
+                    TextWrapping = TextWrapping.Wrap
+                },
                 Margin = new Thickness(0, 2, 0, 4),
                 VerticalContentAlignment = VerticalAlignment.Center
             };
-            if (!string.IsNullOrWhiteSpace(toolTip))
-            {
-                cb.ToolTip = toolTip;
-            }
+            if (!string.IsNullOrWhiteSpace(toolTip)) cb.ToolTip = toolTip;
             return cb;
         }
 
@@ -506,12 +589,12 @@ namespace PlayniteToolkit
             {
                 Text = placeholderText ?? string.Empty,
                 FontSize = 12,
+                Foreground = GetPalette().TextMuted,
                 Margin = new Thickness(10, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 IsHitTestVisible = false,
                 Opacity = 0.65
             };
-            BindTextMuted(placeholder);
 
             tb.TextChanged += delegate
             {
@@ -526,24 +609,23 @@ namespace PlayniteToolkit
 
         public static Border CreateEmptyState(string text)
         {
-            var tb = new TextBlock
-            {
-                Text = text ?? string.Empty,
-                FontSize = 12.5,
-                TextAlignment = TextAlignment.Center,
-                TextWrapping = TextWrapping.Wrap
-            };
-            BindTextMuted(tb);
-
+            ToolkitThemePalette p = GetPalette();
             return new Border
             {
-                Background = GetRowBrush(),
-                BorderBrush = GetSubtleBorderBrush(),
+                Background = p.Row,
+                BorderBrush = p.Border,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(20, 26, 20, 26),
                 Margin = new Thickness(0, 4, 0, 0),
-                Child = tb
+                Child = new TextBlock
+                {
+                    Text = text ?? string.Empty,
+                    FontSize = 12.5,
+                    Foreground = p.TextMuted,
+                    TextAlignment = TextAlignment.Center,
+                    TextWrapping = TextWrapping.Wrap
+                }
             };
         }
     }

@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -15,6 +19,170 @@ namespace PlayniteToolkit
 {
     public class MergeManagerView : UserControl
     {
+        public sealed class MergeRowVm
+        {
+            private readonly Func<string, BitmapImage> _iconResolver;
+            private readonly string _iconFullPath;
+            private BitmapImage _cachedIcon;
+            private bool _iconLoaded;
+
+            public MergeRowVm(Func<string, BitmapImage> iconResolver, string iconFullPath)
+            {
+                _iconResolver = iconResolver;
+                _iconFullPath = iconFullPath;
+            }
+
+            public Guid GameId { get; set; }
+            public bool IsSelected { get; set; }
+            public Visibility CheckVisibility { get; set; }
+            public string RoleText { get; set; }
+            public Brush RoleBg { get; set; }
+            public Brush RoleFg { get; set; }
+            public FontWeight RoleWeight { get; set; }
+            public string PrimaryTitle { get; set; }
+            public string SubtitleText { get; set; }
+            public Visibility SubtitleVisibility { get; set; }
+            public string RawNameText { get; set; }
+            public Visibility RawNameVisibility { get; set; }
+            public string ToolTipText { get; set; }
+            public string PlatformText { get; set; }
+            public string PlaytimeText { get; set; }
+            public Visibility PlaytimeVisibility { get; set; }
+            public Visibility InstalledVisibility { get; set; }
+            public Brush RowBg { get; set; }
+            public Brush BorderBrush { get; set; }
+            public Brush TextPrimary { get; set; }
+            public Brush TextMuted { get; set; }
+            public Brush NeutralPillBg { get; set; }
+            public Brush SuccessPillBg { get; set; }
+            public Brush SuccessFg { get; set; }
+            public Brush DangerFg { get; set; }
+            public Brush DangerBorder { get; set; }
+            public Visibility DetachVisibility { get; set; }
+            public bool CanDetach { get; set; }
+            public ICommand LocateCommand { get; set; }
+            public ICommand DetachCommand { get; set; }
+
+            public Visibility IconVisibility
+            {
+                get { return string.IsNullOrEmpty(_iconFullPath) ? Visibility.Collapsed : Visibility.Visible; }
+            }
+
+            // Lazy-decoded ONLY when this virtualized item enters the viewport
+            public BitmapImage IconImage
+            {
+                get
+                {
+                    if (!_iconLoaded)
+                    {
+                        _iconLoaded = true;
+                        if (_iconResolver != null && !string.IsNullOrEmpty(_iconFullPath))
+                        {
+                            _cachedIcon = _iconResolver(_iconFullPath);
+                        }
+                    }
+                    return _cachedIcon;
+                }
+            }
+        }
+
+        public sealed class MergeCardVm
+        {
+            public string SearchBlob { get; set; }
+            public bool IsCustomGroup { get; set; }
+            public string Badge1Text { get; set; }
+            public Brush Badge1Bg { get; set; }
+            public Brush Badge1Fg { get; set; }
+            public FontWeight Badge1Weight { get; set; }
+            public string Badge2Text { get; set; }
+            public Brush Badge2Bg { get; set; }
+            public Brush Badge2Fg { get; set; }
+            public Visibility Badge2Visibility { get; set; }
+            public string Title { get; set; }
+            public string Subtitle { get; set; }
+            public Visibility SubtitleVisibility { get; set; }
+            public Brush CardBg { get; set; }
+            public Brush BorderBrush { get; set; }
+            public Brush TextPrimary { get; set; }
+            public Brush TextMuted { get; set; }
+            public Brush AccentBrush { get; set; }
+            public Brush DangerFg { get; set; }
+            public Brush DangerBorder { get; set; }
+            public bool CanAct { get; set; }
+            public double ActionOpacity { get; set; }
+            public Visibility CandidateActionsVisibility { get; set; }
+            public Visibility MergedActionsVisibility { get; set; }
+            public ICommand MergeCommand { get; set; }
+            public ICommand DismissCommand { get; set; }
+            public ICommand UnmergeCommand { get; set; }
+            public List<MergeRowVm> Rows { get; set; }
+        }
+
+        public sealed class IgnoredRowVm
+        {
+            public string SearchBlob { get; set; }
+            public string BadgeText { get; set; }
+            public Brush BadgeBg { get; set; }
+            public Brush BadgeFg { get; set; }
+            public string Title { get; set; }
+            public string Subtitle { get; set; }
+            public Visibility SubtitleVisibility { get; set; }
+            public string ActionText { get; set; }
+            public bool CanAct { get; set; }
+            public Brush RowBg { get; set; }
+            public Brush BorderBrush { get; set; }
+            public Brush TextPrimary { get; set; }
+            public Brush TextMuted { get; set; }
+            public Brush AccentBrush { get; set; }
+            public ICommand RestoreCommand { get; set; }
+        }
+
+        public sealed class ManualPickRowVm
+        {
+            private readonly Action _onChanged;
+            private bool _isSelected;
+
+            public ManualPickRowVm(Action onChanged)
+            {
+                _onChanged = onChanged;
+            }
+
+            public Guid GameId { get; set; }
+            public string Label { get; set; }
+            public string SearchBlob { get; set; }
+            public Brush TextPrimary { get; set; }
+
+            public bool IsSelected
+            {
+                get { return _isSelected; }
+                set
+                {
+                    if (_isSelected != value)
+                    {
+                        _isSelected = value;
+                        if (_onChanged != null) _onChanged();
+                    }
+                }
+            }
+        }
+
+        private sealed class ScanSnapshot
+        {
+            public bool DhAvailable;
+            public int TotalMergedCopies;
+            public int HighConfidenceCount;
+            public int IgnoredTotal;
+            public List<MergeCandidateGroup> RawCandidates;
+            public List<MergeCardVm> CandidateCards;
+            public List<MergeCardVm> MergedCards;
+            public List<IgnoredRowVm> IgnoredRows;
+            public int DismissedPairCount;
+        }
+
+        private static DataTemplate _cardTemplate;
+        private static DataTemplate _ignoredTemplate;
+        private static DataTemplate _manualPickTemplate;
+
         private readonly PlayniteToolkitPlugin _plugin;
         private readonly Dictionary<string, BitmapImage> _iconCache = new Dictionary<string, BitmapImage>(StringComparer.OrdinalIgnoreCase);
 
@@ -36,34 +204,49 @@ namespace PlayniteToolkit
         private Button _subFilterAllBtn;
         private Button _subFilterAutoBtn;
         private Button _subFilterCustomBtn;
+        private Button _restoreAllPairsBtn;
 
-        private StackPanel _candidatesHost;
-        private StackPanel _mergedHost;
-        private StackPanel _ignoredHost;
+        private ItemsControl _candidatesList;
+        private Border _candidatesEmpty;
+        private ItemsControl _mergedList;
+        private Border _mergedEmpty;
+        private ItemsControl _ignoredList;
+        private Border _ignoredEmpty;
         private TextBlock _statusText;
 
         private int _mergedFilterMode; // 0 = All, 1 = Auto, 2 = Custom
         private bool _suppressControlEvents;
+        private int _scanGeneration;
+        private bool _hasLoadedOnce;
+        private readonly bool[] _tabDirty = new bool[] { true, true, true };
 
-        private List<MergedGroupSnapshot> _cachedActiveGroups = new List<MergedGroupSnapshot>();
-        private HashSet<Guid> _cachedIgnoredIds = new HashSet<Guid>();
-        private List<MergeCandidateGroup> _cachedCandidates = new List<MergeCandidateGroup>();
-        private List<DismissedPairEntry> _cachedDismissedPairs = new List<DismissedPairEntry>();
+        private List<MergeCandidateGroup> _cachedRawCandidates = new List<MergeCandidateGroup>();
+        private List<MergeCardVm> _allCandidateCards = new List<MergeCardVm>();
+        private List<MergeCardVm> _allMergedCards = new List<MergeCardVm>();
+        private List<IgnoredRowVm> _allIgnoredRows = new List<IgnoredRowVm>();
 
         private Delegate _dhEventToken;
         private DispatcherTimer _refreshTimer;
+        private DispatcherTimer _searchDebounceTimer;
 
         public MergeManagerView(PlayniteToolkitPlugin plugin)
         {
             _plugin = plugin;
             Background = Brushes.Transparent;
 
-            _refreshTimer = new DispatcherTimer();
-            _refreshTimer.Interval = TimeSpan.FromMilliseconds(380);
+            _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
             _refreshTimer.Tick += delegate
             {
                 _refreshTimer.Stop();
-                ReloadDataAndRender();
+                ReloadDataAsync();
+            };
+
+            _searchDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
+            _searchDebounceTimer.Tick += delegate
+            {
+                _searchDebounceTimer.Stop();
+                MarkAllTabsDirty();
+                ApplyFilterToActiveTab();
             };
 
             BuildLayout();
@@ -81,12 +264,24 @@ namespace PlayniteToolkit
                     ScheduleRefreshOnUiThread();
                 });
             }
-            ReloadDataAndRender();
+
+            if (!_hasLoadedOnce)
+            {
+                _hasLoadedOnce = true;
+                ReloadDataAsync();
+            }
+            else
+            {
+                // Instant display on sidebar switch-back; refresh quietly in background
+                ApplyFilterToActiveTab();
+                ReloadDataAsync();
+            }
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             if (_refreshTimer != null) _refreshTimer.Stop();
+            if (_searchDebounceTimer != null) _searchDebounceTimer.Stop();
             if (_dhEventToken != null && _plugin != null && _plugin.DhBridge != null)
             {
                 _plugin.DhBridge.UnsubscribeGroupUpdated(_dhEventToken);
@@ -104,8 +299,17 @@ namespace PlayniteToolkit
             }));
         }
 
+        private void MarkAllTabsDirty()
+        {
+            _tabDirty[0] = true;
+            _tabDirty[1] = true;
+            _tabDirty[2] = true;
+        }
+
         private void BuildLayout()
         {
+            EnsureTemplates();
+
             var root = new DockPanel { Margin = new Thickness(14, 12, 14, 10) };
 
             // Header & Toolbar card
@@ -129,7 +333,6 @@ namespace PlayniteToolkit
             titleDock.Children.Add(titleStack);
             headerStack.Children.Add(titleDock);
 
-            // Warning banner when DuplicateHider is not active
             var warnText = ToolkitUi.CreateLabel("未检测到运行中的 DuplicateHider：当前仅可预览匹配扫描结果，无法实时执行合并或拆组。", false);
             warnText.FontSize = 12;
             warnText.TextWrapping = TextWrapping.Wrap;
@@ -145,12 +348,15 @@ namespace PlayniteToolkit
             };
             headerStack.Children.Add(_dhWarningBanner);
 
-            // Compact toolbar
             var toolbar = new WrapPanel { Margin = new Thickness(0, 10, 0, 0), VerticalAlignment = VerticalAlignment.Center };
 
             Grid searchGrid = ToolkitUi.CreateSearchInput("筛选游戏名、来源或平台...", 220, out _searchBox);
             searchGrid.Margin = new Thickness(0, 0, 10, 4);
-            _searchBox.TextChanged += delegate { RenderCurrentTab(); };
+            _searchBox.TextChanged += delegate
+            {
+                _searchDebounceTimer.Stop();
+                _searchDebounceTimer.Start();
+            };
             toolbar.Children.Add(searchGrid);
 
             var thLabel = ToolkitUi.CreateLabel("阈值：", true);
@@ -176,7 +382,7 @@ namespace PlayniteToolkit
                 {
                     _plugin.MergeState.CandidateThreshold = (int)sel.Tag;
                     _plugin.PersistSettingsFromSubStores();
-                    ReloadDataAndRender();
+                    ReloadDataAsync();
                 }
             };
             toolbar.Children.Add(_thresholdCombo);
@@ -205,11 +411,7 @@ namespace PlayniteToolkit
 
             Button rescanBtn = ToolkitUi.CreateButton("重新扫描", ToolkitButtonTone.Default, true);
             rescanBtn.Margin = new Thickness(0, 0, 6, 4);
-            rescanBtn.Click += delegate
-            {
-                ReloadDataAndRender();
-                SetStatus("已完成全库跨平台相似度扫描。");
-            };
+            rescanBtn.Click += delegate { ReloadDataAsync(); };
             toolbar.Children.Add(rescanBtn);
 
             _autoMergeAllBtn = ToolkitUi.CreateButton("一键合并高置信 (0)", ToolkitButtonTone.Primary, true);
@@ -241,18 +443,27 @@ namespace PlayniteToolkit
             DockPanel.SetDock(statusBorder, Dock.Bottom);
             root.Children.Add(statusBorder);
 
-            // Native Playnite TabControl
+            // Native Playnite TabControl with virtualized lists
             _tabs = ToolkitUi.CreateTabControl();
-            _tabs.SelectionChanged += delegate { RenderCurrentTab(); };
-
-            _candidatesHost = new StackPanel { Margin = new Thickness(2, 8, 6, 8) };
-            _tabCandidates = new TabItem
+            _tabs.SelectionChanged += delegate(object s, SelectionChangedEventArgs args)
             {
-                Header = "待合并建议 (0)",
-                Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _candidatesHost }
+                // Ignore bubbled SelectionChanged from child ComboBoxes
+                if (!ReferenceEquals(args.OriginalSource, _tabs)) return;
+                ApplyFilterToActiveTab();
             };
+
+            // Tab 0: Candidates
+            var candGrid = new Grid { Margin = new Thickness(2, 8, 2, 2) };
+            _candidatesList = ToolkitUi.CreateVirtualizedList(_cardTemplate);
+            _candidatesEmpty = ToolkitUi.CreateEmptyState("正在后台扫描跨平台匹配建议...");
+            _candidatesEmpty.VerticalAlignment = VerticalAlignment.Top;
+            _candidatesEmpty.Visibility = Visibility.Collapsed;
+            candGrid.Children.Add(_candidatesList);
+            candGrid.Children.Add(_candidatesEmpty);
+            _tabCandidates = new TabItem { Header = "待合并建议 (0)", Content = candGrid };
             _tabs.Items.Add(_tabCandidates);
 
+            // Tab 1: Merged Groups
             var mergedDock = new DockPanel { Margin = new Thickness(2, 8, 2, 2) };
             var subFilterBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             _subFilterAllBtn = CreateFilterToggle("全部", true, delegate { SetMergedFilterMode(0); });
@@ -264,21 +475,140 @@ namespace PlayniteToolkit
             DockPanel.SetDock(subFilterBar, Dock.Top);
             mergedDock.Children.Add(subFilterBar);
 
-            _mergedHost = new StackPanel { Margin = new Thickness(0, 0, 6, 8) };
-            mergedDock.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _mergedHost });
+            var mergedGrid = new Grid();
+            _mergedList = ToolkitUi.CreateVirtualizedList(_cardTemplate);
+            _mergedEmpty = ToolkitUi.CreateEmptyState("当前筛选下暂无已合并的游戏组。");
+            _mergedEmpty.VerticalAlignment = VerticalAlignment.Top;
+            _mergedEmpty.Visibility = Visibility.Collapsed;
+            mergedGrid.Children.Add(_mergedList);
+            mergedGrid.Children.Add(_mergedEmpty);
+            mergedDock.Children.Add(mergedGrid);
             _tabMerged = new TabItem { Header = "已合并组 (0)", Content = mergedDock };
             _tabs.Items.Add(_tabMerged);
 
-            _ignoredHost = new StackPanel { Margin = new Thickness(2, 8, 6, 8) };
-            _tabIgnored = new TabItem
+            // Tab 2: Ignored / Dismissed
+            var ignoredDock = new DockPanel { Margin = new Thickness(2, 8, 2, 2) };
+            var ignTopBar = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 6) };
+            _restoreAllPairsBtn = ToolkitUi.CreateButton("全部恢复忽略建议", ToolkitButtonTone.Default, true);
+            _restoreAllPairsBtn.Visibility = Visibility.Collapsed;
+            _restoreAllPairsBtn.Click += delegate
             {
-                Header = "已忽略 / 独立显示 (0)",
-                Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _ignoredHost }
+                if (_plugin != null && _plugin.MergeState != null) _plugin.MergeState.RestoreAllPairs();
+                SetStatus("已恢复全部被忽略的合并建议。");
+                ReloadDataAsync();
             };
+            DockPanel.SetDock(_restoreAllPairsBtn, Dock.Right);
+            ignTopBar.Children.Add(_restoreAllPairsBtn);
+            DockPanel.SetDock(ignTopBar, Dock.Top);
+            ignoredDock.Children.Add(ignTopBar);
+
+            var ignoredGrid = new Grid();
+            _ignoredList = ToolkitUi.CreateVirtualizedList(_ignoredTemplate);
+            _ignoredEmpty = ToolkitUi.CreateEmptyState("暂无已忽略的合并建议或独立显示游戏。");
+            _ignoredEmpty.VerticalAlignment = VerticalAlignment.Top;
+            _ignoredEmpty.Visibility = Visibility.Collapsed;
+            ignoredGrid.Children.Add(_ignoredList);
+            ignoredGrid.Children.Add(_ignoredEmpty);
+            ignoredDock.Children.Add(ignoredGrid);
+            _tabIgnored = new TabItem { Header = "已忽略 / 独立显示 (0)", Content = ignoredDock };
             _tabs.Items.Add(_tabIgnored);
 
             root.Children.Add(_tabs);
             Content = root;
+        }
+
+        private static void EnsureTemplates()
+        {
+            if (_cardTemplate == null)
+            {
+                const string cardXaml =
+                    "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>" +
+                    "  <Border Background='{Binding CardBg}' BorderBrush='{Binding BorderBrush}' BorderThickness='1' CornerRadius='5' Padding='12,9,12,6' Margin='0,0,6,8'>" +
+                    "    <StackPanel>" +
+                    "      <DockPanel LastChildFill='False' Margin='0,0,0,7'>" +
+                    "        <StackPanel DockPanel.Dock='Left' Orientation='Horizontal' VerticalAlignment='Center'>" +
+                    "          <Border Background='{Binding Badge1Bg}' CornerRadius='3' Padding='7,2' VerticalAlignment='Center'>" +
+                    "            <TextBlock Text='{Binding Badge1Text}' Foreground='{Binding Badge1Fg}' FontSize='11' FontWeight='{Binding Badge1Weight}'/>" +
+                    "          </Border>" +
+                    "          <Border Background='{Binding Badge2Bg}' CornerRadius='3' Padding='7,2' Margin='6,0,0,0' VerticalAlignment='Center' Visibility='{Binding Badge2Visibility}'>" +
+                    "            <TextBlock Text='{Binding Badge2Text}' Foreground='{Binding Badge2Fg}' FontSize='11' FontWeight='SemiBold'/>" +
+                    "          </Border>" +
+                    "          <TextBlock Text='{Binding Title}' Foreground='{Binding TextPrimary}' FontSize='14' FontWeight='SemiBold' VerticalAlignment='Center' Margin='8,0,0,0' TextTrimming='CharacterEllipsis'/>" +
+                    "          <TextBlock Text='{Binding Subtitle}' Foreground='{Binding TextMuted}' FontSize='12' VerticalAlignment='Center' Margin='8,1,0,0' Visibility='{Binding SubtitleVisibility}' TextTrimming='CharacterEllipsis'/>" +
+                    "        </StackPanel>" +
+                    "        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' Visibility='{Binding CandidateActionsVisibility}'>" +
+                    "          <Button Content='合并选中' Command='{Binding MergeCommand}' IsEnabled='{Binding CanAct}' Opacity='{Binding ActionOpacity}' FontWeight='SemiBold' BorderThickness='1' BorderBrush='{Binding AccentBrush}' Padding='8,3' FontSize='11.5' Margin='0,0,6,0' Cursor='Hand'/>" +
+                    "          <Button Content='忽略' Command='{Binding DismissCommand}' Padding='8,3' FontSize='11.5' Cursor='Hand'/>" +
+                    "        </StackPanel>" +
+                    "        <Button DockPanel.Dock='Right' Content='取消整组合并' Command='{Binding UnmergeCommand}' IsEnabled='{Binding CanAct}' Opacity='{Binding ActionOpacity}' Visibility='{Binding MergedActionsVisibility}' Foreground='{Binding DangerFg}' BorderBrush='{Binding DangerBorder}' BorderThickness='1' Padding='8,3' FontSize='11.5' Cursor='Hand'/>" +
+                    "      </DockPanel>" +
+                    "      <ItemsControl ItemsSource='{Binding Rows}' Focusable='False'>" +
+                    "        <ItemsControl.ItemTemplate>" +
+                    "          <DataTemplate>" +
+                    "            <Border Background='{Binding RowBg}' BorderBrush='{Binding BorderBrush}' BorderThickness='1' CornerRadius='4' Padding='9,5' Margin='0,0,0,4'>" +
+                    "              <DockPanel LastChildFill='True'>" +
+                    "                <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>" +
+                    "                  <Border Background='{Binding NeutralPillBg}' CornerRadius='3' Padding='6,2' VerticalAlignment='Center'>" +
+                    "                    <TextBlock Text='{Binding PlatformText}' Foreground='{Binding TextMuted}' FontSize='11'/>" +
+                    "                  </Border>" +
+                    "                  <TextBlock Text='{Binding PlaytimeText}' Foreground='{Binding TextMuted}' FontSize='11.5' VerticalAlignment='Center' Margin='8,0,0,0' MinWidth='38' TextAlignment='Right' Visibility='{Binding PlaytimeVisibility}'/>" +
+                    "                  <Border Background='{Binding SuccessPillBg}' CornerRadius='3' Padding='6,2' Margin='6,0,0,0' VerticalAlignment='Center' Visibility='{Binding InstalledVisibility}'>" +
+                    "                    <TextBlock Text='已安装' Foreground='{Binding SuccessFg}' FontSize='11'/>" +
+                    "                  </Border>" +
+                    "                  <Button Content='定位' Command='{Binding LocateCommand}' Padding='7,2' FontSize='11.5' Margin='6,0,0,0' Cursor='Hand'/>" +
+                    "                  <Button Content='移出' Command='{Binding DetachCommand}' IsEnabled='{Binding CanDetach}' Visibility='{Binding DetachVisibility}' Foreground='{Binding DangerFg}' BorderBrush='{Binding DangerBorder}' BorderThickness='1' Padding='7,2' FontSize='11.5' Margin='5,0,0,0' Cursor='Hand' ToolTip='仅将此平台副本移出合并组'/>" +
+                    "                </StackPanel>" +
+                    "                <StackPanel Orientation='Horizontal' VerticalAlignment='Center' Margin='0,0,10,0'>" +
+                    "                  <CheckBox IsChecked='{Binding IsSelected, Mode=TwoWay}' Visibility='{Binding CheckVisibility}' VerticalAlignment='Center' Margin='0,0,7,0'/>" +
+                    "                  <Border Background='{Binding RoleBg}' CornerRadius='3' Padding='6,2' Margin='0,0,7,0' VerticalAlignment='Center'>" +
+                    "                    <TextBlock Text='{Binding RoleText}' Foreground='{Binding RoleFg}' FontSize='11' FontWeight='{Binding RoleWeight}'/>" +
+                    "                  </Border>" +
+                    "                  <Image Source='{Binding IconImage}' Width='18' Height='18' Margin='0,0,7,0' VerticalAlignment='Center' Visibility='{Binding IconVisibility}' RenderOptions.BitmapScalingMode='Fant'/>" +
+                    "                  <TextBlock Text='{Binding PrimaryTitle}' Foreground='{Binding TextPrimary}' FontSize='12.5' VerticalAlignment='Center' TextTrimming='CharacterEllipsis' ToolTip='{Binding ToolTipText}'/>" +
+                    "                  <TextBlock Text='{Binding SubtitleText}' Foreground='{Binding TextMuted}' FontSize='11.5' VerticalAlignment='Center' Visibility='{Binding SubtitleVisibility}' TextTrimming='CharacterEllipsis'/>" +
+                    "                  <TextBlock Text='{Binding RawNameText}' Foreground='{Binding TextMuted}' FontSize='11' VerticalAlignment='Center' Visibility='{Binding RawNameVisibility}'/>" +
+                    "                </StackPanel>" +
+                    "              </DockPanel>" +
+                    "            </Border>" +
+                    "          </DataTemplate>" +
+                    "        </ItemsControl.ItemTemplate>" +
+                    "      </ItemsControl>" +
+                    "    </StackPanel>" +
+                    "  </Border>" +
+                    "</DataTemplate>";
+                _cardTemplate = (DataTemplate)XamlReader.Parse(cardXaml);
+            }
+
+            if (_ignoredTemplate == null)
+            {
+                const string ignXaml =
+                    "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>" +
+                    "  <Border Background='{Binding RowBg}' BorderBrush='{Binding BorderBrush}' BorderThickness='1' CornerRadius='4' Padding='10,6' Margin='0,0,6,4'>" +
+                    "    <DockPanel LastChildFill='True'>" +
+                    "      <Button DockPanel.Dock='Right' Content='{Binding ActionText}' Command='{Binding RestoreCommand}' IsEnabled='{Binding CanAct}' FontWeight='SemiBold' BorderThickness='1' BorderBrush='{Binding AccentBrush}' Padding='8,3' FontSize='11.5' Cursor='Hand'/>" +
+                    "      <StackPanel Orientation='Horizontal' VerticalAlignment='Center' Margin='0,0,10,0'>" +
+                    "        <Border Background='{Binding BadgeBg}' CornerRadius='3' Padding='6,2' Margin='0,0,8,0' VerticalAlignment='Center'>" +
+                    "          <TextBlock Text='{Binding BadgeText}' Foreground='{Binding BadgeFg}' FontSize='11'/>" +
+                    "        </Border>" +
+                    "        <TextBlock Text='{Binding Title}' Foreground='{Binding TextPrimary}' FontSize='12.5' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>" +
+                    "        <TextBlock Text='{Binding Subtitle}' Foreground='{Binding TextMuted}' FontSize='11.5' VerticalAlignment='Center' Margin='8,0,0,0' Visibility='{Binding SubtitleVisibility}' TextTrimming='CharacterEllipsis'/>" +
+                    "      </StackPanel>" +
+                    "    </DockPanel>" +
+                    "  </Border>" +
+                    "</DataTemplate>";
+                _ignoredTemplate = (DataTemplate)XamlReader.Parse(ignXaml);
+            }
+
+            if (_manualPickTemplate == null)
+            {
+                const string pickXaml =
+                    "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>" +
+                    "  <CheckBox IsChecked='{Binding IsSelected, Mode=TwoWay}' Margin='4,3' VerticalContentAlignment='Center'>" +
+                    "    <TextBlock Text='{Binding Label}' Foreground='{Binding TextPrimary}' FontSize='12.5' TextTrimming='CharacterEllipsis'/>" +
+                    "  </CheckBox>" +
+                    "</DataTemplate>";
+                _manualPickTemplate = (DataTemplate)XamlReader.Parse(pickXaml);
+            }
         }
 
         private static Button CreateFilterToggle(string text, bool active, RoutedEventHandler onClick)
@@ -294,14 +624,8 @@ namespace PlayniteToolkit
             if (btn == null) return;
             btn.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
             btn.BorderThickness = new Thickness(active ? 1 : 0);
-            if (active)
-            {
-                ToolkitUi.BindBrush(btn, Control.BorderBrushProperty, Brushes.CornflowerBlue, "GlyphBrush");
-            }
-            else
-            {
-                btn.ClearValue(Control.BorderBrushProperty);
-            }
+            if (active) ToolkitUi.BindAccentBorder(btn);
+            else btn.ClearValue(Control.BorderBrushProperty);
         }
 
         private void SetMergedFilterMode(int mode)
@@ -310,10 +634,16 @@ namespace PlayniteToolkit
             UpdateFilterToggle(_subFilterAllBtn, _mergedFilterMode == 0);
             UpdateFilterToggle(_subFilterAutoBtn, _mergedFilterMode == 1);
             UpdateFilterToggle(_subFilterCustomBtn, _mergedFilterMode == 2);
-            RenderCurrentTab();
+            _tabDirty[1] = true;
+            ApplyFilterToActiveTab();
         }
 
         public void ReloadDataAndRender()
+        {
+            ReloadDataAsync();
+        }
+
+        private void ReloadDataAsync()
         {
             if (_plugin == null || _plugin.PlayniteApi == null || _plugin.PlayniteApi.Database == null) return;
 
@@ -338,402 +668,481 @@ namespace PlayniteToolkit
                 _suppressControlEvents = false;
             }
 
-            bool dhAvailable = _plugin.DhBridge != null && _plugin.DhBridge.IsAvailable;
-            _dhWarningBanner.Visibility = dhAvailable ? Visibility.Collapsed : Visibility.Visible;
-
-            _cachedActiveGroups = dhAvailable ? _plugin.DhBridge.GetActiveGroups() : new List<MergedGroupSnapshot>();
-            _cachedIgnoredIds = dhAvailable ? _plugin.DhBridge.GetIgnoredGameIds() : new HashSet<Guid>();
-            _cachedDismissedPairs = _plugin.MergeState != null ? _plugin.MergeState.GetDismissedPairs() : new List<DismissedPairEntry>();
-
+            int gen = Interlocked.Increment(ref _scanGeneration);
+            ToolkitThemePalette palette = ToolkitUi.GetPalette();
             int threshold = _plugin.MergeState != null ? _plugin.MergeState.CandidateThreshold : 75;
-            _cachedCandidates = MergeMatcher.FindCandidateGroups(
-                _plugin.PlayniteApi.Database.Games,
+            int autoThreshold = _plugin.MergeState != null ? _plugin.MergeState.AutoMergeThreshold : 95;
+
+            SetStatus("正在后台扫描跨平台副本...");
+
+            // Snapshot game references & bridge state quickly, then run all matching/sorting off the UI thread
+            List<Game> gamesSnapshot = new List<Game>(_plugin.PlayniteApi.Database.Games);
+            bool dhAvailable = _plugin.DhBridge != null && _plugin.DhBridge.IsAvailable;
+            List<MergedGroupSnapshot> activeGroups = dhAvailable ? _plugin.DhBridge.GetActiveGroups() : new List<MergedGroupSnapshot>();
+            HashSet<Guid> ignoredIds = dhAvailable ? _plugin.DhBridge.GetIgnoredGameIds() : new HashSet<Guid>();
+            List<DismissedPairEntry> dismissedPairs = _plugin.MergeState != null ? _plugin.MergeState.GetDismissedPairs() : new List<DismissedPairEntry>();
+
+            Task.Run(delegate
+            {
+                ScanSnapshot snap = BuildScanSnapshot(gamesSnapshot, activeGroups, ignoredIds, dismissedPairs, dhAvailable, threshold, autoThreshold, palette);
+                if (gen != _scanGeneration) return;
+
+                if (Dispatcher != null)
+                {
+                    Dispatcher.BeginInvoke(new Action(delegate
+                    {
+                        if (gen != _scanGeneration) return;
+                        ApplyScanSnapshotOnUi(snap);
+                    }), DispatcherPriority.Background);
+                }
+            });
+        }
+
+        private ScanSnapshot BuildScanSnapshot(
+            List<Game> gamesSnapshot,
+            List<MergedGroupSnapshot> activeGroups,
+            HashSet<Guid> ignoredIds,
+            List<DismissedPairEntry> dismissedPairs,
+            bool dhAvailable,
+            int threshold,
+            int autoThreshold,
+            ToolkitThemePalette p)
+        {
+            var gameById = new Dictionary<Guid, Game>(gamesSnapshot.Count);
+            for (int i = 0; i < gamesSnapshot.Count; i++)
+            {
+                Game g = gamesSnapshot[i];
+                if (g != null && g.Id != Guid.Empty) gameById[g.Id] = g;
+            }
+
+            List<MergeCandidateGroup> candidates = MergeMatcher.FindCandidateGroups(
+                gamesSnapshot,
                 _plugin.Store,
                 _plugin.MergeState,
-                _cachedActiveGroups,
-                _cachedIgnoredIds,
+                activeGroups,
+                ignoredIds,
                 threshold);
 
-            _cachedActiveGroups.Sort(delegate(MergedGroupSnapshot a, MergedGroupSnapshot b)
+            activeGroups.Sort(delegate(MergedGroupSnapshot a, MergedGroupSnapshot b)
             {
-                ulong ptA = ComputeGroupPlaytime(a.GameIds);
-                ulong ptB = ComputeGroupPlaytime(b.GameIds);
+                ulong ptA = ComputeGroupPlaytime(a.GameIds, gameById);
+                ulong ptB = ComputeGroupPlaytime(b.GameIds, gameById);
                 int cmp = ptB.CompareTo(ptA);
                 if (cmp != 0) return cmp;
                 return string.Compare(a.DisplayName, b.DisplayName, StringComparison.OrdinalIgnoreCase);
             });
 
             int totalMergedCopies = 0;
-            for (int i = 0; i < _cachedActiveGroups.Count; i++) totalMergedCopies += _cachedActiveGroups[i].GameIds.Count;
+            for (int i = 0; i < activeGroups.Count; i++) totalMergedCopies += activeGroups[i].GameIds.Count;
 
-            int autoThreshold = _plugin.MergeState != null ? _plugin.MergeState.AutoMergeThreshold : 95;
             int highCount = 0;
-            for (int i = 0; i < _cachedCandidates.Count; i++)
+            var candidateCards = new List<MergeCardVm>(candidates.Count);
+            for (int i = 0; i < candidates.Count; i++)
             {
-                if (_cachedCandidates[i].BestScore >= autoThreshold) highCount++;
+                MergeCandidateGroup cand = candidates[i];
+                if (cand.BestScore >= autoThreshold) highCount++;
+                candidateCards.Add(BuildCandidateCardVm(cand, dhAvailable, p));
             }
 
-            int ignoredTotal = _cachedIgnoredIds.Count + _cachedDismissedPairs.Count;
-
-            _statMergedText.Text = string.Format("已合并 {0} 组 ({1})", _cachedActiveGroups.Count, totalMergedCopies);
-            _statCandidatesText.Text = string.Format("待建议 {0} 组", _cachedCandidates.Count);
-            _statIgnoredText.Text = string.Format("已忽略 {0} 项", ignoredTotal);
-
-            _tabCandidates.Header = string.Format("待合并建议 ({0})", _cachedCandidates.Count);
-            _tabMerged.Header = string.Format("已合并组 ({0})", _cachedActiveGroups.Count);
-            _tabIgnored.Header = string.Format("已忽略 / 独立显示 ({0})", ignoredTotal);
-
-            _autoMergeAllBtn.Content = string.Format("一键合并高置信 ({0})", highCount);
-            _autoMergeAllBtn.IsEnabled = dhAvailable && highCount > 0;
-            _autoMergeAllBtn.Opacity = _autoMergeAllBtn.IsEnabled ? 1.0 : 0.45;
-
-            RenderCurrentTab();
-        }
-
-        private void RenderCurrentTab()
-        {
-            if (_tabs == null) return;
-            string filter = _searchBox != null ? (_searchBox.Text ?? string.Empty).Trim() : string.Empty;
-
-            if (_tabs.SelectedIndex == 0) RenderCandidatesTab(filter);
-            else if (_tabs.SelectedIndex == 1) RenderMergedTab(filter);
-            else RenderIgnoredTab(filter);
-        }
-
-        private void RenderCandidatesTab(string filter)
-        {
-            _candidatesHost.Children.Clear();
-            bool dhAvailable = _plugin != null && _plugin.DhBridge != null && _plugin.DhBridge.IsAvailable;
-            int shown = 0;
-
-            for (int i = 0; i < _cachedCandidates.Count; i++)
+            var mergedCards = new List<MergeCardVm>(activeGroups.Count);
+            for (int i = 0; i < activeGroups.Count; i++)
             {
-                MergeCandidateGroup cand = _cachedCandidates[i];
-                if (!MatchesFilter(cand.ProposedName, cand.SubtitleName, cand.Games, filter)) continue;
-                _candidatesHost.Children.Add(BuildCandidateCard(cand, dhAvailable));
-                shown++;
-            }
-
-            if (shown == 0)
-            {
-                string msg = string.IsNullOrEmpty(filter)
-                    ? "当前阈值下没有待合并建议。可调低「阈值」查看更多候选，或点击「手动合并...」。"
-                    : "没有符合筛选条件的待合并建议。";
-                _candidatesHost.Children.Add(ToolkitUi.CreateEmptyState(msg));
-            }
-        }
-
-        private UIElement BuildCandidateCard(MergeCandidateGroup cand, bool dhAvailable)
-        {
-            var stack = new StackPanel();
-            var headerDock = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 8) };
-
-            var leftInfo = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            ToolkitPillTone scoreTone = cand.BestScore >= 95 ? ToolkitPillTone.Success : (cand.BestScore >= 85 ? ToolkitPillTone.Warning : ToolkitPillTone.Accent);
-            leftInfo.Children.Add(ToolkitUi.CreateBadge(cand.BestScore + "% · " + cand.PrimaryReason, scoreTone, FontWeights.SemiBold, new Thickness(0)));
-
-            var titleBlock = ToolkitUi.CreateTitle(cand.ProposedName ?? string.Empty, 14);
-            titleBlock.VerticalAlignment = VerticalAlignment.Center;
-            titleBlock.Margin = new Thickness(8, 0, 0, 0);
-            leftInfo.Children.Add(titleBlock);
-
-            if (!string.IsNullOrEmpty(cand.SubtitleName))
-            {
-                var subBlock = ToolkitUi.CreateLabel(cand.SubtitleName, true);
-                subBlock.FontSize = 12;
-                subBlock.Margin = new Thickness(8, 1, 0, 0);
-                leftInfo.Children.Add(subBlock);
-            }
-            DockPanel.SetDock(leftInfo, Dock.Left);
-            headerDock.Children.Add(leftInfo);
-
-            var btnPanel = new StackPanel { Orientation = Orientation.Horizontal };
-            var checkMap = new Dictionary<Guid, CheckBox>();
-
-            Button mergeBtn = ToolkitUi.CreateButton("合并选中", ToolkitButtonTone.Primary, true);
-            mergeBtn.IsEnabled = dhAvailable;
-            mergeBtn.Opacity = dhAvailable ? 1.0 : 0.45;
-            mergeBtn.Margin = new Thickness(0, 0, 6, 0);
-            mergeBtn.Click += delegate
-            {
-                var selectedIds = new List<Guid>();
-                for (int k = 0; k < cand.Games.Count; k++)
+                MergedGroupSnapshot grp = activeGroups[i];
+                var grpGames = new List<Game>(grp.GameIds.Count);
+                for (int k = 0; k < grp.GameIds.Count; k++)
                 {
-                    CheckBox cb;
-                    if (checkMap.TryGetValue(cand.Games[k].Id, out cb) && cb.IsChecked == true) selectedIds.Add(cand.Games[k].Id);
+                    Game found;
+                    if (gameById.TryGetValue(grp.GameIds[k], out found)) grpGames.Add(found);
                 }
-                if (selectedIds.Count < 2)
-                {
-                    SetStatus("请至少勾选 2 个游戏再执行合并。");
-                    return;
-                }
-                string err;
-                if (_plugin.DhBridge.MergeGames(cand.ProposedName, selectedIds, out err))
-                {
-                    if (_plugin.MergeState != null) _plugin.MergeState.UndismissGames(selectedIds);
-                    SetStatus(string.Format("已合并「{0}」（{1} 份副本）。", cand.ProposedName, selectedIds.Count));
-                    ScheduleRefreshOnUiThread();
-                }
-                else
-                {
-                    SetStatus("合并失败: " + (err ?? "未知错误"));
-                }
-            };
-            btnPanel.Children.Add(mergeBtn);
-
-            Button dismissBtn = ToolkitUi.CreateButton("忽略", ToolkitButtonTone.Default, true);
-            dismissBtn.Click += delegate
-            {
-                if (_plugin.MergeState != null) _plugin.MergeState.DismissGroup(cand.Games, cand.ProposedName);
-                SetStatus("已忽略「" + cand.ProposedName + "」的合并建议。");
-                ReloadDataAndRender();
-            };
-            btnPanel.Children.Add(dismissBtn);
-            DockPanel.SetDock(btnPanel, Dock.Right);
-            headerDock.Children.Add(btnPanel);
-            stack.Children.Add(headerDock);
-
-            for (int i = 0; i < cand.Games.Count; i++)
-            {
-                Game g = cand.Games[i];
-                bool alreadyMerged = cand.AlreadyMergedIds.Contains(g.Id);
-                var cb = new CheckBox { IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-                checkMap[g.Id] = cb;
-
-                stack.Children.Add(BuildGameRow(
-                    g,
-                    cb,
-                    ToolkitUi.CreateBadge(alreadyMerged ? "已在组" : "待合并", alreadyMerged ? ToolkitPillTone.Neutral : ToolkitPillTone.Accent),
-                    null));
+                if (grpGames.Count < 2) continue;
+                mergedCards.Add(BuildMergedCardVm(grp, grpGames, dhAvailable, p));
             }
 
-            return ToolkitUi.CreateCard(stack, new Thickness(12, 10, 12, 6), new Thickness(0, 0, 0, 10));
-        }
-
-        private void RenderMergedTab(string filter)
-        {
-            _mergedHost.Children.Clear();
-            bool dhAvailable = _plugin != null && _plugin.DhBridge != null && _plugin.DhBridge.IsAvailable;
-            int shown = 0;
-
-            for (int i = 0; i < _cachedActiveGroups.Count; i++)
+            var ignoredRows = new List<IgnoredRowVm>(ignoredIds.Count + dismissedPairs.Count);
+            foreach (Guid gid in ignoredIds)
             {
-                MergedGroupSnapshot grp = _cachedActiveGroups[i];
-                if (_mergedFilterMode == 1 && grp.IsCustomGroup) continue;
-                if (_mergedFilterMode == 2 && !grp.IsCustomGroup) continue;
-
-                List<Game> games = ResolveGames(grp.GameIds);
-                if (games.Count < 2) continue;
-
-                string primaryTitle = grp.DisplayName;
-                string subTitle = null;
-                if (_plugin.Store != null && games.Count > 0)
+                Game g;
+                if (!gameById.TryGetValue(gid, out g)) continue;
+                Game captured = g;
+                string sp = FormatSourcePlatform(g);
+                ignoredRows.Add(new IgnoredRowVm
                 {
-                    string p, s, tip;
-                    _plugin.Store.ResolveDisplay(games[0], out p, out s, out tip);
-                    if (!string.IsNullOrEmpty(p)) primaryTitle = p;
-                    subTitle = s;
-                }
-
-                if (!MatchesFilter(primaryTitle, subTitle, games, filter)) continue;
-                _mergedHost.Children.Add(BuildMergedGroupCard(grp, games, primaryTitle, subTitle, dhAvailable));
-                shown++;
-            }
-
-            if (shown == 0)
-            {
-                string msg = string.IsNullOrEmpty(filter) ? "当前筛选下暂无已合并的游戏组。" : "没有符合搜索条件的已合并游戏组。";
-                _mergedHost.Children.Add(ToolkitUi.CreateEmptyState(msg));
-            }
-        }
-
-        private UIElement BuildMergedGroupCard(MergedGroupSnapshot grp, List<Game> games, string primaryTitle, string subTitle, bool dhAvailable)
-        {
-            var stack = new StackPanel();
-            var headerDock = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 8) };
-
-            var leftInfo = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            leftInfo.Children.Add(ToolkitUi.CreateBadge(
-                grp.IsCustomGroup ? "自定义组" : "自动合并",
-                grp.IsCustomGroup ? ToolkitPillTone.Accent : ToolkitPillTone.Neutral,
-                grp.IsCustomGroup ? FontWeights.SemiBold : FontWeights.Normal,
-                new Thickness(0)));
-            leftInfo.Children.Add(ToolkitUi.CreateBadge(games.Count + " 份", ToolkitPillTone.Success, FontWeights.SemiBold, new Thickness(6, 0, 0, 0)));
-
-            var titleBlock = ToolkitUi.CreateTitle(primaryTitle ?? string.Empty, 14);
-            titleBlock.VerticalAlignment = VerticalAlignment.Center;
-            titleBlock.Margin = new Thickness(8, 0, 0, 0);
-            leftInfo.Children.Add(titleBlock);
-
-            if (!string.IsNullOrEmpty(subTitle))
-            {
-                var subBlock = ToolkitUi.CreateLabel(subTitle, true);
-                subBlock.FontSize = 12;
-                subBlock.Margin = new Thickness(8, 1, 0, 0);
-                leftInfo.Children.Add(subBlock);
-            }
-            DockPanel.SetDock(leftInfo, Dock.Left);
-            headerDock.Children.Add(leftInfo);
-
-            Button unmergeBtn = ToolkitUi.CreateButton("取消整组合并", ToolkitButtonTone.Danger, true);
-            unmergeBtn.IsEnabled = dhAvailable;
-            unmergeBtn.Opacity = dhAvailable ? 1.0 : 0.45;
-            DockPanel.SetDock(unmergeBtn, Dock.Right);
-            unmergeBtn.Click += delegate
-            {
-                string err;
-                if (_plugin.DhBridge.UnmergeGroup(grp.GameIds, out err))
-                {
-                    SetStatus(string.Format("已取消「{0}」的合并（{1} 份副本恢复独立显示）。", primaryTitle, games.Count));
-                    ScheduleRefreshOnUiThread();
-                }
-                else
-                {
-                    SetStatus("取消合并失败: " + (err ?? "未知错误"));
-                }
-            };
-            headerDock.Children.Add(unmergeBtn);
-            stack.Children.Add(headerDock);
-
-            for (int i = 0; i < games.Count; i++)
-            {
-                Game g = games[i];
-                bool isPrimary = (i == 0);
-                UIElement roleBadge = ToolkitUi.CreateBadge(
-                    isPrimary ? "主入口" : "隐藏副本",
-                    isPrimary ? ToolkitPillTone.Success : ToolkitPillTone.Neutral,
-                    isPrimary ? FontWeights.SemiBold : FontWeights.Normal,
-                    new Thickness(0));
-
-                Button detachBtn = ToolkitUi.CreateButton("移出", ToolkitButtonTone.Danger, true);
-                detachBtn.ToolTip = "仅将此平台副本移出合并组";
-                detachBtn.IsEnabled = dhAvailable;
-                detachBtn.Click += delegate
-                {
-                    string err;
-                    if (_plugin.DhBridge.DetachGameFromGroup(g.Id, grp.GameIds, out err))
+                    SearchBlob = BuildSearchBlob(g.Name, null, new List<Game> { g }),
+                    BadgeText = "独立显示",
+                    BadgeBg = p.PillWarningBg,
+                    BadgeFg = p.Warning,
+                    Title = g.Name ?? string.Empty,
+                    Subtitle = sp,
+                    SubtitleVisibility = string.IsNullOrEmpty(sp) ? Visibility.Collapsed : Visibility.Visible,
+                    ActionText = "恢复自动合并",
+                    CanAct = dhAvailable,
+                    RowBg = p.Row,
+                    BorderBrush = p.Border,
+                    TextPrimary = p.TextPrimary,
+                    TextMuted = p.TextMuted,
+                    AccentBrush = p.Accent,
+                    RestoreCommand = new ToolkitRelayCommand(delegate
                     {
-                        SetStatus(string.Format("已将「{0}」（{1}）移出合并组。", g.Name, FormatSourcePlatform(g)));
-                        ScheduleRefreshOnUiThread();
-                    }
-                    else
-                    {
-                        SetStatus("移出失败: " + (err ?? "未知错误"));
-                    }
-                };
-
-                stack.Children.Add(BuildGameRow(g, null, roleBadge, detachBtn));
-            }
-
-            return ToolkitUi.CreateCard(stack, new Thickness(12, 10, 12, 6), new Thickness(0, 0, 0, 10));
-        }
-
-        private void RenderIgnoredTab(string filter)
-        {
-            _ignoredHost.Children.Clear();
-            bool dhAvailable = _plugin != null && _plugin.DhBridge != null && _plugin.DhBridge.IsAvailable;
-            int totalShown = 0;
-
-            var ignoredGames = ResolveGames(_cachedIgnoredIds.ToList());
-            var filteredIgnored = new List<Game>();
-            for (int i = 0; i < ignoredGames.Count; i++)
-            {
-                if (MatchesFilter(ignoredGames[i].Name, null, new List<Game> { ignoredGames[i] }, filter))
-                {
-                    filteredIgnored.Add(ignoredGames[i]);
-                }
-            }
-
-            if (filteredIgnored.Count > 0)
-            {
-                var stack = new StackPanel();
-                stack.Children.Add(ToolkitUi.CreateSectionHeading("独立显示的游戏（已排除自动合并）", null));
-                for (int i = 0; i < filteredIgnored.Count; i++)
-                {
-                    Game g = filteredIgnored[i];
-                    Button restoreBtn = ToolkitUi.CreateButton("恢复自动合并", ToolkitButtonTone.Primary, true);
-                    restoreBtn.IsEnabled = dhAvailable;
-                    restoreBtn.Click += delegate
-                    {
-                        string err;
-                        if (_plugin.DhBridge.RestoreIgnoredGame(g.Id, out err))
+                        string err = null;
+                        if (_plugin.DhBridge != null && _plugin.DhBridge.RestoreIgnoredGame(captured.Id, out err))
                         {
-                            SetStatus("已将「" + g.Name + "」移出忽略名单。");
+                            SetStatus("已将「" + captured.Name + "」移出忽略名单。");
                             ScheduleRefreshOnUiThread();
                         }
                         else
                         {
                             SetStatus("恢复失败: " + (err ?? "未知错误"));
                         }
-                    };
-                    stack.Children.Add(BuildGameRow(g, null, ToolkitUi.CreateBadge("独立", ToolkitPillTone.Warning), restoreBtn));
-                }
-                _ignoredHost.Children.Add(ToolkitUi.CreateCard(stack));
-                totalShown += filteredIgnored.Count;
+                    })
+                });
             }
 
-            var filteredPairs = new List<DismissedPairEntry>();
-            for (int i = 0; i < _cachedDismissedPairs.Count; i++)
+            for (int i = 0; i < dismissedPairs.Count; i++)
             {
-                DismissedPairEntry dp = _cachedDismissedPairs[i];
-                if (string.IsNullOrEmpty(filter) || (dp.Label != null && dp.Label.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0))
+                DismissedPairEntry pair = dismissedPairs[i];
+                Game gA = TryLookupByStringId(pair.GameAId, gameById);
+                Game gB = TryLookupByStringId(pair.GameBId, gameById);
+                string desc = (gA != null && gB != null)
+                    ? string.Format("{0} ({1})  ↔  {2} ({3})", gA.Name, FormatSourcePlatform(gA), gB.Name, FormatSourcePlatform(gB))
+                    : (pair.Label ?? (pair.GameAId + " <-> " + pair.GameBId));
+                ignoredRows.Add(new IgnoredRowVm
                 {
-                    filteredPairs.Add(dp);
-                }
-            }
-
-            if (filteredPairs.Count > 0)
-            {
-                var stack = new StackPanel();
-                var header = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-                Button restoreAllBtn = ToolkitUi.CreateButton("全部恢复", ToolkitButtonTone.Default, true);
-                restoreAllBtn.Click += delegate
-                {
-                    if (_plugin.MergeState != null) _plugin.MergeState.RestoreAllPairs();
-                    SetStatus("已恢复全部被忽略的合并建议。");
-                    ReloadDataAndRender();
-                };
-                DockPanel.SetDock(restoreAllBtn, Dock.Right);
-                header.Children.Add(restoreAllBtn);
-                header.Children.Add(ToolkitUi.CreateSectionHeading("已忽略的合并建议", null));
-                stack.Children.Add(header);
-
-                for (int i = 0; i < filteredPairs.Count; i++)
-                {
-                    DismissedPairEntry pair = filteredPairs[i];
-                    Game gA = TryGetGameByStringId(pair.GameAId);
-                    Game gB = TryGetGameByStringId(pair.GameBId);
-
-                    var dock = new DockPanel();
-                    Button restorePairBtn = ToolkitUi.CreateButton("恢复建议", ToolkitButtonTone.Primary, true);
-                    DockPanel.SetDock(restorePairBtn, Dock.Right);
-                    restorePairBtn.Click += delegate
+                    SearchBlob = (desc + " " + (pair.Label ?? string.Empty)).ToLowerInvariant(),
+                    BadgeText = "已忽略建议",
+                    BadgeBg = p.PillNeutralBg,
+                    BadgeFg = p.TextMuted,
+                    Title = desc,
+                    Subtitle = string.Empty,
+                    SubtitleVisibility = Visibility.Collapsed,
+                    ActionText = "恢复建议",
+                    CanAct = true,
+                    RowBg = p.Row,
+                    BorderBrush = p.Border,
+                    TextPrimary = p.TextPrimary,
+                    TextMuted = p.TextMuted,
+                    AccentBrush = p.Accent,
+                    RestoreCommand = new ToolkitRelayCommand(delegate
                     {
                         if (_plugin.MergeState != null) _plugin.MergeState.RestorePair(pair.GameAId, pair.GameBId);
                         SetStatus("已恢复该合并建议。");
-                        ReloadDataAndRender();
-                    };
-                    dock.Children.Add(restorePairBtn);
-
-                    string text = (gA != null && gB != null)
-                        ? string.Format("{0} ({1})  ↔  {2} ({3})", gA.Name, FormatSourcePlatform(gA), gB.Name, FormatSourcePlatform(gB))
-                        : (pair.Label ?? (pair.GameAId + " <-> " + pair.GameBId));
-                    var descText = ToolkitUi.CreateLabel(text, false);
-                    descText.TextTrimming = TextTrimming.CharacterEllipsis;
-                    descText.Margin = new Thickness(0, 0, 10, 0);
-                    dock.Children.Add(descText);
-
-                    stack.Children.Add(ToolkitUi.CreateRow(dock));
-                }
-
-                _ignoredHost.Children.Add(ToolkitUi.CreateCard(stack));
-                totalShown += filteredPairs.Count;
+                        ReloadDataAsync();
+                    })
+                });
             }
 
-            if (totalShown == 0)
+            return new ScanSnapshot
             {
-                _ignoredHost.Children.Add(ToolkitUi.CreateEmptyState("暂无已忽略的合并建议或独立显示游戏。"));
+                DhAvailable = dhAvailable,
+                TotalMergedCopies = totalMergedCopies,
+                HighConfidenceCount = highCount,
+                IgnoredTotal = ignoredIds.Count + dismissedPairs.Count,
+                RawCandidates = candidates,
+                CandidateCards = candidateCards,
+                MergedCards = mergedCards,
+                IgnoredRows = ignoredRows,
+                DismissedPairCount = dismissedPairs.Count
+            };
+        }
+
+        private MergeCardVm BuildCandidateCardVm(MergeCandidateGroup cand, bool dhAvailable, ToolkitThemePalette p)
+        {
+            ToolkitPillTone scoreTone = cand.BestScore >= 95 ? ToolkitPillTone.Success : (cand.BestScore >= 85 ? ToolkitPillTone.Warning : ToolkitPillTone.Accent);
+            var rows = new List<MergeRowVm>(cand.Games.Count);
+            for (int i = 0; i < cand.Games.Count; i++)
+            {
+                Game g = cand.Games[i];
+                bool alreadyMerged = cand.AlreadyMergedIds.Contains(g.Id);
+                rows.Add(BuildRowVm(
+                    g,
+                    true,
+                    alreadyMerged ? "已在组" : "待合并",
+                    alreadyMerged ? ToolkitPillTone.Neutral : ToolkitPillTone.Accent,
+                    FontWeights.Normal,
+                    false,
+                    false,
+                    null,
+                    p));
             }
+
+            return new MergeCardVm
+            {
+                SearchBlob = BuildSearchBlob(cand.ProposedName, cand.SubtitleName, cand.Games),
+                Badge1Text = cand.BestScore + "% · " + cand.PrimaryReason,
+                Badge1Bg = p.GetPillBg(scoreTone),
+                Badge1Fg = p.GetToneFg(scoreTone),
+                Badge1Weight = FontWeights.SemiBold,
+                Badge2Visibility = Visibility.Collapsed,
+                Title = cand.ProposedName ?? string.Empty,
+                Subtitle = cand.SubtitleName ?? string.Empty,
+                SubtitleVisibility = string.IsNullOrEmpty(cand.SubtitleName) ? Visibility.Collapsed : Visibility.Visible,
+                CardBg = p.Surface,
+                BorderBrush = p.Border,
+                TextPrimary = p.TextPrimary,
+                TextMuted = p.TextMuted,
+                AccentBrush = p.Accent,
+                DangerFg = p.Danger,
+                DangerBorder = p.DangerBorder,
+                CanAct = dhAvailable,
+                ActionOpacity = dhAvailable ? 1.0 : 0.45,
+                CandidateActionsVisibility = Visibility.Visible,
+                MergedActionsVisibility = Visibility.Collapsed,
+                Rows = rows,
+                MergeCommand = new ToolkitRelayCommand(delegate
+                {
+                    var selectedIds = new List<Guid>();
+                    for (int k = 0; k < rows.Count; k++)
+                    {
+                        if (rows[k].IsSelected) selectedIds.Add(rows[k].GameId);
+                    }
+                    if (selectedIds.Count < 2)
+                    {
+                        SetStatus("请至少勾选 2 个游戏再执行合并。");
+                        return;
+                    }
+                    string err = null;
+                    if (_plugin.DhBridge != null && _plugin.DhBridge.MergeGames(cand.ProposedName, selectedIds, out err))
+                    {
+                        if (_plugin.MergeState != null) _plugin.MergeState.UndismissGames(selectedIds);
+                        SetStatus(string.Format("已合并「{0}」（{1} 份副本）。", cand.ProposedName, selectedIds.Count));
+                        ScheduleRefreshOnUiThread();
+                    }
+                    else
+                    {
+                        SetStatus("合并失败: " + (err ?? "未知错误"));
+                    }
+                }),
+                DismissCommand = new ToolkitRelayCommand(delegate
+                {
+                    if (_plugin.MergeState != null) _plugin.MergeState.DismissGroup(cand.Games, cand.ProposedName);
+                    SetStatus("已忽略「" + cand.ProposedName + "」的合并建议。");
+                    ReloadDataAsync();
+                })
+            };
+        }
+
+        private MergeCardVm BuildMergedCardVm(MergedGroupSnapshot grp, List<Game> games, bool dhAvailable, ToolkitThemePalette p)
+        {
+            string primaryTitle = grp.DisplayName;
+            string subTitle = null;
+            if (_plugin.Store != null && games.Count > 0)
+            {
+                string pr, sb, tip;
+                _plugin.Store.ResolveDisplay(games[0], out pr, out sb, out tip);
+                if (!string.IsNullOrEmpty(pr)) primaryTitle = pr;
+                subTitle = sb;
+            }
+
+            var rows = new List<MergeRowVm>(games.Count);
+            for (int i = 0; i < games.Count; i++)
+            {
+                Game g = games[i];
+                bool isPrimary = (i == 0);
+                Game capturedG = g;
+                rows.Add(BuildRowVm(
+                    g,
+                    false,
+                    isPrimary ? "主入口" : "隐藏副本",
+                    isPrimary ? ToolkitPillTone.Success : ToolkitPillTone.Neutral,
+                    isPrimary ? FontWeights.SemiBold : FontWeights.Normal,
+                    true,
+                    dhAvailable,
+                    delegate
+                    {
+                        string err = null;
+                        if (_plugin.DhBridge != null && _plugin.DhBridge.DetachGameFromGroup(capturedG.Id, grp.GameIds, out err))
+                        {
+                            SetStatus(string.Format("已将「{0}」（{1}）移出合并组。", capturedG.Name, FormatSourcePlatform(capturedG)));
+                            ScheduleRefreshOnUiThread();
+                        }
+                        else
+                        {
+                            SetStatus("移出失败: " + (err ?? "未知错误"));
+                        }
+                    },
+                    p));
+            }
+
+            ToolkitPillTone typeTone = grp.IsCustomGroup ? ToolkitPillTone.Accent : ToolkitPillTone.Neutral;
+            return new MergeCardVm
+            {
+                SearchBlob = BuildSearchBlob(primaryTitle, subTitle, games),
+                IsCustomGroup = grp.IsCustomGroup,
+                Badge1Text = grp.IsCustomGroup ? "自定义组" : "自动合并",
+                Badge1Bg = p.GetPillBg(typeTone),
+                Badge1Fg = p.GetToneFg(typeTone),
+                Badge1Weight = grp.IsCustomGroup ? FontWeights.SemiBold : FontWeights.Normal,
+                Badge2Text = games.Count + " 份",
+                Badge2Bg = p.PillSuccessBg,
+                Badge2Fg = p.Success,
+                Badge2Visibility = Visibility.Visible,
+                Title = primaryTitle ?? string.Empty,
+                Subtitle = subTitle ?? string.Empty,
+                SubtitleVisibility = string.IsNullOrEmpty(subTitle) ? Visibility.Collapsed : Visibility.Visible,
+                CardBg = p.Surface,
+                BorderBrush = p.Border,
+                TextPrimary = p.TextPrimary,
+                TextMuted = p.TextMuted,
+                AccentBrush = p.Accent,
+                DangerFg = p.Danger,
+                DangerBorder = p.DangerBorder,
+                CanAct = dhAvailable,
+                ActionOpacity = dhAvailable ? 1.0 : 0.45,
+                CandidateActionsVisibility = Visibility.Collapsed,
+                MergedActionsVisibility = Visibility.Visible,
+                Rows = rows,
+                UnmergeCommand = new ToolkitRelayCommand(delegate
+                {
+                    string err = null;
+                    if (_plugin.DhBridge != null && _plugin.DhBridge.UnmergeGroup(grp.GameIds, out err))
+                    {
+                        SetStatus(string.Format("已取消「{0}」的合并（{1} 份副本恢复独立显示）。", primaryTitle, games.Count));
+                        ScheduleRefreshOnUiThread();
+                    }
+                    else
+                    {
+                        SetStatus("取消合并失败: " + (err ?? "未知错误"));
+                    }
+                })
+            };
+        }
+
+        private MergeRowVm BuildRowVm(
+            Game g,
+            bool showCheck,
+            string roleText,
+            ToolkitPillTone roleTone,
+            FontWeight roleWeight,
+            bool showDetach,
+            bool canDetach,
+            Action detachAction,
+            ToolkitThemePalette p)
+        {
+            string primary, subtitle, tip;
+            if (_plugin != null && _plugin.Store != null) _plugin.Store.ResolveDisplay(g, out primary, out subtitle, out tip);
+            else { primary = g.Name ?? string.Empty; subtitle = null; tip = null; }
+
+            string iconPath = null;
+            if (!string.IsNullOrEmpty(g.Icon) && _plugin != null && _plugin.PlayniteApi != null && _plugin.PlayniteApi.Database != null)
+            {
+                try { iconPath = _plugin.PlayniteApi.Database.GetFullFilePath(g.Icon); } catch { }
+            }
+
+            string pt = FormatPlaytime(g.Playtime);
+            Guid gid = g.Id;
+            return new MergeRowVm(ResolveIconLazy, iconPath)
+            {
+                GameId = gid,
+                IsSelected = true,
+                CheckVisibility = showCheck ? Visibility.Visible : Visibility.Collapsed,
+                RoleText = roleText,
+                RoleBg = p.GetPillBg(roleTone),
+                RoleFg = p.GetToneFg(roleTone),
+                RoleWeight = roleWeight,
+                PrimaryTitle = primary ?? string.Empty,
+                SubtitleText = string.IsNullOrEmpty(subtitle) ? string.Empty : (" · " + subtitle),
+                SubtitleVisibility = string.IsNullOrEmpty(subtitle) ? Visibility.Collapsed : Visibility.Visible,
+                RawNameText = string.Equals(g.Name, primary, StringComparison.Ordinal) ? string.Empty : (" [" + g.Name + "]"),
+                RawNameVisibility = string.Equals(g.Name, primary, StringComparison.Ordinal) ? Visibility.Collapsed : Visibility.Visible,
+                ToolTipText = tip ?? g.Name,
+                PlatformText = FormatSourcePlatform(g),
+                PlaytimeText = pt,
+                PlaytimeVisibility = string.IsNullOrEmpty(pt) ? Visibility.Collapsed : Visibility.Visible,
+                InstalledVisibility = g.IsInstalled ? Visibility.Visible : Visibility.Collapsed,
+                RowBg = p.Row,
+                BorderBrush = p.Border,
+                TextPrimary = p.TextPrimary,
+                TextMuted = p.TextMuted,
+                NeutralPillBg = p.PillNeutralBg,
+                SuccessPillBg = p.PillSuccessBg,
+                SuccessFg = p.Success,
+                DangerFg = p.Danger,
+                DangerBorder = p.DangerBorder,
+                DetachVisibility = showDetach ? Visibility.Visible : Visibility.Collapsed,
+                CanDetach = canDetach,
+                LocateCommand = new ToolkitRelayCommand(delegate
+                {
+                    try
+                    {
+                        _plugin.PlayniteApi.MainView.SwitchToLibraryView();
+                        _plugin.PlayniteApi.MainView.SelectGame(gid);
+                    }
+                    catch { }
+                }),
+                DetachCommand = detachAction != null ? new ToolkitRelayCommand(detachAction) : null
+            };
+        }
+
+        private void ApplyScanSnapshotOnUi(ScanSnapshot snap)
+        {
+            _dhWarningBanner.Visibility = snap.DhAvailable ? Visibility.Collapsed : Visibility.Visible;
+
+            _cachedRawCandidates = snap.RawCandidates ?? new List<MergeCandidateGroup>();
+            _allCandidateCards = snap.CandidateCards ?? new List<MergeCardVm>();
+            _allMergedCards = snap.MergedCards ?? new List<MergeCardVm>();
+            _allIgnoredRows = snap.IgnoredRows ?? new List<IgnoredRowVm>();
+
+            _statMergedText.Text = string.Format("已合并 {0} 组 ({1})", _allMergedCards.Count, snap.TotalMergedCopies);
+            _statCandidatesText.Text = string.Format("待建议 {0} 组", _allCandidateCards.Count);
+            _statIgnoredText.Text = string.Format("已忽略 {0} 项", snap.IgnoredTotal);
+
+            _tabCandidates.Header = string.Format("待合并建议 ({0})", _allCandidateCards.Count);
+            _tabMerged.Header = string.Format("已合并组 ({0})", _allMergedCards.Count);
+            _tabIgnored.Header = string.Format("已忽略 / 独立显示 ({0})", snap.IgnoredTotal);
+
+            _autoMergeAllBtn.Content = string.Format("一键合并高置信 ({0})", snap.HighConfidenceCount);
+            _autoMergeAllBtn.IsEnabled = snap.DhAvailable && snap.HighConfidenceCount > 0;
+            _autoMergeAllBtn.Opacity = _autoMergeAllBtn.IsEnabled ? 1.0 : 0.45;
+            _restoreAllPairsBtn.Visibility = snap.DismissedPairCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            MarkAllTabsDirty();
+            ApplyFilterToActiveTab();
+            SetStatus(string.Format("扫描完成：{0} 组已合并，{1} 组待合并建议。", _allMergedCards.Count, _allCandidateCards.Count));
+        }
+
+        private void ApplyFilterToActiveTab()
+        {
+            if (_tabs == null) return;
+            int idx = _tabs.SelectedIndex;
+            if (idx < 0 || idx > 2) return;
+            if (!_tabDirty[idx]) return;
+            _tabDirty[idx] = false;
+
+            string filter = _searchBox != null ? (_searchBox.Text ?? string.Empty).Trim().ToLowerInvariant() : string.Empty;
+
+            if (idx == 0)
+            {
+                List<MergeCardVm> filtered = string.IsNullOrEmpty(filter)
+                    ? _allCandidateCards
+                    : _allCandidateCards.Where(c => c.SearchBlob != null && c.SearchBlob.IndexOf(filter, StringComparison.Ordinal) >= 0).ToList();
+                _candidatesList.ItemsSource = filtered;
+                UpdateEmptyState(_candidatesEmpty, filtered.Count == 0,
+                    string.IsNullOrEmpty(filter) ? "当前阈值下没有待合并建议。可调低「阈值」或点击「手动合并...」。" : "没有符合筛选条件的待合并建议。");
+            }
+            else if (idx == 1)
+            {
+                List<MergeCardVm> filtered = _allMergedCards.Where(c =>
+                    (_mergedFilterMode == 0 || (_mergedFilterMode == 1 && !c.IsCustomGroup) || (_mergedFilterMode == 2 && c.IsCustomGroup)) &&
+                    (string.IsNullOrEmpty(filter) || (c.SearchBlob != null && c.SearchBlob.IndexOf(filter, StringComparison.Ordinal) >= 0))).ToList();
+                _mergedList.ItemsSource = filtered;
+                UpdateEmptyState(_mergedEmpty, filtered.Count == 0,
+                    string.IsNullOrEmpty(filter) ? "当前筛选下暂无已合并的游戏组。" : "没有符合搜索条件的已合并游戏组。");
+            }
+            else
+            {
+                List<IgnoredRowVm> filtered = string.IsNullOrEmpty(filter)
+                    ? _allIgnoredRows
+                    : _allIgnoredRows.Where(r => r.SearchBlob != null && r.SearchBlob.IndexOf(filter, StringComparison.Ordinal) >= 0).ToList();
+                _ignoredList.ItemsSource = filtered;
+                UpdateEmptyState(_ignoredEmpty, filtered.Count == 0, "暂无已忽略的合并建议或独立显示游戏。");
+            }
+        }
+
+        private static void UpdateEmptyState(Border emptyBorder, bool show, string text)
+        {
+            if (emptyBorder == null) return;
+            emptyBorder.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            var tb = emptyBorder.Child as TextBlock;
+            if (tb != null) tb.Text = text;
         }
 
         private void MergeAllHighConfidence()
@@ -744,9 +1153,9 @@ namespace PlayniteToolkit
             int mergedGroups = 0;
             string lastErr = null;
 
-            for (int i = 0; i < _cachedCandidates.Count; i++)
+            for (int i = 0; i < _cachedRawCandidates.Count; i++)
             {
-                MergeCandidateGroup cand = _cachedCandidates[i];
+                MergeCandidateGroup cand = _cachedRawCandidates[i];
                 if (cand.BestScore < autoThreshold || cand.Games.Count < 2) continue;
 
                 var ids = new List<Guid>(cand.Games.Count);
@@ -778,14 +1187,10 @@ namespace PlayniteToolkit
         private void ShowManualMergeDialog()
         {
             if (_plugin == null || _plugin.PlayniteApi == null || _plugin.PlayniteApi.Database == null) return;
+            EnsureTemplates();
+            ToolkitThemePalette p = ToolkitUi.GetPalette();
 
-            var options = new WindowCreationOptions
-            {
-                ShowMinimizeButton = false,
-                ShowMaximizeButton = false,
-                ShowCloseButton = true
-            };
-
+            var options = new WindowCreationOptions { ShowMinimizeButton = false, ShowMaximizeButton = false, ShowCloseButton = true };
             Window win = _plugin.PlayniteApi.Dialogs.CreateWindow(options);
             win.Title = "手动新建合并组";
             win.Width = 620;
@@ -797,20 +1202,6 @@ namespace PlayniteToolkit
                 if (owner != null) win.Owner = owner;
             }
             catch { }
-
-            var selectedIds = new HashSet<Guid>();
-            var allGames = new List<Game>();
-            foreach (Game g in _plugin.PlayniteApi.Database.Games)
-            {
-                if (g == null || string.IsNullOrWhiteSpace(g.Name)) continue;
-                allGames.Add(g);
-            }
-            allGames.Sort(delegate(Game a, Game b)
-            {
-                int cmp = a.Hidden.CompareTo(b.Hidden);
-                if (cmp != 0) return cmp;
-                return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
-            });
 
             var root = new DockPanel { Margin = new Thickness(14) };
 
@@ -848,80 +1239,71 @@ namespace PlayniteToolkit
             DockPanel.SetDock(footerDock, Dock.Bottom);
             root.Children.Add(footerDock);
 
-            var listStack = new StackPanel();
-            var listBorder = ToolkitUi.CreateCard(
-                new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = listStack },
-                new Thickness(8, 6, 8, 6),
-                new Thickness(0));
+            ItemsControl pickList = ToolkitUi.CreateVirtualizedList(_manualPickTemplate);
+            Border listBorder = ToolkitUi.CreateCard(pickList, new Thickness(6, 4, 6, 4), new Thickness(0));
             root.Children.Add(listBorder);
 
-            Action rebuildList = delegate
+            var allRows = new List<ManualPickRowVm>();
+            Action updateSelectionState = delegate
             {
-                listStack.Children.Clear();
-                string q = (searchBox.Text ?? string.Empty).Trim();
-
-                var ordered = new List<Game>();
-                for (int i = 0; i < allGames.Count; i++)
-                {
-                    if (selectedIds.Contains(allGames[i].Id)) ordered.Add(allGames[i]);
-                }
-                for (int i = 0; i < allGames.Count && ordered.Count < 80; i++)
-                {
-                    Game g = allGames[i];
-                    if (selectedIds.Contains(g.Id)) continue;
-                    if (MatchesFilter(g.Name, null, new List<Game> { g }, q)) ordered.Add(g);
-                }
-
-                for (int i = 0; i < ordered.Count; i++)
-                {
-                    Game g = ordered[i];
-                    string p, s, tip;
-                    if (_plugin.Store != null) _plugin.Store.ResolveDisplay(g, out p, out s, out tip);
-                    else { p = g.Name; s = null; }
-
-                    string label = !string.IsNullOrEmpty(s) ? (p + " (" + s + ")") : p;
-                    label += "  [" + FormatSourcePlatform(g) + "]";
-                    if (g.Hidden) label += "  [已隐藏]";
-
-                    CheckBox cb = ToolkitUi.CreateCheckBox(label, null);
-                    cb.IsChecked = selectedIds.Contains(g.Id);
-                    cb.Checked += delegate
-                    {
-                        selectedIds.Add(g.Id);
-                        selCountText.Text = "已选择 " + selectedIds.Count + " 个游戏";
-                        okBtn.IsEnabled = selectedIds.Count >= 2;
-                        okBtn.Opacity = okBtn.IsEnabled ? 1.0 : 0.45;
-                    };
-                    cb.Unchecked += delegate
-                    {
-                        selectedIds.Remove(g.Id);
-                        selCountText.Text = "已选择 " + selectedIds.Count + " 个游戏";
-                        okBtn.IsEnabled = selectedIds.Count >= 2;
-                        okBtn.Opacity = okBtn.IsEnabled ? 1.0 : 0.45;
-                    };
-                    listStack.Children.Add(cb);
-                }
-
-                if (ordered.Count == 0)
-                {
-                    listStack.Children.Add(ToolkitUi.CreateMutedHint("未找到匹配的游戏。"));
-                }
+                int cnt = 0;
+                for (int i = 0; i < allRows.Count; i++) if (allRows[i].IsSelected) cnt++;
+                selCountText.Text = "已选择 " + cnt + " 个游戏";
+                okBtn.IsEnabled = cnt >= 2;
+                okBtn.Opacity = okBtn.IsEnabled ? 1.0 : 0.45;
             };
 
-            searchBox.TextChanged += delegate { rebuildList(); };
+            foreach (Game g in _plugin.PlayniteApi.Database.Games)
+            {
+                if (g == null || string.IsNullOrWhiteSpace(g.Name)) continue;
+                string pr, sb, tip;
+                if (_plugin.Store != null) _plugin.Store.ResolveDisplay(g, out pr, out sb, out tip);
+                else { pr = g.Name; sb = null; }
+
+                string label = !string.IsNullOrEmpty(sb) ? (pr + " (" + sb + ")") : pr;
+                label += "  [" + FormatSourcePlatform(g) + "]";
+                if (g.Hidden) label += "  [已隐藏]";
+
+                allRows.Add(new ManualPickRowVm(updateSelectionState)
+                {
+                    GameId = g.Id,
+                    Label = label,
+                    SearchBlob = BuildSearchBlob(pr, sb, new List<Game> { g }),
+                    TextPrimary = p.TextPrimary
+                });
+            }
+            allRows.Sort(delegate(ManualPickRowVm a, ManualPickRowVm b)
+            {
+                return string.Compare(a.Label, b.Label, StringComparison.OrdinalIgnoreCase);
+            });
+
+            var dlgDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(140) };
+            Action applyDlgFilter = delegate
+            {
+                string q = (searchBox.Text ?? string.Empty).Trim().ToLowerInvariant();
+                if (string.IsNullOrEmpty(q))
+                {
+                    pickList.ItemsSource = allRows;
+                }
+                else
+                {
+                    pickList.ItemsSource = allRows.Where(r => r.IsSelected || (r.SearchBlob != null && r.SearchBlob.IndexOf(q, StringComparison.Ordinal) >= 0)).ToList();
+                }
+            };
+            dlgDebounce.Tick += delegate { dlgDebounce.Stop(); applyDlgFilter(); };
+            searchBox.TextChanged += delegate { dlgDebounce.Stop(); dlgDebounce.Start(); };
+            win.Closed += delegate { dlgDebounce.Stop(); };
 
             okBtn.Click += delegate
             {
-                var ids = selectedIds.ToList();
+                var ids = new List<Guid>();
+                for (int i = 0; i < allRows.Count; i++) if (allRows[i].IsSelected) ids.Add(allRows[i].GameId);
+
                 string groupName = null;
                 for (int i = 0; i < ids.Count; i++)
                 {
                     Game g = _plugin.PlayniteApi.Database.Games.Get(ids[i]);
-                    if (g != null && !string.IsNullOrWhiteSpace(g.Name))
-                    {
-                        groupName = g.Name.Trim();
-                        break;
-                    }
+                    if (g != null && !string.IsNullOrWhiteSpace(g.Name)) { groupName = g.Name.Trim(); break; }
                 }
 
                 string err = null;
@@ -938,194 +1320,69 @@ namespace PlayniteToolkit
                 }
             };
 
-            rebuildList();
+            applyDlgFilter();
             win.Content = root;
             win.ShowDialog();
         }
 
-        private UIElement BuildGameRow(Game g, CheckBox optionalCheck, UIElement statusBadge, Button optionalActionBtn)
+        private string BuildSearchBlob(string title, string subtitle, List<Game> games)
         {
-            var dock = new DockPanel { LastChildFill = true };
-
-            var rightStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            rightStack.Children.Add(ToolkitUi.CreateBadge(FormatSourcePlatform(g), ToolkitPillTone.Neutral));
-
-            string ptStr = FormatPlaytime(g.Playtime);
-            if (!string.IsNullOrEmpty(ptStr))
+            var parts = new List<string>();
+            if (!string.IsNullOrEmpty(title))
             {
-                var ptTb = ToolkitUi.CreateLabel(ptStr, true);
-                ptTb.FontSize = 11.5;
-                ptTb.Margin = new Thickness(8, 0, 0, 0);
-                ptTb.MinWidth = 40;
-                ptTb.TextAlignment = TextAlignment.Right;
-                rightStack.Children.Add(ptTb);
+                parts.Add(title);
+                parts.Add(NameUtils.NormalizeName(title));
             }
-
-            if (g.IsInstalled)
-            {
-                rightStack.Children.Add(ToolkitUi.CreateBadge("已安装", ToolkitPillTone.Success, FontWeights.Normal, new Thickness(6, 0, 0, 0)));
-            }
-
-            Button locateBtn = ToolkitUi.CreateButton("定位", ToolkitButtonTone.Default, true);
-            locateBtn.Margin = new Thickness(6, 0, 0, 0);
-            locateBtn.Click += delegate
-            {
-                try
-                {
-                    _plugin.PlayniteApi.MainView.SwitchToLibraryView();
-                    _plugin.PlayniteApi.MainView.SelectGame(g.Id);
-                }
-                catch { }
-            };
-            rightStack.Children.Add(locateBtn);
-
-            if (optionalActionBtn != null)
-            {
-                optionalActionBtn.Margin = new Thickness(5, 0, 0, 0);
-                rightStack.Children.Add(optionalActionBtn);
-            }
-            DockPanel.SetDock(rightStack, Dock.Right);
-            dock.Children.Add(rightStack);
-
-            var leftStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-            if (optionalCheck != null) leftStack.Children.Add(optionalCheck);
-
-            if (statusBadge != null)
-            {
-                leftStack.Children.Add(new Border { Margin = new Thickness(0, 0, 7, 0), Child = statusBadge });
-            }
-
-            BitmapImage iconImg = TryLoadIcon(g);
-            if (iconImg != null)
-            {
-                var img = new Image { Source = iconImg, Width = 18, Height = 18, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
-                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.Fant);
-                leftStack.Children.Add(img);
-            }
-
-            string primary, subtitle, tip;
-            if (_plugin != null && _plugin.Store != null) _plugin.Store.ResolveDisplay(g, out primary, out subtitle, out tip);
-            else { primary = g.Name ?? string.Empty; subtitle = null; tip = null; }
-
-            var nameTb = ToolkitUi.CreateLabel(primary, false);
-            nameTb.TextTrimming = TextTrimming.CharacterEllipsis;
-            nameTb.ToolTip = tip ?? g.Name;
-            leftStack.Children.Add(nameTb);
-
             if (!string.IsNullOrEmpty(subtitle))
             {
-                var subTb = ToolkitUi.CreateLabel(" · " + subtitle, true);
-                subTb.FontSize = 11.5;
-                subTb.TextTrimming = TextTrimming.CharacterEllipsis;
-                leftStack.Children.Add(subTb);
+                parts.Add(subtitle);
             }
-
-            if (!string.Equals(g.Name, primary, StringComparison.Ordinal))
-            {
-                var rawTb = ToolkitUi.CreateLabel(" [" + g.Name + "]", true);
-                rawTb.FontSize = 11;
-                leftStack.Children.Add(rawTb);
-            }
-
-            dock.Children.Add(leftStack);
-            return ToolkitUi.CreateRow(dock);
-        }
-
-        private bool MatchesFilter(string title, string subtitle, List<Game> games, string filter)
-        {
-            if (string.IsNullOrWhiteSpace(filter)) return true;
-            string normFilter = NameUtils.NormalizeName(filter);
-
-            if (!string.IsNullOrEmpty(title) &&
-                (title.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                 (!string.IsNullOrEmpty(normFilter) && NameUtils.NormalizeName(title).IndexOf(normFilter, StringComparison.Ordinal) >= 0)))
-            {
-                return true;
-            }
-            if (!string.IsNullOrEmpty(subtitle) &&
-                (subtitle.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                 (!string.IsNullOrEmpty(normFilter) && NameUtils.NormalizeName(subtitle).IndexOf(normFilter, StringComparison.Ordinal) >= 0)))
-            {
-                return true;
-            }
-
             if (games != null)
             {
                 for (int i = 0; i < games.Count; i++)
                 {
                     Game g = games[i];
                     if (g == null) continue;
-                    if (!string.IsNullOrEmpty(g.Name) && g.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) return true;
-                    string sp = FormatSourcePlatform(g);
-                    if (sp.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                    if (!string.IsNullOrEmpty(g.Name)) parts.Add(g.Name);
+                    parts.Add(FormatSourcePlatform(g));
                     if (_plugin != null && _plugin.Store != null)
                     {
                         GameNameEntry entry = _plugin.Store.ResolveEntry(g);
                         if (entry != null)
                         {
-                            if (!string.IsNullOrEmpty(entry.ZhName) && entry.ZhName.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) return true;
-                            if (!string.IsNullOrEmpty(entry.EnName) && entry.EnName.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                            if (!string.IsNullOrEmpty(entry.ZhName)) parts.Add(entry.ZhName);
+                            if (!string.IsNullOrEmpty(entry.EnName)) parts.Add(entry.EnName);
                             if (entry.Aliases != null)
                             {
                                 for (int k = 0; k < entry.Aliases.Count; k++)
                                 {
-                                    if (!string.IsNullOrEmpty(entry.Aliases[k]) && entry.Aliases[k].IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                                    if (!string.IsNullOrEmpty(entry.Aliases[k])) parts.Add(entry.Aliases[k]);
                                 }
                             }
                         }
                     }
                 }
             }
-            return false;
+            return string.Join(" ", parts.ToArray()).ToLowerInvariant();
         }
 
-        private List<Game> ResolveGames(IList<Guid> ids)
+        private BitmapImage ResolveIconLazy(string fullPath)
         {
-            var list = new List<Game>();
-            if (ids == null || _plugin == null || _plugin.PlayniteApi == null || _plugin.PlayniteApi.Database == null) return list;
-            for (int i = 0; i < ids.Count; i++)
-            {
-                Game g = _plugin.PlayniteApi.Database.Games.Get(ids[i]);
-                if (g != null) list.Add(g);
-            }
-            return list;
-        }
+            if (string.IsNullOrEmpty(fullPath)) return null;
+            BitmapImage cached;
+            if (_iconCache.TryGetValue(fullPath, out cached)) return cached;
 
-        private Game TryGetGameByStringId(string idStr)
-        {
-            Guid gid;
-            if (string.IsNullOrEmpty(idStr) || !Guid.TryParse(idStr, out gid)) return null;
-            if (_plugin == null || _plugin.PlayniteApi == null || _plugin.PlayniteApi.Database == null) return null;
-            return _plugin.PlayniteApi.Database.Games.Get(gid);
-        }
-
-        private ulong ComputeGroupPlaytime(IList<Guid> ids)
-        {
-            ulong total = 0;
-            if (ids == null || _plugin == null || _plugin.PlayniteApi == null || _plugin.PlayniteApi.Database == null) return 0;
-            for (int i = 0; i < ids.Count; i++)
-            {
-                Game g = _plugin.PlayniteApi.Database.Games.Get(ids[i]);
-                if (g != null) total += g.Playtime;
-            }
-            return total;
-        }
-
-        private BitmapImage TryLoadIcon(Game g)
-        {
-            if (g == null || string.IsNullOrEmpty(g.Icon) || _plugin == null || _plugin.PlayniteApi == null || _plugin.PlayniteApi.Database == null) return null;
             try
             {
-                string fullPath = _plugin.PlayniteApi.Database.GetFullFilePath(g.Icon);
-                if (string.IsNullOrEmpty(fullPath) || !File.Exists(fullPath)) return null;
-
-                BitmapImage cached;
-                if (_iconCache.TryGetValue(fullPath, out cached)) return cached;
-
+                if (!File.Exists(fullPath))
+                {
+                    _iconCache[fullPath] = null;
+                    return null;
+                }
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.DecodePixelWidth = 32;
+                bmp.DecodePixelWidth = 24;
                 bmp.UriSource = new Uri(fullPath, UriKind.Absolute);
                 bmp.EndInit();
                 bmp.Freeze();
@@ -1134,8 +1391,29 @@ namespace PlayniteToolkit
             }
             catch
             {
+                _iconCache[fullPath] = null;
                 return null;
             }
+        }
+
+        private static Game TryLookupByStringId(string idStr, Dictionary<Guid, Game> map)
+        {
+            Guid gid;
+            if (string.IsNullOrEmpty(idStr) || !Guid.TryParse(idStr, out gid)) return null;
+            Game g;
+            return map.TryGetValue(gid, out g) ? g : null;
+        }
+
+        private static ulong ComputeGroupPlaytime(IList<Guid> ids, Dictionary<Guid, Game> map)
+        {
+            ulong total = 0;
+            if (ids == null) return 0;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                Game g;
+                if (map.TryGetValue(ids[i], out g) && g != null) total += g.Playtime;
+            }
+            return total;
         }
 
         private static string FormatSourcePlatform(Game g)

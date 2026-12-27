@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using Playnite.SDK;
 using Playnite.SDK.Models;
@@ -10,10 +13,43 @@ using Playnite.SDK.Models;
 namespace PlayniteToolkit
 {
     /// <summary>
-    /// Playnite-native UserControl for WinCondition beaten audit and CompletionStatus group ordering.
+    /// Playnite-native virtualized UserControl for WinCondition beaten audit and CompletionStatus group ordering.
     /// </summary>
     public sealed class BeatenAuditView : UserControl
     {
+        public sealed class AuditRowVm
+        {
+            public string Title { get; set; }
+            public string Badge1Text { get; set; }
+            public Brush Badge1Bg { get; set; }
+            public Brush Badge1Fg { get; set; }
+            public Visibility Badge1Visibility { get; set; }
+            public string Badge2Text { get; set; }
+            public Brush Badge2Bg { get; set; }
+            public Brush Badge2Fg { get; set; }
+            public Visibility Badge2Visibility { get; set; }
+            public string DetailText { get; set; }
+            public Visibility DetailVisibility { get; set; }
+            public string MetaText { get; set; }
+            public Visibility MetaVisibility { get; set; }
+            public string Action1Text { get; set; }
+            public Visibility Action1Visibility { get; set; }
+            public Brush Action1Fg { get; set; }
+            public Brush Action1Border { get; set; }
+            public Thickness Action1BorderThickness { get; set; }
+            public FontWeight Action1Weight { get; set; }
+            public ICommand Action1Command { get; set; }
+            public string Action2Text { get; set; }
+            public Visibility Action2Visibility { get; set; }
+            public ICommand Action2Command { get; set; }
+            public Brush RowBg { get; set; }
+            public Brush BorderBrush { get; set; }
+            public Brush TextPrimary { get; set; }
+            public Brush TextMuted { get; set; }
+        }
+
+        private static DataTemplate _auditRowTemplate;
+
         private readonly IPlayniteAPI _api;
         private readonly BeatenStateStore _store;
         private readonly AutoBeatenEngine _engine;
@@ -26,9 +62,12 @@ namespace PlayniteToolkit
         private TextBlock _txtStats;
         private TextBlock _txtOrderStatus;
         private TabControl _tabs;
-        private StackPanel _markedPanel;
-        private StackPanel _candidatesPanel;
-        private StackPanel _excludedPanel;
+        private ItemsControl _markedList;
+        private Border _markedEmpty;
+        private ItemsControl _candidatesList;
+        private Border _candidatesEmpty;
+        private ItemsControl _excludedList;
+        private Border _excludedEmpty;
         private StackPanel _orderPanel;
         private List<CompletionStatus> _workingOrder = new List<CompletionStatus>();
         private bool _isLoadingUi;
@@ -47,17 +86,51 @@ namespace PlayniteToolkit
             {
                 _tabs.SelectedIndex = initialTabIndex;
             }
-            RefreshData(false);
+            RefreshDataAsync(false);
+        }
+
+        private static void EnsureTemplates()
+        {
+            if (_auditRowTemplate == null)
+            {
+                const string rowXaml =
+                    "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>" +
+                    "  <Border Background='{Binding RowBg}' BorderBrush='{Binding BorderBrush}' BorderThickness='1' CornerRadius='4' Padding='10,6' Margin='0,0,6,4'>" +
+                    "    <DockPanel LastChildFill='True'>" +
+                    "      <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>" +
+                    "        <Button Content='{Binding Action1Text}' Command='{Binding Action1Command}' Visibility='{Binding Action1Visibility}' Foreground='{Binding Action1Fg}' BorderBrush='{Binding Action1Border}' BorderThickness='{Binding Action1BorderThickness}' FontWeight='{Binding Action1Weight}' Padding='8,3' FontSize='11.5' Cursor='Hand'/>" +
+                    "        <Button Content='{Binding Action2Text}' Command='{Binding Action2Command}' Visibility='{Binding Action2Visibility}' Padding='8,3' FontSize='11.5' Margin='5,0,0,0' Cursor='Hand'/>" +
+                    "      </StackPanel>" +
+                    "      <StackPanel VerticalAlignment='Center' Margin='0,0,12,0'>" +
+                    "        <StackPanel Orientation='Horizontal' VerticalAlignment='Center'>" +
+                    "          <TextBlock Text='{Binding Title}' Foreground='{Binding TextPrimary}' FontSize='12.5' FontWeight='SemiBold' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>" +
+                    "          <Border Background='{Binding Badge1Bg}' CornerRadius='3' Padding='6,2' Margin='8,0,0,0' VerticalAlignment='Center' Visibility='{Binding Badge1Visibility}'>" +
+                    "            <TextBlock Text='{Binding Badge1Text}' Foreground='{Binding Badge1Fg}' FontSize='11'/>" +
+                    "          </Border>" +
+                    "          <Border Background='{Binding Badge2Bg}' CornerRadius='3' Padding='6,2' Margin='5,0,0,0' VerticalAlignment='Center' Visibility='{Binding Badge2Visibility}'>" +
+                    "            <TextBlock Text='{Binding Badge2Text}' Foreground='{Binding Badge2Fg}' FontSize='11'/>" +
+                    "          </Border>" +
+                    "        </StackPanel>" +
+                    "        <TextBlock Text='{Binding DetailText}' Foreground='{Binding TextMuted}' FontSize='11.5' TextWrapping='Wrap' Margin='0,2,0,0' Visibility='{Binding DetailVisibility}'/>" +
+                    "        <TextBlock Text='{Binding MetaText}' Foreground='{Binding TextMuted}' FontSize='11' Opacity='0.8' Margin='0,1,0,0' Visibility='{Binding MetaVisibility}'/>" +
+                    "      </StackPanel>" +
+                    "    </DockPanel>" +
+                    "  </Border>" +
+                    "</DataTemplate>";
+                _auditRowTemplate = (DataTemplate)XamlReader.Parse(rowXaml);
+            }
         }
 
         private void BuildLayout()
         {
+            EnsureTemplates();
+
             var root = new DockPanel { Margin = new Thickness(14, 12, 14, 12) };
 
             var topStack = new StackPanel();
             var titleRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
             Button btnSync = ToolkitUi.CreateButton("立即扫描并同步", ToolkitButtonTone.Primary, true);
-            btnSync.Click += delegate { RefreshData(true); };
+            btnSync.Click += delegate { RefreshDataAsync(true); };
             DockPanel.SetDock(btnSync, Dock.Right);
             titleRow.Children.Add(btnSync);
 
@@ -91,7 +164,7 @@ namespace PlayniteToolkit
             optPanel.Children.Add(targetWrap);
             topStack.Children.Add(optPanel);
 
-            _txtStats = ToolkitUi.CreateLabel("正在加载统计...", false);
+            _txtStats = ToolkitUi.CreateLabel("正在后台统计通关成就...", false);
             _txtStats.FontSize = 12;
             _txtStats.TextWrapping = TextWrapping.Wrap;
             ToolkitUi.BindAccentForeground(_txtStats);
@@ -111,25 +184,22 @@ namespace PlayniteToolkit
 
             _tabs = ToolkitUi.CreateTabControl();
 
-            _markedPanel = new StackPanel { Margin = new Thickness(2, 8, 6, 6) };
             _tabs.Items.Add(new TabItem
             {
                 Header = "自动标记记录",
-                Content = new ScrollViewer { Content = _markedPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
+                Content = BuildListHost(out _markedList, out _markedEmpty, "暂无自动标记记录。当检测到已解锁的 WinCondition 通关成就时将自动记录于此。")
             });
 
-            _candidatesPanel = new StackPanel { Margin = new Thickness(2, 8, 6, 6) };
             _tabs.Items.Add(new TabItem
             {
                 Header = "全部 WinCondition 命中",
-                Content = new ScrollViewer { Content = _candidatesPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
+                Content = BuildListHost(out _candidatesList, out _candidatesEmpty, "当前未检测到已解锁的 WinCondition 成就。")
             });
 
-            _excludedPanel = new StackPanel { Margin = new Thickness(2, 8, 6, 6) };
             _tabs.Items.Add(new TabItem
             {
                 Header = "已排除游戏",
-                Content = new ScrollViewer { Content = _excludedPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
+                Content = BuildListHost(out _excludedList, out _excludedEmpty, "暂无已排除游戏。")
             });
 
             _tabs.Items.Add(new TabItem
@@ -140,6 +210,18 @@ namespace PlayniteToolkit
 
             root.Children.Add(_tabs);
             Content = root;
+        }
+
+        private static UIElement BuildListHost(out ItemsControl listCtrl, out Border emptyBorder, string emptyText)
+        {
+            var grid = new Grid { Margin = new Thickness(2, 8, 2, 2) };
+            listCtrl = ToolkitUi.CreateVirtualizedList(_auditRowTemplate);
+            emptyBorder = ToolkitUi.CreateEmptyState(emptyText);
+            emptyBorder.VerticalAlignment = VerticalAlignment.Top;
+            emptyBorder.Visibility = Visibility.Collapsed;
+            grid.Children.Add(listCtrl);
+            grid.Children.Add(emptyBorder);
+            return grid;
         }
 
         private UIElement BuildGroupOrderTabContent()
@@ -290,7 +372,7 @@ namespace PlayniteToolkit
             }
         }
 
-        private void RefreshData(bool runAutoApply)
+        private void RefreshDataAsync(bool runAutoApply)
         {
             _isLoadingUi = true;
             try
@@ -298,24 +380,37 @@ namespace PlayniteToolkit
                 AutoBeatenState state = _store.GetState();
                 _chkAutoApply.IsChecked = state.AutoApplyEnabled;
                 _chkSyncGroups.IsChecked = state.SyncAcrossDuplicateHiderGroups;
+                if (_chkCustomOrder != null) _chkCustomOrder.IsChecked = state.CustomGroupOrderEnabled;
 
                 if (_api != null && _api.Database != null && _api.Database.CompletionStatuses != null)
                 {
                     var statuses = _api.Database.CompletionStatuses.OrderBy(s => s.Name).ToList();
                     _cmbTargetStatus.ItemsSource = statuses;
                     CompletionStatus resolved = _engine.ResolveTargetBeatenStatus();
-                    if (resolved != null)
-                    {
-                        _cmbTargetStatus.SelectedItem = statuses.FirstOrDefault(s => s.Id == resolved.Id);
-                    }
+                    if (resolved != null) _cmbTargetStatus.SelectedItem = statuses.FirstOrDefault(s => s.Id == resolved.Id);
                 }
+
+                _workingOrder = CompletionStatusOrderPatcher.GetEffectiveOrderedStatuses(_api, state);
+                RenderOrderList();
             }
             finally
             {
                 _isLoadingUi = false;
             }
 
-            SyncRunSummary summary = _engine.EvaluateAndSync(runAutoApply, null, null);
+            _txtStats.Text = runAutoApply ? "正在扫描并同步 WinCondition 通关成就..." : "正在加载通关统计...";
+            Task.Run(delegate
+            {
+                SyncRunSummary summary = _engine.EvaluateAndSync(runAutoApply, null, null);
+                if (Dispatcher != null)
+                {
+                    Dispatcher.BeginInvoke(new Action(delegate { ApplySummaryOnUi(summary); }));
+                }
+            });
+        }
+
+        private void ApplySummaryOnUi(SyncRunSummary summary)
+        {
             AutoBeatenState latest = _store.GetState();
             int recordCount = latest.AutoMarkedRecords != null ? latest.AutoMarkedRecords.Count : 0;
 
@@ -336,163 +431,163 @@ namespace PlayniteToolkit
                     "  ·  已完成保护跳过：" + summary.SkippedCompletedCount;
             }
 
-            RenderMarkedRecords(latest);
-            RenderAllCandidates(summary);
-            RenderExcluded(latest);
-            if (_chkCustomOrder != null) _chkCustomOrder.IsChecked = latest.CustomGroupOrderEnabled;
-            _workingOrder = CompletionStatusOrderPatcher.GetEffectiveOrderedStatuses(_api, latest);
-            RenderOrderList();
+            ToolkitThemePalette p = ToolkitUi.GetPalette();
+            BindMarkedRecords(latest, p);
+            BindAllCandidates(summary, p);
+            BindExcluded(latest, p);
         }
 
-        private void RenderMarkedRecords(AutoBeatenState state)
+        private void BindMarkedRecords(AutoBeatenState state, ToolkitThemePalette p)
         {
-            _markedPanel.Children.Clear();
             var records = state.AutoMarkedRecords != null
                 ? state.AutoMarkedRecords.Values.OrderByDescending(r => r.MarkedUtc).ToList()
                 : new List<AutoMarkedRecord>();
 
-            if (records.Count == 0)
-            {
-                _markedPanel.Children.Add(ToolkitUi.CreateEmptyState("暂无自动标记记录。当检测到已解锁的 WinCondition 通关成就时将自动记录于此。"));
-                return;
-            }
-
+            var rows = new List<AuditRowVm>(records.Count);
             foreach (AutoMarkedRecord rec in records)
             {
                 AutoMarkedRecord captured = rec;
-                var dock = new DockPanel();
-
-                Button btnUndo = ToolkitUi.CreateButton("撤销并排除", ToolkitButtonTone.Danger, true);
-                btnUndo.Click += delegate
-                {
-                    _engine.UndoAndExclude(captured.GameId, true);
-                    RefreshData(false);
-                };
-                DockPanel.SetDock(btnUndo, Dock.Right);
-                dock.Children.Add(btnUndo);
-
-                var info = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-                var titleTb = ToolkitUi.CreateLabel(
-                    captured.GameName + "  (" + captured.PreviousStatusName + " → " + captured.AppliedStatusName + ")",
-                    false);
-                titleTb.FontWeight = FontWeights.SemiBold;
-                info.Children.Add(titleTb);
-
                 string detail = "触发成就：" + captured.TriggerAchievementName;
                 if (!string.IsNullOrEmpty(captured.TriggerDescription)) detail += " — " + captured.TriggerDescription;
-                var detTb = ToolkitUi.CreateLabel(detail, true);
-                detTb.FontSize = 11.5;
-                detTb.TextWrapping = TextWrapping.Wrap;
-                detTb.Margin = new Thickness(0, 2, 0, 0);
-                info.Children.Add(detTb);
-
                 string meta = captured.ProviderKey + " / " + captured.TagSource + " · " + captured.MarkedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
                 if (!string.IsNullOrEmpty(captured.SyncedFromGameName)) meta += " · 同步自 " + captured.SyncedFromGameName;
-                var metaTb = ToolkitUi.CreateLabel(meta, true);
-                metaTb.FontSize = 11;
-                metaTb.Opacity = 0.8;
-                metaTb.Margin = new Thickness(0, 1, 0, 0);
-                info.Children.Add(metaTb);
 
-                dock.Children.Add(info);
-                _markedPanel.Children.Add(ToolkitUi.CreateRow(dock));
-            }
-        }
-
-        private void RenderAllCandidates(SyncRunSummary summary)
-        {
-            _candidatesPanel.Children.Clear();
-            if (summary.Candidates == null || summary.Candidates.Count == 0)
-            {
-                _candidatesPanel.Children.Add(ToolkitUi.CreateEmptyState("当前未检测到已解锁的 WinCondition 成就。"));
-                return;
-            }
-
-            foreach (EvaluatedBeatenCandidate cand in summary.Candidates)
-            {
-                EvaluatedBeatenCandidate captured = cand;
-                var dock = new DockPanel();
-
-                var btnStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                if (captured.CanApplyNow)
+                rows.Add(new AuditRowVm
                 {
-                    Button btnApply = ToolkitUi.CreateButton("标记已通关", ToolkitButtonTone.Primary, true);
-                    btnApply.Click += delegate
-                    {
-                        _engine.ManualApplyGame(captured.GameId, captured.PrimaryHit);
-                        RefreshData(false);
-                    };
-                    btnStack.Children.Add(btnApply);
-                }
-                if (!captured.IsExcluded && !captured.IsProtectedCompleted)
-                {
-                    Button btnEx = ToolkitUi.CreateButton("排除", ToolkitButtonTone.Default, true);
-                    btnEx.Margin = new Thickness(5, 0, 0, 0);
-                    btnEx.Click += delegate
+                    Title = captured.GameName + "  (" + captured.PreviousStatusName + " → " + captured.AppliedStatusName + ")",
+                    Badge1Visibility = Visibility.Collapsed,
+                    Badge2Visibility = Visibility.Collapsed,
+                    DetailText = detail,
+                    DetailVisibility = Visibility.Visible,
+                    MetaText = meta,
+                    MetaVisibility = Visibility.Visible,
+                    Action1Text = "撤销并排除",
+                    Action1Visibility = Visibility.Visible,
+                    Action1Fg = p.Danger,
+                    Action1Border = p.DangerBorder,
+                    Action1BorderThickness = new Thickness(1),
+                    Action1Weight = FontWeights.Normal,
+                    Action1Command = new ToolkitRelayCommand(delegate
                     {
                         _engine.UndoAndExclude(captured.GameId, true);
-                        RefreshData(false);
-                    };
-                    btnStack.Children.Add(btnEx);
-                }
-                DockPanel.SetDock(btnStack, Dock.Right);
-                dock.Children.Add(btnStack);
-
-                var info = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-                var headRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                var nameTb = ToolkitUi.CreateLabel(captured.GameName, false);
-                nameTb.FontWeight = FontWeights.SemiBold;
-                headRow.Children.Add(nameTb);
-                headRow.Children.Add(ToolkitUi.CreateBadge(captured.CurrentStatusName, ToolkitPillTone.Neutral, FontWeights.Normal, new Thickness(8, 0, 0, 0)));
-                headRow.Children.Add(ToolkitUi.CreateBadge(captured.ActionState, captured.CanApplyNow ? ToolkitPillTone.Success : ToolkitPillTone.Accent, FontWeights.Normal, new Thickness(5, 0, 0, 0)));
-                info.Children.Add(headRow);
-
-                WinConditionHit hit = captured.PrimaryHit;
-                if (hit != null)
-                {
-                    string line = "WinCondition：" + (hit.DisplayName ?? hit.ApiName);
-                    if (!string.IsNullOrEmpty(hit.Description)) line += " — " + hit.Description;
-                    if (!string.IsNullOrEmpty(hit.SyncedFromGameName)) line += "（同步自 " + hit.SyncedFromGameName + "）";
-                    var lineTb = ToolkitUi.CreateLabel(line, true);
-                    lineTb.FontSize = 11.5;
-                    lineTb.TextWrapping = TextWrapping.Wrap;
-                    lineTb.Margin = new Thickness(0, 2, 0, 0);
-                    info.Children.Add(lineTb);
-                }
-
-                dock.Children.Add(info);
-                _candidatesPanel.Children.Add(ToolkitUi.CreateRow(dock));
+                        RefreshDataAsync(false);
+                    }),
+                    Action2Visibility = Visibility.Collapsed,
+                    RowBg = p.Row,
+                    BorderBrush = p.Border,
+                    TextPrimary = p.TextPrimary,
+                    TextMuted = p.TextMuted
+                });
             }
+
+            _markedList.ItemsSource = rows;
+            _markedEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private void RenderExcluded(AutoBeatenState state)
+        private void BindAllCandidates(SyncRunSummary summary, ToolkitThemePalette p)
         {
-            _excludedPanel.Children.Clear();
-            if (state.ExcludedGameIds == null || state.ExcludedGameIds.Count == 0)
+            var rows = new List<AuditRowVm>();
+            if (summary.Candidates != null)
             {
-                _excludedPanel.Children.Add(ToolkitUi.CreateEmptyState("暂无已排除游戏。"));
-                return;
-            }
-
-            foreach (Guid gid in state.ExcludedGameIds.ToList())
-            {
-                Guid capturedId = gid;
-                Game g = _api != null && _api.Database != null ? _api.Database.Games.Get(capturedId) : null;
-                string gName = g != null ? g.Name : capturedId.ToString();
-
-                var dock = new DockPanel();
-                Button btnRestore = ToolkitUi.CreateButton("取消排除", ToolkitButtonTone.Primary, true);
-                btnRestore.Click += delegate
+                foreach (EvaluatedBeatenCandidate cand in summary.Candidates)
                 {
-                    _engine.UnexcludeGame(capturedId);
-                    RefreshData(true);
-                };
-                DockPanel.SetDock(btnRestore, Dock.Right);
-                dock.Children.Add(btnRestore);
+                    EvaluatedBeatenCandidate captured = cand;
+                    string line = string.Empty;
+                    WinConditionHit hit = captured.PrimaryHit;
+                    if (hit != null)
+                    {
+                        line = "WinCondition：" + (hit.DisplayName ?? hit.ApiName);
+                        if (!string.IsNullOrEmpty(hit.Description)) line += " — " + hit.Description;
+                        if (!string.IsNullOrEmpty(hit.SyncedFromGameName)) line += "（同步自 " + hit.SyncedFromGameName + "）";
+                    }
 
-                dock.Children.Add(ToolkitUi.CreateLabel(gName, false));
-                _excludedPanel.Children.Add(ToolkitUi.CreateRow(dock));
+                    bool showApply = captured.CanApplyNow;
+                    bool showEx = !captured.IsExcluded && !captured.IsProtectedCompleted;
+
+                    rows.Add(new AuditRowVm
+                    {
+                        Title = captured.GameName,
+                        Badge1Text = captured.CurrentStatusName,
+                        Badge1Bg = p.PillNeutralBg,
+                        Badge1Fg = p.TextMuted,
+                        Badge1Visibility = Visibility.Visible,
+                        Badge2Text = captured.ActionState,
+                        Badge2Bg = captured.CanApplyNow ? p.PillSuccessBg : p.PillAccentBg,
+                        Badge2Fg = captured.CanApplyNow ? p.Success : p.Accent,
+                        Badge2Visibility = Visibility.Visible,
+                        DetailText = line,
+                        DetailVisibility = string.IsNullOrEmpty(line) ? Visibility.Collapsed : Visibility.Visible,
+                        MetaVisibility = Visibility.Collapsed,
+                        Action1Text = "标记已通关",
+                        Action1Visibility = showApply ? Visibility.Visible : Visibility.Collapsed,
+                        Action1Fg = p.TextPrimary,
+                        Action1Border = p.Accent,
+                        Action1BorderThickness = new Thickness(1),
+                        Action1Weight = FontWeights.SemiBold,
+                        Action1Command = new ToolkitRelayCommand(delegate
+                        {
+                            _engine.ManualApplyGame(captured.GameId, captured.PrimaryHit);
+                            RefreshDataAsync(false);
+                        }),
+                        Action2Text = "排除",
+                        Action2Visibility = showEx ? Visibility.Visible : Visibility.Collapsed,
+                        Action2Command = new ToolkitRelayCommand(delegate
+                        {
+                            _engine.UndoAndExclude(captured.GameId, true);
+                            RefreshDataAsync(false);
+                        }),
+                        RowBg = p.Row,
+                        BorderBrush = p.Border,
+                        TextPrimary = p.TextPrimary,
+                        TextMuted = p.TextMuted
+                    });
+                }
             }
+
+            _candidatesList.ItemsSource = rows;
+            _candidatesEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void BindExcluded(AutoBeatenState state, ToolkitThemePalette p)
+        {
+            var rows = new List<AuditRowVm>();
+            if (state.ExcludedGameIds != null)
+            {
+                foreach (Guid gid in state.ExcludedGameIds.ToList())
+                {
+                    Guid capturedId = gid;
+                    Game g = _api != null && _api.Database != null ? _api.Database.Games.Get(capturedId) : null;
+                    string gName = g != null ? g.Name : capturedId.ToString();
+
+                    rows.Add(new AuditRowVm
+                    {
+                        Title = gName,
+                        Badge1Visibility = Visibility.Collapsed,
+                        Badge2Visibility = Visibility.Collapsed,
+                        DetailVisibility = Visibility.Collapsed,
+                        MetaVisibility = Visibility.Collapsed,
+                        Action1Text = "取消排除",
+                        Action1Visibility = Visibility.Visible,
+                        Action1Fg = p.TextPrimary,
+                        Action1Border = p.Accent,
+                        Action1BorderThickness = new Thickness(1),
+                        Action1Weight = FontWeights.SemiBold,
+                        Action1Command = new ToolkitRelayCommand(delegate
+                        {
+                            _engine.UnexcludeGame(capturedId);
+                            RefreshDataAsync(true);
+                        }),
+                        Action2Visibility = Visibility.Collapsed,
+                        RowBg = p.Row,
+                        BorderBrush = p.Border,
+                        TextPrimary = p.TextPrimary,
+                        TextMuted = p.TextMuted
+                    });
+                }
+            }
+
+            _excludedList.ItemsSource = rows;
+            _excludedEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 

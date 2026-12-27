@@ -89,7 +89,10 @@ Assert-True ($null -ne $settingsView.Content) "ToolkitSettingsView should render
 
 $mergeView = New-Object PlayniteToolkit.MergeManagerView -ArgumentList @(,$null)
 Assert-True ($null -ne $mergeView.Content) "MergeManagerView should render content on STA thread"
-Write-Host "[PASS] Suite 1: Unified ToolkitSettings (ISettings edit/cancel/verify/save) & ToolkitSettingsView / MergeManagerView WPF STA render"
+
+$vList = [PlayniteToolkit.ToolkitUi]::CreateVirtualizedList($null)
+Assert-True ([System.Windows.Controls.VirtualizingPanel]::GetIsVirtualizing($vList) -eq $true) "CreateVirtualizedList must enable UI virtualization"
+Write-Host "[PASS] Suite 1: Unified ToolkitSettings (ISettings edit/cancel/verify/save) & ToolkitSettingsView / MergeManagerView / VirtualizedList WPF STA render"
 
 # ==============================================================================
 # Suite 2: Multilingual NameStore & Display Resolution
