@@ -877,7 +877,7 @@ namespace PlayniteToolkit
                 {
                     Success = false,
                     EntitlementId = requestedEntitlementId,
-                    Message = "未收到远程下载调度结果。"
+                    Message = "索尼未返回可调度的下载项（该游戏授权可能不支持此主机平台远程下载，请刷新授权列表后重试）。"
                 };
             }
 

@@ -542,6 +542,12 @@ public class PlayniteToolkitVerifyGameRow {
     $rawSecretBytes = [System.IO.File]::ReadAllText((Join-Path $tempDir 'ps5_secrets.dat'))
     Assert-True ($rawSecretBytes.IndexOf('a1b2c3d4') -lt 0) "DPAPI ciphertext must NOT contain plaintext"
 
+    # Client DUID injection for PSN OAuth (ensures JWT contains device_type for remoteDownloadSchedule)
+    $clientDuid = [PlayniteToolkit.PsnAuthProvider]::BuildStableClientDuid()
+    Assert-True ($clientDuid.Length -eq 64 -and $clientDuid.StartsWith('0000000700090000')) "Stable client DUID should be 64-hex with 0000000700090000 prefix"
+    $authUrlWithDuid = [PlayniteToolkit.PsnAuthProvider]::AppendClientDuidToAuthorizeUrl('https://ca.account.sony.com/api/authz/v3/oauth/authorize?response_type=code', $clientDuid)
+    Assert-True ($authUrlWithDuid.Contains('&duid=' + $clientDuid)) "Authorize URL should include client duid parameter"
+
     # Generic RFC 5737 LAN DDP fixture & WAKEUP builder
     $ddpSample = "HTTP/1.1 620 Server Standby`nhost-id:001122334455`nhost-type:PS5`nhost-name:PS5-Example`nhost-request-port:997`ndevice-discovery-protocol-version:00030010`nsystem-version:14420001`n"
     $parsedLan = [PlayniteToolkit.Ps5LanClient]::ParseDdpResponse($ddpSample, '192.0.2.10')
@@ -596,6 +602,13 @@ public class PlayniteToolkitVerifyGameRow {
     $extDataPath = Join-Path $PlayniteDataDir 'ExtensionsData'
     $liveAuth = New-Object PlayniteToolkit.PsnAuthProvider($extDataPath, $secStore)
     if ((-not $SkipLive) -and $liveAuth.HasCredentialSource()) {
+        $liveTok = $liveAuth.GetAccessTokenAsync($true, [System.Threading.CancellationToken]::None).GetAwaiter().GetResult()
+        $jwtPart = $liveTok.Split('.')[1].Replace('-','+').Replace('_','/')
+        while (($jwtPart.Length % 4) -ne 0) { $jwtPart += '=' }
+        $jwtClaims = [Newtonsoft.Json.Linq.JObject]::Parse([System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($jwtPart)))
+        $dtVal = $jwtClaims.GetValue('device_type')
+        Assert-True ($null -ne $dtVal -and (-not [string]::IsNullOrWhiteSpace($dtVal.ToString()))) "Live PSN OAuth JWT must include device_type claim for remote download"
+
         $liveCloud = New-Object PlayniteToolkit.Ps5CloudClient($liveAuth, $tempDir)
         $liveDevs = $liveCloud.GetDevicesAsync([System.Threading.CancellationToken]::None).GetAwaiter().GetResult()
         Assert-True ($liveDevs.Count -ge 1) "Live getUserDevices+CAN should return at least 1 bound console"

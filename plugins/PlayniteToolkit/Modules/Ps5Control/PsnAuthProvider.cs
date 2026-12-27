@@ -120,8 +120,10 @@ namespace PlayniteToolkit
         private const string FallbackMobileTokenUrl = "https://ca.account.sony.com/api/authz/v3/oauth/token";
         private const string FallbackMobileTokenAuth = "MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=";
         private const string RedirectUri = "com.scee.psxandroid.scecompcall://redirect";
+        private const string WebAppsClientDuidPrefix = "0000000700090000";
 
         private static readonly ILogger Logger = LogManager.GetLogger();
+        private static readonly string StableClientDuid = BuildStableClientDuid();
 
         private readonly string _extensionsDataRoot;
         private readonly Ps5SecretStore _secretStore;
@@ -197,6 +199,7 @@ namespace PlayniteToolkit
                 string tokenUrl;
                 string tokenAuth;
                 ResolvePsnOAuthConstants(out codeUrl, out tokenUrl, out tokenAuth);
+                codeUrl = AppendClientDuidToAuthorizeUrl(codeUrl, StableClientDuid);
 
                 using (var handler = new HttpClientHandler())
                 {
@@ -413,6 +416,37 @@ namespace PlayniteToolkit
                 if (!string.IsNullOrWhiteSpace(vAuth)) tokenAuth = vAuth;
             }
             catch { }
+        }
+
+        public static string BuildStableClientDuid()
+        {
+            string seed = "PlayniteToolkit:PSN:WebApps:" + (Environment.MachineName ?? "PC") + ":" + (Environment.UserName ?? "User");
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(seed));
+                var sb = new StringBuilder(64);
+                sb.Append(WebAppsClientDuidPrefix);
+                // 24 bytes = 48 hex chars -> total 64 hex chars (32 bytes)
+                for (int i = 0; i < 24 && i < hash.Length; i++)
+                {
+                    sb.Append(hash[i].ToString("x2"));
+                }
+                return sb.ToString();
+            }
+        }
+
+        public static string AppendClientDuidToAuthorizeUrl(string authorizeUrl, string clientDuid)
+        {
+            if (string.IsNullOrWhiteSpace(authorizeUrl) || string.IsNullOrWhiteSpace(clientDuid))
+            {
+                return authorizeUrl;
+            }
+            if (authorizeUrl.IndexOf("duid=", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return authorizeUrl;
+            }
+            string sep = authorizeUrl.IndexOf('?') >= 0 ? "&" : "?";
+            return authorizeUrl + sep + "duid=" + Uri.EscapeDataString(clientDuid.Trim());
         }
 
         public static string ExtractQueryParam(string query, string key)
