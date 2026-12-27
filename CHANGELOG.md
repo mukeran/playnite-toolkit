@@ -13,9 +13,13 @@ All notable changes to **Playnite Toolkit** and **Harmony Enhanced** are documen
 - **PS5 Full Cloud & LAN Control (Module 8)**:
   - Zero-login PSN OAuth session reuse with stable Web Apps client DUID (`device_type=WEB APPS` for `initiateDownload` + `cloudAssistedNavigation` V2 compatibility).
   - Native Playnite Install / Uninstall / Play takeover, console SSD + M.2 capacity bars & sync, cloud remote uninstall, cloud "Play on Console", cloud wake/rest mode, LAN UDP 9302 wake fallback, and Chiaki-ng / PS Remote Play launcher.
-- **Playnite-Native Virtualized UI (`ToolkitUi`)**:
+- **Playnite-Native Virtualized UI (`ToolkitUi`) & Decluttered UX**:
   - Cached Playnite theme palette (`ToolkitThemePalette`) supporting Default, Harmony, and Dark/Light third-party themes.
-  - Compact 4-tab `ToolkitSettingsView`; fully virtualized (`VirtualizingStackPanel` + `Recycling` + `ScrollUnit.Pixel`), async-loaded `MergeManagerView`, `Ps5ManagerView`, and `BeatenAuditView`; sidebar view instance reuse.
+  - Compact 4-tab `ToolkitSettingsView` with live sidebar visibility toggles (no restart required); fully virtualized (`VirtualizingStackPanel` + `Recycling` + `ScrollUnit.Pixel`), async-loaded `MergeManagerView`, `Ps5ManagerView` (with game icons), and `BeatenAuditView`; grouped Extensions/Game menus and sidebar view instance reuse.
+- **Full 38-Locale Internationalization & Dynamic Multilingual Titles**:
+  - Complete Playnite `Localization/*.xaml` dictionaries for all 38 Playnite-supported languages (594 keys each, verified by WPF `XamlReader.Parse` unit tests).
+  - Bilingual game titles automatically follow Playnite's active language (English primary + current-language subtitle; hidden when Playnite is set to English), with startup background auto-fetch and instant on-demand fetch on game selection.
+  - Localized achievement badges and tooltips in `Harmony Enhanced` (including `Perfect Game`, `Mythic`, and `Beaten`).
 
 ### Removed
 - Removed primitive raw `csc.exe` / custom NuGet zip scripts (`build.ps1`, `verify.ps1`, `deploy.ps1`, `package.ps1`, `scripts/restore-deps.ps1`) and retired legacy plugin folders.
