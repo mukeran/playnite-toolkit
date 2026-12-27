@@ -1,0 +1,158 @@
+<Project>
+  <PropertyGroup>
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))</RepoRoot>
+    <DistDir Condition="'$(DistDir)' == ''">$(RepoRoot)\dist</DistDir>
+    <ThemeId>Harmony_Custom_a8c4e219-7b3d-4f6a-9c12-6e5f8a2d4b01</ThemeId>
+    <ThemeSourceDir>$(RepoRoot)\themes\$(ThemeId)</ThemeSourceDir>
+    <ThemeVersion>2.75.0</ThemeVersion>
+    <PlayniteInstallDir Condition="'$(PlayniteInstallDir)' == ''">$(LOCALAPPDATA)\Playnite</PlayniteInstallDir>
+    <PlayniteDataDir Condition="'$(PlayniteDataDir)' == ''">$(APPDATA)\Playnite</PlayniteDataDir>
+    <PlayniteToolboxExe Condition="'$(PlayniteToolboxExe)' == ''">$(PlayniteInstallDir)\Toolbox.exe</PlayniteToolboxExe>
+  </PropertyGroup>
+
+  <!-- Inline MSBuild task to compute SHA256SUMS.txt without any external script -->
+  <UsingTask TaskName="WriteSha256Sums" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputFile ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Security.Cryptography" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        var lines = new List<string>();
+        using (var sha = SHA256.Create())
+        {
+            foreach (var item in Files)
+            {
+                string fullPath = item.GetMetadata("FullPath");
+                if (!File.Exists(fullPath)) continue;
+                using (var fs = File.OpenRead(fullPath))
+                {
+                    byte[] hash = sha.ComputeHash(fs);
+                    string hex = BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
+                    lines.Add(hex + "  " + Path.GetFileName(fullPath));
+                }
+            }
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(OutputFile));
+        File.WriteAllText(OutputFile, string.Join("\n", lines) + "\n", new UTF8Encoding(false));
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <!-- Inline MSBuild check to fail cleanly if Playnite Desktop is holding the plugin DLL open -->
+  <UsingTask TaskName="CheckPlayniteNotRunning" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Diagnostics" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        var procs = Process.GetProcessesByName("Playnite.DesktopApp");
+        if (procs != null && procs.Length > 0)
+        {
+            Log.LogError("Playnite Desktop is currently running (PID " + procs[0].Id + "). Close Playnite before deploying PlayniteToolkit.dll, or pass -p:DeployPlugin=false.");
+            return false;
+        }
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <!-- Build Playnite .pext and .pthm packages via `dotnet build -c Release -p:PackAddons=true` -->
+  <Target Name="PackPlayniteAddons" AfterTargets="Build" Condition="'$(PackAddons)' == 'true'">
+    <PropertyGroup>
+      <_PackWorkDir>$(BaseIntermediateOutputPath)pack</_PackWorkDir>
+      <_PluginStageDir>$(_PackWorkDir)\plugin</_PluginStageDir>
+      <_ThemeStageDir>$(_PackWorkDir)\theme</_ThemeStageDir>
+      <_ToolboxOutDir>$(_PackWorkDir)\toolbox_out</_ToolboxOutDir>
+      <_PluginPackagePath>$(DistDir)\PlayniteToolkit_v$(Version).pext</_PluginPackagePath>
+      <_ThemePackagePath>$(DistDir)\Harmony_Enhanced_v$(ThemeVersion).pthm</_ThemePackagePath>
+      <_UseToolbox Condition="Exists('$(PlayniteToolboxExe)') and '$(UseToolbox)' != 'false'">true</_UseToolbox>
+    </PropertyGroup>
+
+    <RemoveDir Directories="$(_PackWorkDir)" />
+    <MakeDir Directories="$(_PluginStageDir);$(_ThemeStageDir);$(_ToolboxOutDir);$(DistDir)" />
+
+    <!-- Stage minimal clean plugin payload -->
+    <ItemGroup>
+      <_PluginPayload Include="$(TargetDir)PlayniteToolkit.dll" />
+      <_PluginPayload Include="$(TargetDir)0Harmony.dll" />
+      <_PluginPayload Include="$(MSBuildProjectDirectory)\extension.yaml" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginPayload)" DestinationFolder="$(_PluginStageDir)" />
+
+    <!-- Stage clean theme payload -->
+    <ItemGroup>
+      <_ThemePayload Include="$(ThemeSourceDir)\**\*"
+                     Exclude="$(ThemeSourceDir)\**\Thumbs.db;$(ThemeSourceDir)\**\.DS_Store;$(ThemeSourceDir)\**\*.bak;$(ThemeSourceDir)\**\*.orig;$(ThemeSourceDir)\**\*.tmp" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ThemePayload)"
+          DestinationFiles="@(_ThemePayload->'$(_ThemeStageDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
+
+    <!-- Pack via official Playnite Toolbox.exe when available; fall back to MSBuild ZipDirectory on CI -->
+    <Message Importance="High" Text="Packing Playnite add-ons with official Toolbox.exe..." Condition="'$(_UseToolbox)' == 'true'" />
+    <Exec Command="&quot;$(PlayniteToolboxExe)&quot; pack &quot;$(_PluginStageDir)&quot; &quot;$(_ToolboxOutDir)&quot;" Condition="'$(_UseToolbox)' == 'true'" />
+    <Exec Command="&quot;$(PlayniteToolboxExe)&quot; pack &quot;$(_ThemeStageDir)&quot; &quot;$(_ToolboxOutDir)&quot;" Condition="'$(_UseToolbox)' == 'true'" />
+
+    <ItemGroup Condition="'$(_UseToolbox)' == 'true'">
+      <_ToolboxPext Include="$(_ToolboxOutDir)\*.pext" />
+      <_ToolboxPthm Include="$(_ToolboxOutDir)\*.pthm" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ToolboxPext)" DestinationFiles="$(_PluginPackagePath)" Condition="'$(_UseToolbox)' == 'true'" />
+    <Copy SourceFiles="@(_ToolboxPthm)" DestinationFiles="$(_ThemePackagePath)" Condition="'$(_UseToolbox)' == 'true'" />
+
+    <Message Importance="High" Text="Packing Playnite add-ons with MSBuild ZipDirectory..." Condition="'$(_UseToolbox)' != 'true'" />
+    <ZipDirectory SourceDirectory="$(_PluginStageDir)" DestinationFile="$(_PluginPackagePath)" Overwrite="true" Condition="'$(_UseToolbox)' != 'true'" />
+    <ZipDirectory SourceDirectory="$(_ThemeStageDir)" DestinationFile="$(_ThemePackagePath)" Overwrite="true" Condition="'$(_UseToolbox)' != 'true'" />
+
+    <ItemGroup>
+      <_ReleasePackages Include="$(_PluginPackagePath)" />
+      <_ReleasePackages Include="$(_ThemePackagePath)" />
+    </ItemGroup>
+    <WriteSha256Sums Files="@(_ReleasePackages)" OutputFile="$(DistDir)\SHA256SUMS.txt" />
+
+    <Message Importance="High" Text="Packaged plugin: $(_PluginPackagePath)" />
+    <Message Importance="High" Text="Packaged theme:  $(_ThemePackagePath)" />
+    <Message Importance="High" Text="Checksums:       $(DistDir)\SHA256SUMS.txt" />
+  </Target>
+
+  <!-- Local developer deployment via `dotnet build -c Release -p:DeployToPlaynite=true` -->
+  <Target Name="DeployLocal" AfterTargets="Build" Condition="'$(DeployToPlaynite)' == 'true'">
+    <PropertyGroup>
+      <_DoDeployPlugin Condition="'$(DeployPlugin)' == ''">true</_DoDeployPlugin>
+      <_DoDeployPlugin Condition="'$(DeployPlugin)' != ''">$(DeployPlugin)</_DoDeployPlugin>
+      <_DoDeployTheme Condition="'$(DeployTheme)' == ''">true</_DoDeployTheme>
+      <_DoDeployTheme Condition="'$(DeployTheme)' != ''">$(DeployTheme)</_DoDeployTheme>
+      <_PluginDeployDir>$(PlayniteDataDir)\Extensions\PlayniteToolkit</_PluginDeployDir>
+      <_ThemeDeployDir>$(PlayniteDataDir)\Themes\Desktop\$(ThemeId)</_ThemeDeployDir>
+    </PropertyGroup>
+
+    <CheckPlayniteNotRunning Condition="'$(_DoDeployPlugin)' == 'true'" />
+
+    <ItemGroup Condition="'$(_DoDeployPlugin)' == 'true'">
+      <_DeployPluginFiles Include="$(TargetDir)PlayniteToolkit.dll" />
+      <_DeployPluginFiles Include="$(TargetDir)0Harmony.dll" />
+      <_DeployPluginFiles Include="$(MSBuildProjectDirectory)\extension.yaml" />
+    </ItemGroup>
+    <MakeDir Directories="$(_PluginDeployDir)" Condition="'$(_DoDeployPlugin)' == 'true'" />
+    <Copy SourceFiles="@(_DeployPluginFiles)" DestinationFolder="$(_PluginDeployDir)" Condition="'$(_DoDeployPlugin)' == 'true'" />
+    <Message Importance="High" Text="Deployed plugin -> $(_PluginDeployDir)" Condition="'$(_DoDeployPlugin)' == 'true'" />
+
+    <ItemGroup Condition="'$(_DoDeployTheme)' == 'true'">
+      <_DeployThemeFiles Include="$(ThemeSourceDir)\**\*"
+                         Exclude="$(ThemeSourceDir)\**\Thumbs.db;$(ThemeSourceDir)\**\.DS_Store;$(ThemeSourceDir)\**\*.bak;$(ThemeSourceDir)\**\*.orig;$(ThemeSourceDir)\**\*.tmp" />
+    </ItemGroup>
+    <MakeDir Directories="$(_ThemeDeployDir)" Condition="'$(_DoDeployTheme)' == 'true'" />
+    <Copy SourceFiles="@(_DeployThemeFiles)"
+          DestinationFiles="@(_DeployThemeFiles->'$(_ThemeDeployDir)\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true"
+          Condition="'$(_DoDeployTheme)' == 'true'" />
+    <Message Importance="High" Text="Deployed theme  -> $(_ThemeDeployDir)" Condition="'$(_DoDeployTheme)' == 'true'" />
+  </Target>
+</Project>

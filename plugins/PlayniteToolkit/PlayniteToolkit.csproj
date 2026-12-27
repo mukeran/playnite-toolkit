@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>PlayniteToolkit</AssemblyName>
+    <RootNamespace>PlayniteToolkit</RootNamespace>
+    <Description>Modular Playnite 10 enhancement suite: Multilingual Names &amp; Search, Cross-Platform Merge Manager, PSN Trophy Strict Match, WinCondition Auto Beaten Tracker, Custom CompletionStatus Group Ordering, TrueGaming Request Throttling, Library Hygiene &amp; Copy Diff Badges, and PS5 Cloud/LAN Control.</Description>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <IsPackable>false</IsPackable>
+    <IsPlayniteAddonHost>true</IsPlayniteAddonHost>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Provided by Playnite 10 host runtime; compile-only references -->
+    <PackageReference Include="PlayniteSDK" ExcludeAssets="runtime" />
+    <PackageReference Include="Newtonsoft.Json" ExcludeAssets="runtime" />
+
+    <!-- Bundled runtime dependency inside .pext -->
+    <PackageReference Include="Lib.Harmony" />
+
+    <!-- Enables building net462 via dotnet CLI without Visual Studio -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net462" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="extension.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

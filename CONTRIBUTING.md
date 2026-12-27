@@ -1,32 +1,30 @@
 # Contributing to Playnite Toolkit & Harmony Enhanced
 
-Thank you for your interest in contributing! This repository is designed to build cleanly on Windows with zero heavy IDE dependencies.
+Thank you for contributing! This repository uses standard .NET SDK tooling (`dotnet` CLI, MSBuild, NuGet Central Package Management, and xUnit).
 
-## Development Prerequisites
+## Prerequisites
 
-- Windows 10 / 11 with built-in .NET Framework 4.x (`C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe`).
-- Playnite 10 Desktop installed (provides `Playnite.SDK.dll` and `Newtonsoft.Json.dll` references).
-- `Lib.Harmony 2.2.2` (`net45/0Harmony.dll`) is automatically fetched and SHA256-verified by `scripts/restore-deps.ps1` on first build.
+- [.NET 8.0+ SDK](https://dotnet.microsoft.com/download) (`winget install -e --id Microsoft.DotNet.SDK.8`)
+- Windows 10/11 (required for WPF `net462` compilation and STA tests)
+- Visual Studio, Rider, or VS Code (optional; full workflow works from CLI)
 
 ## Coding Conventions
 
-1. **C# 5.0 Compatibility**: Because the project compiles directly with the system .NET Framework 4.x `csc.exe` for maximum portability, avoid C# 6+ syntax (`?.`, `$""`, `nameof`, `out var`, expression-bodied members).
-2. **Zero Compiler Warnings**: All builds run with `/warn:4`. Pull requests must compile with **0 warnings**.
-3. **Playnite-Native Styling**: All plugin UI must use `ToolkitUi` (`Ui/PlayniteThemeHelper.cs`) and Playnite theme `DynamicResource` keys rather than hardcoded RGB backgrounds/button colors, ensuring full compatibility across Playnite Default, Harmony, and third-party Dark/Light themes.
-4. **Preserve Extension & Theme IDs**: Never change `PlayniteToolkit_a1f4d82c-9e3b-4c71-8a52-6d1e9b4f3c80` or `Harmony_Custom_a8c4e219-7b3d-4f6a-9c12-6e5f8a2d4b01`, so existing users keep their settings and local databases across upgrades.
-5. **Security & Privacy**: Never commit personal IP addresses, hostnames, PSN tokens, cookies, NPSSO strings, or local database dumps. Sensitive runtime secrets must always use Windows DPAPI (`DataProtectionScope.CurrentUser`).
+1. **Zero Warnings (`TreatWarningsAsErrors=true`)**: All projects enforce `/warn:4` with warnings treated as errors in `Directory.Build.props`.
+2. **Playnite-Native & Virtualized UI**: Use `ToolkitUi` (`Ui/PlayniteThemeHelper.cs`) for theme-adaptive palette caching and `CreateVirtualizedList` for any dynamic list/collection views; avoid blocking the WPF UI thread.
+3. **Central Package Management**: Manage all NuGet dependency versions in `Directory.Packages.props`. Keep host-provided dependencies (`PlayniteSDK`, `Newtonsoft.Json`) marked `ExcludeAssets="runtime"` in `PlayniteToolkit.csproj`.
+4. **Preserve Extension & Theme IDs**: Never change `PlayniteToolkit_a1f4d82c-9e3b-4c71-8a52-6d1e9b4f3c80` or `Harmony_Custom_a8c4e219-7b3d-4f6a-9c12-6e5f8a2d4b01`.
+5. **Security & Privacy**: Never commit personal hostnames, IPs, PSN tokens, cookies, NPSSO values, or local database files. Runtime secrets must use Windows DPAPI (`DataProtectionScope.CurrentUser`).
 
-## Build, Verify & Package Checklist
-
-Before submitting a PR, please run:
+## Pull Request Checklist
 
 ```powershell
-# 1. Compile with 0 warnings
-.\plugins\PlayniteToolkit\build.ps1 -NoDeploy
+# 1. Build Release with zero warnings
+dotnet build -c Release
 
-# 2. Run verification suites (32-bit x86 STA; use -SkipLive in CI/offline environments)
-.\plugins\PlayniteToolkit\verify.ps1
+# 2. Run unit & WPF STA tests
+dotnet test -c Release --filter "Category!=Live"
 
-# 3. Verify official .pext / .pthm packaging
-.\package.ps1
+# 3. Verify official .pext & .pthm packaging
+dotnet build -c Release -p:PackAddons=true
 ```

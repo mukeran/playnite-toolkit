@@ -1,15 +1,12 @@
-# Build & package outputs
-plugins/*/bin/
-plugins/*/obj/
+# .NET / MSBuild / Test artifacts
+**/bin/
+**/obj/
+TestResults/
 dist/
 *.pext
 *.pthm
 *.nupkg
-
-# Third-party binary dependencies (auto-restored by scripts/restore-deps.ps1)
-plugins/*/lib/*.dll
-plugins/*/lib/*.xml
-plugins/*/lib/*.pdb
+*.snupkg
 
 # Local user data, secrets & caches
 *.dat
@@ -21,13 +18,15 @@ merge_state.json
 auto_beaten_state.json
 ps5_*.json
 
-# Backups, logs & editor/OS files
+# Backups, logs & IDE/OS files
 *.bak
 *.orig
 *.tmp
 *.log
 *.user
 *.suo
+*.userosscache
+*.sln.docstates
 .vs/
 .vscode/
 .idea/

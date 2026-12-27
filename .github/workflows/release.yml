@@ -1,0 +1,35 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore, Build, Test & Pack
+        run: |
+          dotnet restore PlayniteToolkit.sln
+          dotnet build PlayniteToolkit.sln -c Release --no-restore -p:PackAddons=true
+          dotnet test tests/PlayniteToolkit.Tests/PlayniteToolkit.Tests.csproj -c Release --no-build --filter "Category!=Live"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.pext
+            dist/*.pthm
+            dist/SHA256SUMS.txt

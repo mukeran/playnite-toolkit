@@ -5,35 +5,22 @@ All notable changes to **Playnite Toolkit** and **Harmony Enhanced** are documen
 ## [2.1.0] - 2026-12-27
 
 ### Added
+- **Modern .NET Build, Package Management & CI/CD**:
+  - Migrated to standard `PlayniteToolkit.sln`, SDK-style `net462` WPF `.csproj`, `Directory.Build.props`, `Directory.Build.targets`, and NuGet Central Package Management (`Directory.Packages.props` with official `PlayniteSDK 6.20.0`, `Lib.Harmony 2.2.2`, and `Microsoft.NETFramework.ReferenceAssemblies.net462`).
+  - Added xUnit (x86 `net462` + WPF STA runner) test project (`tests/PlayniteToolkit.Tests/`) covering all core modules, WPF STA views, virtualization, and optional live Playnite integration tests.
+  - Added MSBuild `PackPlayniteAddons` (`-p:PackAddons=true`) using official Playnite `Toolbox.exe pack` (with MSBuild `ZipDirectory` CI fallback) plus `SHA256SUMS.txt` generation, and `DeployLocal` (`-p:DeployToPlaynite=true`).
+  - Added GitHub Actions CI (`.github/workflows/ci.yml`) and tag-driven Release CD (`.github/workflows/release.yml`).
 - **PS5 Full Cloud & LAN Control (Module 8)**:
-  - Zero-login PSN OAuth session reuse (DPAPI-protected) with optional manual NPSSO override.
-  - Native Playnite Install / Uninstall / Play action takeover for PS5 & PS4 console games (suppressing the built-in PSNLibrary unsupported-install popup).
-  - Official PlayStation App `cloudAssistedNavigation` V2 integration: console SSD + M.2 capacity reporting, installed games & install size sync, cloud remote uninstall (`storageManagement`/`delete`), cloud "Play on Console" (`launchTitle`), and cloud wake/rest mode (`enterWorkingMode`/`enterRestMode`).
-  - LAN UDP 9302 DDP console discovery, wake packet fallback, and Chiaki-ng / PS Remote Play launcher with playtime tracking.
-- **Playnite-Native Unified UI (`ToolkitUi`)**:
-  - Dynamic binding to Playnite theme resources (`TextBrush`, `TextBrushDarker`, `GlyphBrush`, `PositiveRatingBrush`, `MixedRatingBrush`, `NegativeRatingBrush`, `WindowBackgroundBrush`/`WindowBackgourndBrush`) with automatic Dark/Light surface adaptation and native Playnite `Button`/`TabControl`/`CheckBox`/`ComboBox`/`TextBox` templates.
-  - Reorganized `ToolkitSettingsView` into a compact 4-tab layout (`显示与库整理` / `跨平台与排序` / `成就与通关` / `PS5 控制`).
-  - Redesigned `Ps5ManagerView`, `MergeManagerView`, `BeatenAuditView` / `BeatenAuditWindow`, and `EditMultilingualNameDialog` for compact density, native Playnite window chrome, and theme consistency.
-- **Open-Source Packaging & Developer Tooling**:
-  - Added `package.ps1` to generate official redistributable `.pext` and `.pthm` archives plus `SHA256SUMS.txt`.
-  - Added `scripts/restore-deps.ps1` to automatically fetch and SHA256-verify `Lib.Harmony 2.2.2` from NuGet.
-  - Made `build.ps1`, `deploy.ps1`, and `verify.ps1` portable with `-PlayniteDir`, `-PlayniteDataDir`, and `-SkipLive` options.
-  - Added `LICENSE` (MIT), `CONTRIBUTING.md`, `CHANGELOG.md`, `.gitignore`, and `.gitattributes`.
+  - Zero-login PSN OAuth session reuse with stable Web Apps client DUID (`device_type=WEB APPS` for `initiateDownload` + `cloudAssistedNavigation` V2 compatibility).
+  - Native Playnite Install / Uninstall / Play takeover, console SSD + M.2 capacity bars & sync, cloud remote uninstall, cloud "Play on Console", cloud wake/rest mode, LAN UDP 9302 wake fallback, and Chiaki-ng / PS Remote Play launcher.
+- **Playnite-Native Virtualized UI (`ToolkitUi`)**:
+  - Cached Playnite theme palette (`ToolkitThemePalette`) supporting Default, Harmony, and Dark/Light third-party themes.
+  - Compact 4-tab `ToolkitSettingsView`; fully virtualized (`VirtualizingStackPanel` + `Recycling` + `ScrollUnit.Pixel`), async-loaded `MergeManagerView`, `Ps5ManagerView`, and `BeatenAuditView`; sidebar view instance reuse.
 
-### Changed
-- Renamed runtime Harmony IDs to the clean `io.playnitetoolkit.*` namespace.
-- Generalized hidden giveaway category filtering to recognize both Chinese (`喜加一`) and English (`Freebies`, `Giveaway`, `Giveaways`) category names.
-- Removed retired legacy standalone plugin folders (`AutoBeatenTracker`, `MultilingualNames`, `PsnTrophyStrictMatch`) now fully consolidated inside `PlayniteToolkit`.
+### Removed
+- Removed primitive raw `csc.exe` / custom NuGet zip scripts (`build.ps1`, `verify.ps1`, `deploy.ps1`, `package.ps1`, `scripts/restore-deps.ps1`) and retired legacy plugin folders.
 
 ## [2.0.0] - 2026-12-26
 
 ### Added
-- Consolidated all custom Playnite enhancements into unified `PlayniteToolkit`:
-  - Multilingual Names, English primary normalization & `m` global search.
-  - Cross-Platform Merge Manager with multi-dimensional token matcher and DuplicateHider live bridge.
-  - PSN Trophy Strict `npTitleId` Match.
-  - WinCondition & CoreProgression Auto Beaten Tracker + Emerald Beaten Badge + Audit Window.
-  - Custom CompletionStatus Group Ordering without renaming statuses.
-  - TrueGaming request throttling, 429 retry backoff, cooldown extension, and scope optimization.
-  - Demo / Bonus auto-exclusion, same-platform SKU/Region CopyDiff badges, group-aware PS+ badges, same-platform icon clustering, and double-click launch guard.
-- Harmony Enhanced theme updates (PS5/PS4/Xbox platform badges, official PS+ vector icon, achievement summary bar enhancements, multilingual title controls, 4K WPF performance optimization).
+- Consolidated all Playnite enhancement modules into unified `PlayniteToolkit` (Multilingual Names & Search, Cross-Platform Merge Manager, PSN Trophy Strict Match, WinCondition Auto Beaten Tracker & Badge, Custom CompletionStatus Group Ordering, TrueGaming Request Throttling, Demo Exclusion, Copy Diff & Group PS+ Badges, Platform Icon Grouping & Double-Click Guard) alongside `Harmony Enhanced`.

@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <Version>2.1.0</Version>
+    <Authors>PlayniteToolkit Contributors</Authors>
+    <Company>PlayniteToolkit Contributors</Company>
+    <Product>Playnite Toolkit</Product>
+    <Copyright>Copyright (c) 2026 PlayniteToolkit Contributors</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <LangVersion>7.3</LangVersion>
+    <Deterministic>true</Deterministic>
+    <WarningLevel>4</WarningLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Playnite 10 host runtime pins Newtonsoft.Json 10.0.3 (compile-only, never bundled in .pext) -->
+    <NoWarn>$(NoWarn);NU1903</NoWarn>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+</Project>

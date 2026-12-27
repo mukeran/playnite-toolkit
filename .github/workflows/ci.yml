@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-test-pack:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore NuGet dependencies
+        run: dotnet restore PlayniteToolkit.sln
+
+      - name: Build (Release)
+        run: dotnet build PlayniteToolkit.sln -c Release --no-restore
+
+      - name: Run xUnit & WPF STA tests (x86)
+        run: dotnet test tests/PlayniteToolkit.Tests/PlayniteToolkit.Tests.csproj -c Release --no-build --filter "Category!=Live" --verbosity normal
+
+      - name: Pack Playnite .pext & .pthm add-ons
+        run: dotnet build PlayniteToolkit.sln -c Release --no-restore -p:PackAddons=true
+
+      - name: Upload packaged add-ons
+        uses: actions/upload-artifact@v4
+        with:
+          name: playnite-addons
+          path: dist/
