@@ -596,7 +596,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_AchProgressTip">成就完成度</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGame">完美游戏</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam 完美游戏 (100% 全成就)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">全成就达成 (Mythic)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">神话成就</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">全成就达成（神话成就）</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">SKU 元数据确认试玩版 ({0})</sys:String>

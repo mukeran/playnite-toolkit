@@ -596,6 +596,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_AchProgressTip">Achievement Progress</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGame">Perfect Game</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam Perfect Game (100% Achievements)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mythic</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">All Achievements Completed (Mythic)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

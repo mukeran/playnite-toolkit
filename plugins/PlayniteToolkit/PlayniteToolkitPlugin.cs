@@ -707,7 +707,7 @@ namespace PlayniteToolkit
 
         public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args)
         {
-            if (PlayniteApi == null || PlayniteApi.Database == null || PlayniteApi.Database.Games == null)
+            if (_disposed || PlayniteApi == null || PlayniteApi.Database == null || PlayniteApi.Database.Games == null)
             {
                 return;
             }
@@ -837,7 +837,12 @@ namespace PlayniteToolkit
                 return;
             }
 
-            CancellationToken ct = _pluginCts.Token;
+            CancellationToken ct;
+            if (!TryGetPluginCancellationToken(out ct))
+            {
+                Interlocked.Exchange(ref _isAutoFetching, 0);
+                return;
+            }
             Task.Run(async delegate
             {
                 int updatedCount = 0;
@@ -948,6 +953,7 @@ namespace PlayniteToolkit
 
         public override void OnGameStopped(OnGameStoppedEventArgs args)
         {
+            if (_disposed) return;
             ToolkitSettings s = Settings ?? new ToolkitSettings();
             if (s.EnableAutoBeatenTracker || s.ShowBeatenBadge)
             {
@@ -1188,10 +1194,26 @@ namespace PlayniteToolkit
             return items;
         }
 
+        private bool TryGetPluginCancellationToken(out CancellationToken ct)
+        {
+            ct = CancellationToken.None;
+            if (_disposed) return false;
+            try
+            {
+                ct = _pluginCts.Token;
+                return !ct.IsCancellationRequested;
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;
+            }
+        }
+
         private void StartPs5BackgroundSync()
         {
-            if (_ps5Service == null || !_ps5Service.AuthProvider.HasCredentialSource()) return;
-            CancellationToken ct = _pluginCts.Token;
+            if (_disposed || _ps5Service == null || !_ps5Service.AuthProvider.HasCredentialSource()) return;
+            CancellationToken ct;
+            if (!TryGetPluginCancellationToken(out ct)) return;
             Task.Run(async delegate
             {
                 try
