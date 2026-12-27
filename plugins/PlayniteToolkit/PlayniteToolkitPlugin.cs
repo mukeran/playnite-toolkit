@@ -431,7 +431,7 @@ namespace PlayniteToolkit
         {
             var items = new List<SidebarItem>();
 
-            if (Settings == null || Settings.EnableCrossPlatformMerge)
+            if (Settings == null || (Settings.EnableCrossPlatformMerge && Settings.ShowMergeSidebarItem))
             {
                 var mergeSidebar = new SidebarItem();
                 mergeSidebar.Type = SiderbarItemType.View;
@@ -971,120 +971,95 @@ namespace PlayniteToolkit
             items.Add(new MainMenuItem
             {
                 MenuSection = "@Playnite Toolkit",
-                Description = "打开统一设置 (功能开关与排序)...",
+                Description = "打开设置...",
                 Action = delegate { OpenSettingsView(); }
             });
 
+            // Group 1: PS5 Control
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit",
-                Description = "跨平台合并：打开合并管理窗口...",
+                MenuSection = "@Playnite Toolkit|PS5 控制",
+                Description = "打开控制台...",
+                Action = delegate { OpenPs5ManagerWindow(); }
+            });
+            items.Add(new MainMenuItem
+            {
+                MenuSection = "@Playnite Toolkit|PS5 控制",
+                Description = "同步已安装游戏",
+                Action = delegate { RunPs5SyncWithFeedback(); }
+            });
+            items.Add(new MainMenuItem
+            {
+                MenuSection = "@Playnite Toolkit|PS5 控制",
+                Description = "唤醒主机",
+                Action = delegate { RunPs5WakeWithFeedback(); }
+            });
+            items.Add(new MainMenuItem
+            {
+                MenuSection = "@Playnite Toolkit|PS5 控制",
+                Description = "待机休眠",
+                Action = delegate { RunPs5RestModeWithFeedback(); }
+            });
+
+            // Group 2: Merge & Library Hygiene
+            items.Add(new MainMenuItem
+            {
+                MenuSection = "@Playnite Toolkit|跨平台与库整理",
+                Description = "跨平台合并管理...",
                 Action = delegate { OpenMergeManagerWindow(); }
             });
-
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit",
-                Description = "通关追踪：打开 WinCondition 审计窗口...",
-                Action = delegate { OpenAuditWindow(0); }
-            });
-
-            items.Add(new MainMenuItem
-            {
-                MenuSection = "@Playnite Toolkit",
-                Description = "分组排序：自定义完成状态分组顺序...",
-                Action = delegate { OpenAuditWindow(3); }
-            });
-
-            items.Add(new MainMenuItem
-            {
-                MenuSection = "@Playnite Toolkit",
-                Description = "通关追踪：立即扫描 WinCondition 并同步",
-                Action = delegate { RunBeatenScanWithFeedback(); }
-            });
-
-            items.Add(new MainMenuItem
-            {
-                MenuSection = "@Playnite Toolkit",
-                Description = "多语言：补全缺失的多语言名称",
-                Action = delegate { FetchMissingNamesWithProgress(); }
-            });
-
-            items.Add(new MainMenuItem
-            {
-                MenuSection = "@Playnite Toolkit",
-                Description = "多语言：规范化中文主名为英文",
-                Action = delegate { NormalizeAllCjkGameNamesWithFeedback(); }
-            });
-
-            items.Add(new MainMenuItem
-            {
-                MenuSection = "@Playnite Toolkit",
-                Description = "多语言：重新加载本地名称缓存",
-                Action = delegate { ReloadCacheAndNotify(); }
-            });
-
-            items.Add(new MainMenuItem
-            {
-                MenuSection = "@Playnite Toolkit",
-                Description = "PSN 奖杯：查看严格匹配补丁状态",
-                Action = delegate
-                {
-                    if (Settings == null || Settings.EnablePsnTrophyStrictMatch)
-                    {
-                        PsnTrophyStrictMatchPatcher.TryPatchLoadedAssemblies();
-                    }
-                    PlayniteApi.Dialogs.ShowMessage(PsnTrophyStrictMatchPatcher.GetStatusSummary(true), "Playnite Toolkit — PSN 奖杯严格匹配");
-                }
-            });
-
-            items.Add(new MainMenuItem
-            {
-                MenuSection = "@Playnite Toolkit",
-                Description = "TrueGaming：查看请求限流与跳过统计",
-                Action = delegate
-                {
-                    if (Settings == null || Settings.EnableTrueGamingThrottle)
-                    {
-                        TrueGamingThrottlePatcher.TryPatchLoadedAssemblies();
-                    }
-                    PlayniteApi.Dialogs.ShowMessage(TrueGamingThrottlePatcher.GetStatusSummary(true), "Playnite Toolkit — TrueGaming 请求限流");
-                }
-            });
-
-            items.Add(new MainMenuItem
-            {
-                MenuSection = "@Playnite Toolkit",
-                Description = "库清理：立即扫描并删除排除 Demo / 附赠内容",
+                MenuSection = "@Playnite Toolkit|跨平台与库整理",
+                Description = "清理 Demo / 附赠内容",
                 Action = delegate { RunDemoCleanupWithFeedback(); }
             });
 
+            // Group 3: Multilingual Names
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit",
-                Description = "PS5 控制：打开 PS5 控制台与安装管理窗口...",
-                Action = delegate { OpenPs5ManagerWindow(); }
+                MenuSection = "@Playnite Toolkit|多语言名称",
+                Description = "补全缺失名称",
+                Action = delegate { FetchMissingNamesWithProgress(); }
+            });
+            items.Add(new MainMenuItem
+            {
+                MenuSection = "@Playnite Toolkit|多语言名称",
+                Description = "规范化英文主名",
+                Action = delegate { NormalizeAllCjkGameNamesWithFeedback(); }
+            });
+            items.Add(new MainMenuItem
+            {
+                MenuSection = "@Playnite Toolkit|多语言名称",
+                Description = "重载本地缓存",
+                Action = delegate { ReloadCacheAndNotify(); }
             });
 
+            // Group 4: Achievements & Beaten
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit",
-                Description = "PS5 控制：立即同步 PS5 已安装游戏到 Playnite",
-                Action = delegate { RunPs5SyncWithFeedback(); }
+                MenuSection = "@Playnite Toolkit|成就与通关",
+                Description = "通关审计与分组排序...",
+                Action = delegate { OpenAuditWindow(0); }
             });
-
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit",
-                Description = "PS5 控制：云端 / 局域网唤醒主机开机",
-                Action = delegate { RunPs5WakeWithFeedback(); }
+                MenuSection = "@Playnite Toolkit|成就与通关",
+                Description = "立即扫描通关成就",
+                Action = delegate { RunBeatenScanWithFeedback(); }
             });
-
             items.Add(new MainMenuItem
             {
-                MenuSection = "@Playnite Toolkit",
-                Description = "PS5 控制：云端让主机进入待机休眠 (Rest Mode)",
-                Action = delegate { RunPs5RestModeWithFeedback(); }
+                MenuSection = "@Playnite Toolkit|成就与通关",
+                Description = "查看运行时状态",
+                Action = delegate
+                {
+                    if (Settings == null || Settings.EnablePsnTrophyStrictMatch) PsnTrophyStrictMatchPatcher.TryPatchLoadedAssemblies();
+                    if (Settings == null || Settings.EnableTrueGamingThrottle) TrueGamingThrottlePatcher.TryPatchLoadedAssemblies();
+                    string report = "【PSN 奖杯严格匹配】\r\n" + PsnTrophyStrictMatchPatcher.GetStatusSummary(true)
+                        + "\r\n\r\n【TrueGaming 请求限流】\r\n" + TrueGamingThrottlePatcher.GetStatusSummary(true);
+                    PlayniteApi.Dialogs.ShowMessage(report, "Playnite Toolkit — 运行时状态");
+                }
             });
 
             return items;
@@ -1103,7 +1078,7 @@ namespace PlayniteToolkit
                 items.Add(new GameMenuItem
                 {
                     MenuSection = "Playnite Toolkit",
-                    Description = "编辑多语言名称 / 别名...",
+                    Description = "编辑多语言名称...",
                     Action = delegate(GameMenuItemActionArgs actionArgs)
                     {
                         if (actionArgs != null && actionArgs.Games != null && actionArgs.Games.Count > 0)
@@ -1117,7 +1092,7 @@ namespace PlayniteToolkit
             items.Add(new GameMenuItem
             {
                 MenuSection = "Playnite Toolkit",
-                Description = "在线重新拉取多语言名称",
+                Description = "重新拉取多语言名称",
                 Action = delegate(GameMenuItemActionArgs actionArgs)
                 {
                     if (actionArgs != null && actionArgs.Games != null && actionArgs.Games.Count > 0)
@@ -1135,21 +1110,21 @@ namespace PlayniteToolkit
                     Game targetGame = args.Games[0];
                     items.Add(new GameMenuItem
                     {
-                        MenuSection = "Playnite Toolkit",
-                        Description = "PS5：在主机上直接启动游戏 (Play on Console)",
+                        MenuSection = "Playnite Toolkit|PS5",
+                        Description = "在主机上启动",
                         Action = delegate { RunPs5CloudLaunchWithFeedback(targetGame); }
                     });
                 }
                 items.Add(new GameMenuItem
                 {
-                    MenuSection = "Playnite Toolkit",
-                    Description = "PS5：打开控制台与存储管理...",
+                    MenuSection = "Playnite Toolkit|PS5",
+                    Description = "打开控制台...",
                     Action = delegate { OpenPs5ManagerWindow(); }
                 });
                 items.Add(new GameMenuItem
                 {
-                    MenuSection = "Playnite Toolkit",
-                    Description = "PS5：立即同步已安装状态到 Playnite",
+                    MenuSection = "Playnite Toolkit|PS5",
+                    Description = "同步已安装状态",
                     Action = delegate { RunPs5SyncWithFeedback(); }
                 });
             }

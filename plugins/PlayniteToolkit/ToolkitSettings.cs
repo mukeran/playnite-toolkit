@@ -15,9 +15,17 @@ namespace PlayniteToolkit
 
         // Module 2: Cross-Platform Merge Manager
         public bool EnableCrossPlatformMerge { get; set; }
+        public bool ShowMergeSidebarItem { get; set; }
         public bool AutoMergeOnLibraryUpdate { get; set; }
         public int AutoMergeThreshold { get; set; }
         public int CandidateThreshold { get; set; }
+        public string MergeSortMode { get; set; }
+
+        // UI Display Preferences
+        public bool CompactManagerRows { get; set; }
+        public bool Ps5InstalledOnlyInLibrary { get; set; }
+        public string Ps5InstalledSortMode { get; set; }
+        public bool Ps5UninstalledDownloadableOnly { get; set; }
 
         // Module 3: PSN Trophy Strict Match
         public bool EnablePsnTrophyStrictMatch { get; set; }
@@ -72,9 +80,16 @@ namespace PlayniteToolkit
             EnableMultilingualSearch = true;
 
             EnableCrossPlatformMerge = true;
+            ShowMergeSidebarItem = true;
             AutoMergeOnLibraryUpdate = true;
             AutoMergeThreshold = 95;
             CandidateThreshold = 75;
+            MergeSortMode = "Playtime";
+
+            CompactManagerRows = false;
+            Ps5InstalledOnlyInLibrary = false;
+            Ps5InstalledSortMode = "Size";
+            Ps5UninstalledDownloadableOnly = false;
 
             EnablePsnTrophyStrictMatch = true;
 
@@ -125,9 +140,16 @@ namespace PlayniteToolkit
             copy.EnableMultilingualSearch = EnableMultilingualSearch;
 
             copy.EnableCrossPlatformMerge = EnableCrossPlatformMerge;
+            copy.ShowMergeSidebarItem = ShowMergeSidebarItem;
             copy.AutoMergeOnLibraryUpdate = AutoMergeOnLibraryUpdate;
             copy.AutoMergeThreshold = AutoMergeThreshold;
             copy.CandidateThreshold = CandidateThreshold;
+            copy.MergeSortMode = MergeSortMode;
+
+            copy.CompactManagerRows = CompactManagerRows;
+            copy.Ps5InstalledOnlyInLibrary = Ps5InstalledOnlyInLibrary;
+            copy.Ps5InstalledSortMode = Ps5InstalledSortMode;
+            copy.Ps5UninstalledDownloadableOnly = Ps5UninstalledDownloadableOnly;
 
             copy.EnablePsnTrophyStrictMatch = EnablePsnTrophyStrictMatch;
 
@@ -206,6 +228,8 @@ namespace PlayniteToolkit
             {
                 Ps5PlayMode = "Ask";
             }
+            if (string.IsNullOrWhiteSpace(MergeSortMode)) MergeSortMode = "Playtime";
+            if (string.IsNullOrWhiteSpace(Ps5InstalledSortMode)) Ps5InstalledSortMode = "Size";
             if (SelectedPs5DeviceDuid == null) SelectedPs5DeviceDuid = string.Empty;
             if (SelectedPs5DeviceName == null) SelectedPs5DeviceName = string.Empty;
             if (Ps5LanHostIp == null) Ps5LanHostIp = string.Empty;

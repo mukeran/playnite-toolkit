@@ -13,25 +13,18 @@ using Playnite.SDK.Models;
 namespace PlayniteToolkit
 {
     /// <summary>
-    /// Playnite-native virtualized UserControl for WinCondition beaten audit and CompletionStatus group ordering.
+    /// Clean, virtualized Playnite-native view for WinCondition beaten audit and CompletionStatus group ordering.
     /// </summary>
     public sealed class BeatenAuditView : UserControl
     {
         public sealed class AuditRowVm
         {
             public string Title { get; set; }
-            public string Badge1Text { get; set; }
-            public Brush Badge1Bg { get; set; }
-            public Brush Badge1Fg { get; set; }
-            public Visibility Badge1Visibility { get; set; }
-            public string Badge2Text { get; set; }
-            public Brush Badge2Bg { get; set; }
-            public Brush Badge2Fg { get; set; }
-            public Visibility Badge2Visibility { get; set; }
+            public string RightMeta { get; set; }
+            public Visibility RightMetaVisibility { get; set; }
+            public Brush RightMetaFg { get; set; }
             public string DetailText { get; set; }
             public Visibility DetailVisibility { get; set; }
-            public string MetaText { get; set; }
-            public Visibility MetaVisibility { get; set; }
             public string Action1Text { get; set; }
             public Visibility Action1Visibility { get; set; }
             public Brush Action1Fg { get; set; }
@@ -82,10 +75,7 @@ namespace PlayniteToolkit
             Background = Brushes.Transparent;
             BuildLayout();
 
-            if (_tabs != null && initialTabIndex >= 0 && initialTabIndex < _tabs.Items.Count)
-            {
-                _tabs.SelectedIndex = initialTabIndex;
-            }
+            if (_tabs != null && initialTabIndex >= 0 && initialTabIndex < _tabs.Items.Count) _tabs.SelectedIndex = initialTabIndex;
             RefreshDataAsync(false);
         }
 
@@ -98,21 +88,13 @@ namespace PlayniteToolkit
                     "  <Border Background='{Binding RowBg}' BorderBrush='{Binding BorderBrush}' BorderThickness='1' CornerRadius='4' Padding='10,6' Margin='0,0,6,4'>" +
                     "    <DockPanel LastChildFill='True'>" +
                     "      <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>" +
-                    "        <Button Content='{Binding Action1Text}' Command='{Binding Action1Command}' Visibility='{Binding Action1Visibility}' Foreground='{Binding Action1Fg}' BorderBrush='{Binding Action1Border}' BorderThickness='{Binding Action1BorderThickness}' FontWeight='{Binding Action1Weight}' Padding='8,3' FontSize='11.5' Cursor='Hand'/>" +
-                    "        <Button Content='{Binding Action2Text}' Command='{Binding Action2Command}' Visibility='{Binding Action2Visibility}' Padding='8,3' FontSize='11.5' Margin='5,0,0,0' Cursor='Hand'/>" +
+                    "        <TextBlock Text='{Binding RightMeta}' Foreground='{Binding RightMetaFg}' FontSize='11.5' VerticalAlignment='Center' Margin='0,0,10,0' Visibility='{Binding RightMetaVisibility}'/>" +
+                    "        <Button Content='{Binding Action1Text}' Command='{Binding Action1Command}' Visibility='{Binding Action1Visibility}' Foreground='{Binding Action1Fg}' BorderBrush='{Binding Action1Border}' BorderThickness='{Binding Action1BorderThickness}' FontWeight='{Binding Action1Weight}' Padding='8,2' FontSize='11.5' Cursor='Hand'/>" +
+                    "        <Button Content='{Binding Action2Text}' Command='{Binding Action2Command}' Visibility='{Binding Action2Visibility}' Padding='8,2' FontSize='11.5' Margin='5,0,0,0' Cursor='Hand'/>" +
                     "      </StackPanel>" +
                     "      <StackPanel VerticalAlignment='Center' Margin='0,0,12,0'>" +
-                    "        <StackPanel Orientation='Horizontal' VerticalAlignment='Center'>" +
-                    "          <TextBlock Text='{Binding Title}' Foreground='{Binding TextPrimary}' FontSize='12.5' FontWeight='SemiBold' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>" +
-                    "          <Border Background='{Binding Badge1Bg}' CornerRadius='3' Padding='6,2' Margin='8,0,0,0' VerticalAlignment='Center' Visibility='{Binding Badge1Visibility}'>" +
-                    "            <TextBlock Text='{Binding Badge1Text}' Foreground='{Binding Badge1Fg}' FontSize='11'/>" +
-                    "          </Border>" +
-                    "          <Border Background='{Binding Badge2Bg}' CornerRadius='3' Padding='6,2' Margin='5,0,0,0' VerticalAlignment='Center' Visibility='{Binding Badge2Visibility}'>" +
-                    "            <TextBlock Text='{Binding Badge2Text}' Foreground='{Binding Badge2Fg}' FontSize='11'/>" +
-                    "          </Border>" +
-                    "        </StackPanel>" +
-                    "        <TextBlock Text='{Binding DetailText}' Foreground='{Binding TextMuted}' FontSize='11.5' TextWrapping='Wrap' Margin='0,2,0,0' Visibility='{Binding DetailVisibility}'/>" +
-                    "        <TextBlock Text='{Binding MetaText}' Foreground='{Binding TextMuted}' FontSize='11' Opacity='0.8' Margin='0,1,0,0' Visibility='{Binding MetaVisibility}'/>" +
+                    "        <TextBlock Text='{Binding Title}' Foreground='{Binding TextPrimary}' FontSize='12.5' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>" +
+                    "        <TextBlock Text='{Binding DetailText}' Foreground='{Binding TextMuted}' FontSize='11.5' TextTrimming='CharacterEllipsis' Margin='0,2,0,0' Visibility='{Binding DetailVisibility}'/>" +
                     "      </StackPanel>" +
                     "    </DockPanel>" +
                     "  </Border>" +
@@ -125,88 +107,56 @@ namespace PlayniteToolkit
         {
             EnsureTemplates();
 
-            var root = new DockPanel { Margin = new Thickness(14, 12, 14, 12) };
+            var root = new DockPanel { Margin = new Thickness(12, 10, 12, 10) };
 
             var topStack = new StackPanel();
-            var titleRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            Button btnSync = ToolkitUi.CreateButton("立即扫描并同步", ToolkitButtonTone.Primary, true);
+            var bar = new DockPanel { LastChildFill = false };
+
+            Button btnSync = ToolkitUi.CreateButton("扫描并同步", ToolkitButtonTone.Primary, true);
             btnSync.Click += delegate { RefreshDataAsync(true); };
             DockPanel.SetDock(btnSync, Dock.Right);
-            titleRow.Children.Add(btnSync);
+            bar.Children.Add(btnSync);
 
-            var title = ToolkitUi.CreateTitle("WinCondition 自动通关审计", 15.5);
-            title.VerticalAlignment = VerticalAlignment.Center;
-            titleRow.Children.Add(title);
-            topStack.Children.Add(titleRow);
-
-            var optPanel = new WrapPanel { Margin = new Thickness(0, 2, 0, 6), VerticalAlignment = VerticalAlignment.Center };
-            _chkAutoApply = ToolkitUi.CreateCheckBox("自动写入「已通关」（不覆盖 Completed）", null);
-            _chkAutoApply.Margin = new Thickness(0, 0, 14, 4);
+            var optPanel = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+            _chkAutoApply = ToolkitUi.CreateCheckBox("自动写入已通关", "绝不覆盖 Completed。");
+            _chkAutoApply.Margin = new Thickness(0, 0, 12, 2);
             _chkAutoApply.Checked += OnSettingChanged;
             _chkAutoApply.Unchecked += OnSettingChanged;
             optPanel.Children.Add(_chkAutoApply);
 
-            _chkSyncGroups = ToolkitUi.CreateCheckBox("跨平台合并组同步", "同组任一副本通关即同步全组状态。");
-            _chkSyncGroups.Margin = new Thickness(0, 0, 14, 4);
+            _chkSyncGroups = ToolkitUi.CreateCheckBox("合并组同步", "同组任一副本通关即同步状态。");
+            _chkSyncGroups.Margin = new Thickness(0, 0, 12, 2);
             _chkSyncGroups.Checked += OnSettingChanged;
             _chkSyncGroups.Unchecked += OnSettingChanged;
             optPanel.Children.Add(_chkSyncGroups);
 
-            var targetWrap = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 4) };
-            var lblTarget = ToolkitUi.CreateLabel("目标状态：", true);
+            var lblTarget = ToolkitUi.CreateLabel("目标：", true);
             lblTarget.FontSize = 12;
-            lblTarget.Margin = new Thickness(0, 0, 6, 0);
-            targetWrap.Children.Add(lblTarget);
+            lblTarget.Margin = new Thickness(0, 0, 5, 2);
+            optPanel.Children.Add(lblTarget);
 
-            _cmbTargetStatus = new ComboBox { Width = 150, DisplayMemberPath = "Name", VerticalAlignment = VerticalAlignment.Center };
+            _cmbTargetStatus = new ComboBox { Width = 140, DisplayMemberPath = "Name", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 2) };
             _cmbTargetStatus.SelectionChanged += OnTargetStatusChanged;
-            targetWrap.Children.Add(_cmbTargetStatus);
-            optPanel.Children.Add(targetWrap);
-            topStack.Children.Add(optPanel);
+            optPanel.Children.Add(_cmbTargetStatus);
 
-            _txtStats = ToolkitUi.CreateLabel("正在后台统计通关成就...", false);
-            _txtStats.FontSize = 12;
-            _txtStats.TextWrapping = TextWrapping.Wrap;
-            ToolkitUi.BindAccentForeground(_txtStats);
+            DockPanel.SetDock(optPanel, Dock.Left);
+            bar.Children.Add(optPanel);
+            topStack.Children.Add(bar);
+
+            _txtStats = ToolkitUi.CreateLabel("正在统计...", true);
+            _txtStats.FontSize = 11.5;
+            _txtStats.Margin = new Thickness(0, 5, 0, 0);
             topStack.Children.Add(_txtStats);
 
-            var hint = ToolkitUi.CreateLabel(
-                "提示：在 PlayniteAchievements 元数据设置中将 Tags 设为 TrueGaming 可自动获取 Story Completed (WinCondition) 标签。",
-                true);
-            hint.FontSize = 11;
-            hint.TextWrapping = TextWrapping.Wrap;
-            hint.Margin = new Thickness(0, 4, 0, 0);
-            topStack.Children.Add(hint);
-
-            Border topCard = ToolkitUi.CreateCard(topStack, new Thickness(12, 10, 12, 10), new Thickness(0, 0, 0, 10));
+            Border topCard = ToolkitUi.CreateCard(topStack, new Thickness(10, 8, 10, 7), new Thickness(0, 0, 0, 6));
             DockPanel.SetDock(topCard, Dock.Top);
             root.Children.Add(topCard);
 
             _tabs = ToolkitUi.CreateTabControl();
-
-            _tabs.Items.Add(new TabItem
-            {
-                Header = "自动标记记录",
-                Content = BuildListHost(out _markedList, out _markedEmpty, "暂无自动标记记录。当检测到已解锁的 WinCondition 通关成就时将自动记录于此。")
-            });
-
-            _tabs.Items.Add(new TabItem
-            {
-                Header = "全部 WinCondition 命中",
-                Content = BuildListHost(out _candidatesList, out _candidatesEmpty, "当前未检测到已解锁的 WinCondition 成就。")
-            });
-
-            _tabs.Items.Add(new TabItem
-            {
-                Header = "已排除游戏",
-                Content = BuildListHost(out _excludedList, out _excludedEmpty, "暂无已排除游戏。")
-            });
-
-            _tabs.Items.Add(new TabItem
-            {
-                Header = "完成状态分组顺序",
-                Content = BuildGroupOrderTabContent()
-            });
+            _tabs.Items.Add(new TabItem { Header = "自动标记", Content = BuildListHost(out _markedList, out _markedEmpty, "暂无自动标记记录。") });
+            _tabs.Items.Add(new TabItem { Header = "全部命中", Content = BuildListHost(out _candidatesList, out _candidatesEmpty, "未检测到已解锁的 WinCondition 成就。") });
+            _tabs.Items.Add(new TabItem { Header = "已排除", Content = BuildListHost(out _excludedList, out _excludedEmpty, "暂无已排除游戏。") });
+            _tabs.Items.Add(new TabItem { Header = "分组顺序", Content = BuildGroupOrderTabContent() });
 
             root.Children.Add(_tabs);
             Content = root;
@@ -214,7 +164,7 @@ namespace PlayniteToolkit
 
         private static UIElement BuildListHost(out ItemsControl listCtrl, out Border emptyBorder, string emptyText)
         {
-            var grid = new Grid { Margin = new Thickness(2, 8, 2, 2) };
+            var grid = new Grid { Margin = new Thickness(2, 6, 2, 2) };
             listCtrl = ToolkitUi.CreateVirtualizedList(_auditRowTemplate);
             emptyBorder = ToolkitUi.CreateEmptyState(emptyText);
             emptyBorder.VerticalAlignment = VerticalAlignment.Top;
@@ -226,41 +176,35 @@ namespace PlayniteToolkit
 
         private UIElement BuildGroupOrderTabContent()
         {
-            var dock = new DockPanel { Margin = new Thickness(2, 8, 2, 2) };
-
-            var headerBar = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            var dock = new DockPanel { Margin = new Thickness(2, 6, 2, 2) };
+            var headerBar = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
             DockPanel.SetDock(headerBar, Dock.Top);
 
-            var topLine = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            var topLine = new DockPanel();
             var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            Button btnReset = ToolkitUi.CreateButton("重置默认", ToolkitButtonTone.Default, true);
+            Button btnReset = ToolkitUi.CreateButton("恢复默认", ToolkitButtonTone.Default, true);
             btnReset.Margin = new Thickness(0, 0, 6, 0);
-            btnReset.Click += delegate
-            {
-                _workingOrder = CompletionStatusOrderPatcher.GetRecommendedDefaultOrder(_api);
-                RenderOrderList();
-            };
+            btnReset.Click += delegate { _workingOrder = CompletionStatusOrderPatcher.GetRecommendedDefaultOrder(_api); RenderOrderList(); };
             btns.Children.Add(btnReset);
 
-            Button btnSaveOrder = ToolkitUi.CreateButton("保存并刷新视图", ToolkitButtonTone.Primary, true);
+            Button btnSaveOrder = ToolkitUi.CreateButton("保存并刷新", ToolkitButtonTone.Primary, true);
             btnSaveOrder.Click += delegate { SaveAndApplyOrder(); };
             btns.Children.Add(btnSaveOrder);
             DockPanel.SetDock(btns, Dock.Right);
             topLine.Children.Add(btns);
 
-            _chkCustomOrder = ToolkitUi.CreateCheckBox("启用自定义「按完成状态分组」顺序", "不修改状态原名，100% 兼容 PlayniteAchievements。", true);
+            _chkCustomOrder = ToolkitUi.CreateCheckBox("启用自定义完成状态分组顺序", "不修改状态名称，保存后主视图实时重排。", true);
             topLine.Children.Add(_chkCustomOrder);
             headerBar.Children.Add(topLine);
 
-            _txtOrderStatus = ToolkitUi.CreateLabel("调整顺序后点击「保存并刷新视图」，主视图分组将立即生效。", true);
+            _txtOrderStatus = ToolkitUi.CreateLabel(string.Empty, true);
             _txtOrderStatus.FontSize = 11.5;
-            _txtOrderStatus.TextWrapping = TextWrapping.Wrap;
+            _txtOrderStatus.Margin = new Thickness(0, 3, 0, 0);
             headerBar.Children.Add(_txtOrderStatus);
             dock.Children.Add(headerBar);
 
             _orderPanel = new StackPanel { Margin = new Thickness(0, 2, 6, 4) };
             dock.Children.Add(new ScrollViewer { Content = _orderPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-
             return dock;
         }
 
@@ -275,10 +219,7 @@ namespace PlayniteToolkit
             CompletionStatusOrderPatcher.EnsurePatched();
             CompletionStatusOrderPatcher.ApplyConfiguration(_api, state);
             bool liveRefreshed = CompletionStatusOrderPatcher.RefreshLiveGamesView();
-
-            _txtOrderStatus.Text = liveRefreshed
-                ? "已保存并实时刷新 Playnite 分组视图。"
-                : "已保存顺序配置（按完成状态分组时自动生效）。";
+            _txtOrderStatus.Text = liveRefreshed ? "已保存并实时刷新分组视图。" : "已保存。";
             ToolkitUi.BindToneForeground(_txtOrderStatus, ToolkitPillTone.Success);
         }
 
@@ -296,7 +237,6 @@ namespace PlayniteToolkit
                 int idx = i;
                 CompletionStatus cs = _workingOrder[i];
                 var dock = new DockPanel();
-
                 var actionRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 AddOrderButton(actionRow, "置顶", idx > 0, delegate { MoveOrderItem(idx, 0); });
                 AddOrderButton(actionRow, "▲", idx > 0, delegate { MoveOrderItem(idx, idx - 1); });
@@ -306,10 +246,10 @@ namespace PlayniteToolkit
                 dock.Children.Add(actionRow);
 
                 var leftRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                leftRow.Children.Add(ToolkitUi.CreateBadge("#" + (idx + 1), ToolkitPillTone.Accent, FontWeights.SemiBold, new Thickness(0, 0, 8, 0)));
-                var nameTb = ToolkitUi.CreateLabel(cs.Name ?? cs.Id.ToString(), false);
-                nameTb.FontWeight = FontWeights.Medium;
-                leftRow.Children.Add(nameTb);
+                var numTb = new TextBlock { Text = (idx + 1).ToString(), Width = 22, FontWeight = FontWeights.SemiBold, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
+                ToolkitUi.BindAccentForeground(numTb);
+                leftRow.Children.Add(numTb);
+                leftRow.Children.Add(ToolkitUi.CreateLabel(cs.Name ?? cs.Id.ToString(), false));
                 dock.Children.Add(leftRow);
 
                 _orderPanel.Children.Add(ToolkitUi.CreateRow(dock));
@@ -330,11 +270,7 @@ namespace PlayniteToolkit
         private void MoveOrderItem(int fromIndex, int toIndex)
         {
             if (_workingOrder == null || fromIndex < 0 || fromIndex >= _workingOrder.Count ||
-                toIndex < 0 || toIndex >= _workingOrder.Count || fromIndex == toIndex)
-            {
-                return;
-            }
-
+                toIndex < 0 || toIndex >= _workingOrder.Count || fromIndex == toIndex) return;
             CompletionStatus item = _workingOrder[fromIndex];
             _workingOrder.RemoveAt(fromIndex);
             _workingOrder.Insert(toIndex, item);
@@ -366,14 +302,13 @@ namespace PlayniteToolkit
 
         private void NotifyStatePersisted()
         {
-            if (_onStatePersisted != null)
-            {
-                try { _onStatePersisted(); } catch { }
-            }
+            if (_onStatePersisted != null) { try { _onStatePersisted(); } catch { } }
         }
 
         private void RefreshDataAsync(bool runAutoApply)
         {
+            if (_store == null || _engine == null) return;
+
             _isLoadingUi = true;
             try
             {
@@ -393,19 +328,13 @@ namespace PlayniteToolkit
                 _workingOrder = CompletionStatusOrderPatcher.GetEffectiveOrderedStatuses(_api, state);
                 RenderOrderList();
             }
-            finally
-            {
-                _isLoadingUi = false;
-            }
+            finally { _isLoadingUi = false; }
 
-            _txtStats.Text = runAutoApply ? "正在扫描并同步 WinCondition 通关成就..." : "正在加载通关统计...";
+            _txtStats.Text = runAutoApply ? "正在扫描..." : "正在加载...";
             Task.Run(delegate
             {
                 SyncRunSummary summary = _engine.EvaluateAndSync(runAutoApply, null, null);
-                if (Dispatcher != null)
-                {
-                    Dispatcher.BeginInvoke(new Action(delegate { ApplySummaryOnUi(summary); }));
-                }
+                if (Dispatcher != null) Dispatcher.BeginInvoke(new Action(delegate { ApplySummaryOnUi(summary); }));
             });
         }
 
@@ -416,19 +345,14 @@ namespace PlayniteToolkit
 
             if (!string.IsNullOrEmpty(summary.ErrorMessage))
             {
-                _txtStats.Text = "状态异常：" + summary.ErrorMessage;
+                _txtStats.Text = summary.ErrorMessage;
                 ToolkitUi.BindToneForeground(_txtStats, ToolkitPillTone.Danger);
             }
             else
             {
-                ToolkitUi.BindAccentForeground(_txtStats);
-                _txtStats.Text =
-                    "含 WinCondition 游戏：" + summary.GamesWithWinConditionMetadata +
-                    "  ·  已解锁命中：" + summary.TotalMatchedGames +
-                    (summary.GamesWithProgressionFallbackCount > 0 ? ("（含主线全解锁 " + summary.GamesWithProgressionFallbackCount + "）") : string.Empty) +
-                    "  ·  累计自动标记：" + recordCount +
-                    "  ·  本次新增：" + summary.NewlyMarkedCount +
-                    "  ·  已完成保护跳过：" + summary.SkippedCompletedCount;
+                ToolkitUi.BindTextMuted(_txtStats);
+                _txtStats.Text = string.Format("标签覆盖 {0} · 命中 {1} · 已自动标记 {2} · 新增 {3}",
+                    summary.GamesWithWinConditionMetadata, summary.TotalMatchedGames, recordCount, summary.NewlyMarkedCount);
             }
 
             ToolkitThemePalette p = ToolkitUi.GetPalette();
@@ -447,31 +371,24 @@ namespace PlayniteToolkit
             foreach (AutoMarkedRecord rec in records)
             {
                 AutoMarkedRecord captured = rec;
-                string detail = "触发成就：" + captured.TriggerAchievementName;
-                if (!string.IsNullOrEmpty(captured.TriggerDescription)) detail += " — " + captured.TriggerDescription;
-                string meta = captured.ProviderKey + " / " + captured.TagSource + " · " + captured.MarkedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
-                if (!string.IsNullOrEmpty(captured.SyncedFromGameName)) meta += " · 同步自 " + captured.SyncedFromGameName;
+                string detail = captured.TriggerAchievementName + " · " + captured.ProviderKey + " · " + captured.MarkedUtc.ToLocalTime().ToString("yyyy-MM-dd");
+                if (!string.IsNullOrEmpty(captured.SyncedFromGameName)) detail += " · 同步自 " + captured.SyncedFromGameName;
 
                 rows.Add(new AuditRowVm
                 {
-                    Title = captured.GameName + "  (" + captured.PreviousStatusName + " → " + captured.AppliedStatusName + ")",
-                    Badge1Visibility = Visibility.Collapsed,
-                    Badge2Visibility = Visibility.Collapsed,
+                    Title = captured.GameName,
+                    RightMeta = captured.PreviousStatusName + " → " + captured.AppliedStatusName,
+                    RightMetaFg = p.TextMuted,
+                    RightMetaVisibility = Visibility.Visible,
                     DetailText = detail,
                     DetailVisibility = Visibility.Visible,
-                    MetaText = meta,
-                    MetaVisibility = Visibility.Visible,
-                    Action1Text = "撤销并排除",
+                    Action1Text = "撤销",
                     Action1Visibility = Visibility.Visible,
                     Action1Fg = p.Danger,
                     Action1Border = p.DangerBorder,
                     Action1BorderThickness = new Thickness(1),
                     Action1Weight = FontWeights.Normal,
-                    Action1Command = new ToolkitRelayCommand(delegate
-                    {
-                        _engine.UndoAndExclude(captured.GameId, true);
-                        RefreshDataAsync(false);
-                    }),
+                    Action1Command = new ToolkitRelayCommand(delegate { _engine.UndoAndExclude(captured.GameId, true); RefreshDataAsync(false); }),
                     Action2Visibility = Visibility.Collapsed,
                     RowBg = p.Row,
                     BorderBrush = p.Border,
@@ -479,7 +396,6 @@ namespace PlayniteToolkit
                     TextMuted = p.TextMuted
                 });
             }
-
             _markedList.ItemsSource = rows;
             _markedEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -496,46 +412,27 @@ namespace PlayniteToolkit
                     WinConditionHit hit = captured.PrimaryHit;
                     if (hit != null)
                     {
-                        line = "WinCondition：" + (hit.DisplayName ?? hit.ApiName);
-                        if (!string.IsNullOrEmpty(hit.Description)) line += " — " + hit.Description;
-                        if (!string.IsNullOrEmpty(hit.SyncedFromGameName)) line += "（同步自 " + hit.SyncedFromGameName + "）";
+                        line = (hit.DisplayName ?? hit.ApiName) + (string.IsNullOrEmpty(hit.SyncedFromGameName) ? "" : ("（同步自 " + hit.SyncedFromGameName + "）"));
                     }
-
-                    bool showApply = captured.CanApplyNow;
-                    bool showEx = !captured.IsExcluded && !captured.IsProtectedCompleted;
 
                     rows.Add(new AuditRowVm
                     {
                         Title = captured.GameName,
-                        Badge1Text = captured.CurrentStatusName,
-                        Badge1Bg = p.PillNeutralBg,
-                        Badge1Fg = p.TextMuted,
-                        Badge1Visibility = Visibility.Visible,
-                        Badge2Text = captured.ActionState,
-                        Badge2Bg = captured.CanApplyNow ? p.PillSuccessBg : p.PillAccentBg,
-                        Badge2Fg = captured.CanApplyNow ? p.Success : p.Accent,
-                        Badge2Visibility = Visibility.Visible,
+                        RightMeta = captured.CurrentStatusName + " · " + captured.ActionState,
+                        RightMetaFg = captured.CanApplyNow ? p.Success : p.TextMuted,
+                        RightMetaVisibility = Visibility.Visible,
                         DetailText = line,
                         DetailVisibility = string.IsNullOrEmpty(line) ? Visibility.Collapsed : Visibility.Visible,
-                        MetaVisibility = Visibility.Collapsed,
                         Action1Text = "标记已通关",
-                        Action1Visibility = showApply ? Visibility.Visible : Visibility.Collapsed,
+                        Action1Visibility = captured.CanApplyNow ? Visibility.Visible : Visibility.Collapsed,
                         Action1Fg = p.TextPrimary,
                         Action1Border = p.Accent,
                         Action1BorderThickness = new Thickness(1),
                         Action1Weight = FontWeights.SemiBold,
-                        Action1Command = new ToolkitRelayCommand(delegate
-                        {
-                            _engine.ManualApplyGame(captured.GameId, captured.PrimaryHit);
-                            RefreshDataAsync(false);
-                        }),
+                        Action1Command = new ToolkitRelayCommand(delegate { _engine.ManualApplyGame(captured.GameId, captured.PrimaryHit); RefreshDataAsync(false); }),
                         Action2Text = "排除",
-                        Action2Visibility = showEx ? Visibility.Visible : Visibility.Collapsed,
-                        Action2Command = new ToolkitRelayCommand(delegate
-                        {
-                            _engine.UndoAndExclude(captured.GameId, true);
-                            RefreshDataAsync(false);
-                        }),
+                        Action2Visibility = (!captured.IsExcluded && !captured.IsProtectedCompleted) ? Visibility.Visible : Visibility.Collapsed,
+                        Action2Command = new ToolkitRelayCommand(delegate { _engine.UndoAndExclude(captured.GameId, true); RefreshDataAsync(false); }),
                         RowBg = p.Row,
                         BorderBrush = p.Border,
                         TextPrimary = p.TextPrimary,
@@ -543,7 +440,6 @@ namespace PlayniteToolkit
                     });
                 }
             }
-
             _candidatesList.ItemsSource = rows;
             _candidatesEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -557,26 +453,18 @@ namespace PlayniteToolkit
                 {
                     Guid capturedId = gid;
                     Game g = _api != null && _api.Database != null ? _api.Database.Games.Get(capturedId) : null;
-                    string gName = g != null ? g.Name : capturedId.ToString();
-
                     rows.Add(new AuditRowVm
                     {
-                        Title = gName,
-                        Badge1Visibility = Visibility.Collapsed,
-                        Badge2Visibility = Visibility.Collapsed,
+                        Title = g != null ? g.Name : capturedId.ToString(),
+                        RightMetaVisibility = Visibility.Collapsed,
                         DetailVisibility = Visibility.Collapsed,
-                        MetaVisibility = Visibility.Collapsed,
                         Action1Text = "取消排除",
                         Action1Visibility = Visibility.Visible,
                         Action1Fg = p.TextPrimary,
                         Action1Border = p.Accent,
                         Action1BorderThickness = new Thickness(1),
                         Action1Weight = FontWeights.SemiBold,
-                        Action1Command = new ToolkitRelayCommand(delegate
-                        {
-                            _engine.UnexcludeGame(capturedId);
-                            RefreshDataAsync(true);
-                        }),
+                        Action1Command = new ToolkitRelayCommand(delegate { _engine.UnexcludeGame(capturedId); RefreshDataAsync(true); }),
                         Action2Visibility = Visibility.Collapsed,
                         RowBg = p.Row,
                         BorderBrush = p.Border,
@@ -585,7 +473,6 @@ namespace PlayniteToolkit
                     });
                 }
             }
-
             _excludedList.ItemsSource = rows;
             _excludedEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -595,11 +482,11 @@ namespace PlayniteToolkit
     {
         public BeatenAuditWindow(IPlayniteAPI api, BeatenStateStore store, AutoBeatenEngine engine, int initialTabIndex = 0, Action onStatePersisted = null)
         {
-            Title = "Playnite Toolkit — 通关追踪与分组排序";
-            Width = 920;
-            Height = 640;
-            MinWidth = 740;
-            MinHeight = 500;
+            Title = "Playnite Toolkit — 通关审计与分组排序";
+            Width = 880;
+            Height = 600;
+            MinWidth = 700;
+            MinHeight = 460;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             ToolkitUi.ApplyNativeWindowStyle(this);
             Content = new BeatenAuditView(api, store, engine, initialTabIndex, onStatePersisted);
@@ -609,35 +496,22 @@ namespace PlayniteToolkit
         {
             if (api != null && api.Dialogs != null)
             {
-                var options = new WindowCreationOptions
-                {
-                    ShowMinimizeButton = true,
-                    ShowMaximizeButton = true,
-                    ShowCloseButton = true
-                };
+                var options = new WindowCreationOptions { ShowMinimizeButton = true, ShowMaximizeButton = true, ShowCloseButton = true };
                 Window win = api.Dialogs.CreateWindow(options);
-                win.Title = "Playnite Toolkit — 通关追踪与分组排序";
-                win.Width = 920;
-                win.Height = 640;
-                win.MinWidth = 740;
-                win.MinHeight = 500;
+                win.Title = "Playnite Toolkit — 通关审计与分组排序";
+                win.Width = 880;
+                win.Height = 600;
+                win.MinWidth = 700;
+                win.MinHeight = 460;
                 win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-                try
-                {
-                    Window owner = api.Dialogs.GetCurrentAppWindow();
-                    if (owner != null) win.Owner = owner;
-                }
-                catch { }
+                try { Window owner = api.Dialogs.GetCurrentAppWindow(); if (owner != null) win.Owner = owner; } catch { }
                 win.Content = new BeatenAuditView(api, store, engine, initialTabIndex, onStatePersisted);
                 win.ShowDialog();
                 return;
             }
 
             var fallbackWin = new BeatenAuditWindow(api, store, engine, initialTabIndex, onStatePersisted);
-            if (Application.Current != null && Application.Current.MainWindow != null)
-            {
-                fallbackWin.Owner = Application.Current.MainWindow;
-            }
+            if (Application.Current != null && Application.Current.MainWindow != null) fallbackWin.Owner = Application.Current.MainWindow;
             fallbackWin.ShowDialog();
         }
     }
