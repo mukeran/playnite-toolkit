@@ -267,6 +267,34 @@
         <GradientStop Offset="1.0" Color="#FFA98BFF" />
     </LinearGradientBrush>
     <Geometry x:Key="AchMythicStarGeometry">M64,6L76,52 122,64 76,76 64,122 52,76 6,64 52,52z</Geometry>
+    <!-- Xbox Mythic: official-style green ring, faceted star, center diamond and laurel -->
+    <LinearGradientBrush x:Key="AchXboxMythicStarBrush" StartPoint="0,0" EndPoint="1,1" popt:Freeze="True">
+        <GradientStop Offset="0" Color="#FFF8FFF9" />
+        <GradientStop Offset="0.52" Color="#FFD2E8D8" />
+        <GradientStop Offset="1" Color="#FF8FC5A0" />
+    </LinearGradientBrush>
+    <DrawingImage x:Key="AchXboxMythicOfficialIcon" popt:Freeze="True">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing>
+                    <GeometryDrawing.Pen><Pen Brush="#FF4BCB7C" Thickness="0.8" /></GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="12,12" RadiusX="10.4" RadiusY="10.4" /></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#FF2C9E5B" Geometry="M12,5 L14,8.4 L18,6 L15.6,10 L19,12 L15.6,14 L18,18 L14,15.6 L12,19 L10,15.6 L6,18 L8.4,14 L5,12 L8.4,10 L6,6 L10,8.4 Z" />
+                <GeometryDrawing Brush="{StaticResource AchXboxMythicStarBrush}" Geometry="M12,2.2 L15,9 L21.8,12 L15,15 L12,21.8 L9,15 L2.2,12 L9,9 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#FF8CD2A6" Thickness="0.45" /></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12,2.2 L12,12 L21.8,12 M12,12 L12,21.8 M2.2,12 L12,12 M9,9 L12,12 L15,9 M9,15 L12,12 L15,15">
+                    <GeometryDrawing.Pen><Pen Brush="#FF6A9D79" Thickness="0.45" StartLineCap="Round" EndLineCap="Round" /></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#FFFFFFFF" Geometry="M12,9.3 L14.7,12 L12,14.7 L9.3,12 Z" />
+                <GeometryDrawing Geometry="M6.2,6.8 C3.5,11.8 5.2,18 12,21.3 M17.8,6.8 C20.5,11.8 18.8,18 12,21.3">
+                    <GeometryDrawing.Pen><Pen Brush="#FF82D99C" Thickness="0.75" StartLineCap="Round" EndLineCap="Round" /></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#FF82D99C" Geometry="M6,9.2 C4.3,9.3 3.2,8.2 3.2,6.5 C4.9,6.6 5.9,7.5 6,9.2 Z M5,12.3 C3.2,12.6 2,11.6 1.7,9.9 C3.4,9.7 4.6,10.6 5,12.3 Z M5.4,15.5 C3.8,16.3 2.4,15.7 1.4,14.3 C2.8,13.4 4.4,13.7 5.4,15.5 Z M7.1,18.3 C5.8,19.5 4.2,19.3 2.9,18.3 C3.9,17 5.5,16.8 7.1,18.3 Z M9.8,20.4 C8.9,21.8 7.3,22.2 5.8,21.5 C6.4,20 7.9,19.4 9.8,20.4 Z M18,9.2 C19.7,9.3 20.8,8.2 20.8,6.5 C19.1,6.6 18.1,7.5 18,9.2 Z M19,12.3 C20.8,12.6 22,11.6 22.3,9.9 C20.6,9.7 19.4,10.6 19,12.3 Z M18.6,15.5 C20.2,16.3 21.6,15.7 22.6,14.3 C21.2,13.4 19.6,13.7 18.6,15.5 Z M16.9,18.3 C18.2,19.5 19.8,19.3 21.1,18.3 C20.1,17 18.5,16.8 16.9,18.3 Z M14.2,20.4 C15.1,21.8 16.7,22.2 18.2,21.5 C17.6,20 16.1,19.4 14.2,20.4 Z M12,20 C10.6,20.2 9.7,21.1 9.9,22.3 C11.2,22.3 12,21.5 12,20 Z M12,20 C13.4,20.2 14.3,21.1 14.1,22.3 C12.8,22.3 12,21.5 12,20 Z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
     <Geometry x:Key="AchRareDiamondGeometry">M64,12L116,64 64,116 12,64z</Geometry>
     <Geometry x:Key="AchUncommonHexGeometry">M64,12L110,38 110,90 64,116 18,90 18,38z</Geometry>
     <Geometry x:Key="AchCommonDotGeometry">M64,22 A42,42 0 1,0 64,106 A42,42 0 1,0 64,22 Z</Geometry>

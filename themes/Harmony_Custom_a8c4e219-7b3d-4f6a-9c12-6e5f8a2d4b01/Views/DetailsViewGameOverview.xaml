@@ -909,7 +909,7 @@
                                                                         </Border>
 
                                                                         <!-- Xbox / Non-Steam, Non-Epic Mythic Badge -->
-                                                                        <Border Background="#2E86C8FF" BorderBrush="#8886C8FF" BorderThickness="1" CornerRadius="4"
+                                                                        <Border Background="#2E1B7A44" BorderBrush="#8867C89A" BorderThickness="1" CornerRadius="4"
                                                                                 Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{DynamicResource LOCPlayniteToolkit_Theme_MythicTip}">
                                                                             <Border.Style>
                                                                                 <Style TargetType="Border">
@@ -928,8 +928,8 @@
                                                                                 </Style>
                                                                             </Border.Style>
                                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                                                <Path Width="11" Height="11" Stretch="Uniform" Fill="#FF86C8FF" Data="{DynamicResource AchMythicStarGeometry}" Margin="0,0,3,0" VerticalAlignment="Center" />
-                                                                                <TextBlock Text="{DynamicResource LOCPlayniteToolkit_Theme_MythicBadge}" Foreground="#FFC8E6FF" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                                <Image Source="{DynamicResource AchXboxMythicOfficialIcon}" Width="16" Height="16" Margin="0,0,3.5,0" VerticalAlignment="Center" />
+                                                                                <TextBlock Text="{DynamicResource LOCPlayniteToolkit_Theme_MythicBadge}" Foreground="#FFD8F3E1" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                                             </StackPanel>
                                                                         </Border>
 
