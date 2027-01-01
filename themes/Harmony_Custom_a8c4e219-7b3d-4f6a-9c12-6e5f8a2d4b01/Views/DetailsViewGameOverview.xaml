@@ -690,7 +690,7 @@
                                                                                 Visibility="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.HasTrophyTypes, FallbackValue=Collapsed, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                                         <!-- Optional highlighted PSN Platinum badge (hidden by default) -->
                                                                         <Border Background="#2E5B9CCB" BorderBrush="#8899B8D8" BorderThickness="1" CornerRadius="4"
-                                                                                Padding="5,1" Margin="0,0,9,0" VerticalAlignment="Center" ToolTip="{DynamicResource LOCPlayAch_Trophy_Platinum}"
+                                                                                Padding="5,1" Margin="0,0,9,0" VerticalAlignment="Center" ToolTip="{DynamicResource LOCPlayniteToolkit_Theme_PlatinumBadge}"
                                                                                 Tag="{DynamicResource HighlightPlayStationPlatinum}">
                                                                             <Border.Style>
                                                                                 <Style TargetType="Border">
@@ -711,12 +711,12 @@
                                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                                                 <Image Source="{DynamicResource Ps5TrophyPlatinumImage}" Style="{DynamicResource Ps5TrophyImageStyle}" />
                                                                                 <Image Source="{DynamicResource Ps4TrophyPlatinumImage}" Style="{DynamicResource Ps4TrophyImageStyle}" />
-                                                                                <TextBlock Text="{DynamicResource LOCPlayAch_Trophy_Platinum}" Foreground="#FFDCE8FF" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                                <TextBlock Text="{DynamicResource LOCPlayniteToolkit_Theme_PlatinumBadge}" Foreground="#FFDCE8FF" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                                             </StackPanel>
                                                                         </Border>
 
                                                                         <!-- PSN Platinum count (hidden when the highlighted badge is enabled) -->
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="{DynamicResource LOCPlayAch_Trophy_Platinum}"
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="{DynamicResource LOCPlayniteToolkit_Theme_PlatinumBadge}"
                                                                                     Tag="{DynamicResource HighlightPlayStationPlatinum}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
