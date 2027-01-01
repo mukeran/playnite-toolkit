@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steami täiuslik mäng (100% saavutustest)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Müütiline</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Kõik saavutused täidetud (Müütiline)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Plaatina</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Gamesi plaatinasaavutus (100% saavutustest)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">SKU metaandmed kinnitasid demo ({0})</sys:String>

@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam Perfect Game (100% Achievements)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mythic</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">All Achievements Completed (Mythic)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platinum</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games Platinum Achievement (100% Achievements)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">SKU metadata confirmed demo ({0})</sys:String>

@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam savršena igra (100% postignuća)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mitski</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Sva postignuća dovršena (Mitski)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platina</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games platinasto postignuće (100% postignuća)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">SKU metapodaci potvrdili su demo verziju ({0})</sys:String>

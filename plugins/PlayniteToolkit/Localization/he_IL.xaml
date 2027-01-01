@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">משחק מושלם ב-Steam (100% הישגים)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">מיתולוגי</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">כל ההישגים הושלמו (מיתולוגי)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">פלטינה</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">הישג פלטינה ב-Epic Games (100% מההישגים)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">מטא-נתוני SKU אישרו הדגמה ({0})</sys:String>

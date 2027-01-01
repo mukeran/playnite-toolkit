@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam idealus žaidimas (100 % pasiekimų)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mitinis</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Visi pasiekimai atrakinti (Mitinis)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platina</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games platininis pasiekimas (100 % pasiekimų)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">SKU metaduomenys patvirtino demo versiją ({0})</sys:String>

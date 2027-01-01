@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Идеальная игра Steam (100% достижений)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Мифическая</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Получены все достижения (Мифическая)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Платина</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Платиновое достижение Epic Games (100% достижений)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">Метаданные SKU подтвердили демо ({0})</sys:String>

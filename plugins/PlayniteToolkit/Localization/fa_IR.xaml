@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">بازی کامل Steam (100% دستاوردها)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">افسانه‌ای</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">همه دستاوردها تکمیل شدند (افسانه‌ای)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">پلاتین</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">دستاورد پلاتین Epic Games (۱۰۰٪ دستاوردها)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">فراداده SKU دمو بودن را تأیید کرد ({0})</sys:String>

@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">لعبة Steam مثالية (100% إنجازات)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">أسطوري</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">اكتملت جميع الإنجازات (أسطوري)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">بلاتيني</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">إنجاز بلاتيني في Epic Games (إكمال 100% من الإنجازات)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">أكدت البيانات الوصفية لـ SKU أنها نسخة تجريبية ({0})</sys:String>

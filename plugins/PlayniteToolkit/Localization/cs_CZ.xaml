@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Perfektní hra na Steamu (100 % achievementů)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mýtická</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Všechny achievementy splněny (Mýtická)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platina</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Platinový úspěch v Epic Games (100 % úspěchů)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">Metadata SKU potvrdila demo ({0})</sys:String>

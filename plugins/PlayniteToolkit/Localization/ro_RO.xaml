@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Joc perfect Steam (100% realizări)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mitic</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Toate realizările finalizate (Mitic)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platină</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Realizare de platină Epic Games (100% dintre realizări)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">Metadatele SKU au confirmat demo ({0})</sys:String>

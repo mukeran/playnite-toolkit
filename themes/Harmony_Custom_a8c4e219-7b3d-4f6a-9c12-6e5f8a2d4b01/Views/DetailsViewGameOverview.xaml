@@ -882,7 +882,33 @@
                                                                             </StackPanel>
                                                                         </Border>
 
-                                                                        <!-- Xbox / Non-Steam Mythic Badge -->
+                                                                        <!-- Epic 100% Flame + Trophy Platinum Badge -->
+                                                                        <Border Background="#2E6B8AFF" BorderBrush="#9999B8FF" BorderThickness="1" CornerRadius="4"
+                                                                                Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{DynamicResource LOCPlayniteToolkit_Theme_EpicPlatinumTip}">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    <Style.Triggers>
+                                                                                        <MultiDataTrigger>
+                                                                                            <MultiDataTrigger.Conditions>
+                                                                                                <Condition Binding="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.IsCompleted, FallbackValue=False}" Value="True" />
+                                                                                                <Condition Binding="{Binding Game.Source.Name, FallbackValue='', TargetNullValue=''}" Value="Epic" />
+                                                                                            </MultiDataTrigger.Conditions>
+                                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                                        </MultiDataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                                <Grid Width="13" Height="14" Margin="0,0,3.5,0" VerticalAlignment="Center">
+                                                                                    <Path Stretch="Uniform" Fill="{DynamicResource AchEpicPlatinumFlameBrush}" Data="{DynamicResource AchEpicPlatinumFlameGeometry}" />
+                                                                                    <Path Width="7.0" Height="7.0" Stretch="Uniform" Fill="#FFF2F6FF" Data="{DynamicResource AchTrophyCupGeometry}" Margin="0,3.6,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                                </Grid>
+                                                                                <TextBlock Text="{DynamicResource LOCPlayniteToolkit_Theme_EpicPlatinumBadge}" Foreground="#FFDCE8FF" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                            </StackPanel>
+                                                                        </Border>
+
+                                                                        <!-- Xbox / Non-Steam, Non-Epic Mythic Badge -->
                                                                         <Border Background="#2E86C8FF" BorderBrush="#8886C8FF" BorderThickness="1" CornerRadius="4"
                                                                                 Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{DynamicResource LOCPlayniteToolkit_Theme_MythicTip}">
                                                                             <Border.Style>
@@ -893,6 +919,9 @@
                                                                                             <Setter Property="Visibility" Value="Visible" />
                                                                                         </DataTrigger>
                                                                                         <DataTrigger Binding="{Binding Game.Source.Name, FallbackValue='', TargetNullValue=''}" Value="Steam">
+                                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding Game.Source.Name, FallbackValue='', TargetNullValue=''}" Value="Epic">
                                                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                                                         </DataTrigger>
                                                                                     </Style.Triggers>

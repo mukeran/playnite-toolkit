@@ -598,6 +598,8 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Gra idealna Steam (100% osiągnięć)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mityczna</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Wszystkie osiągnięcia zdobyte (Mityczna)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platyna</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Platynowe osiągnięcie Epic Games (100% osiągnięć)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
     <sys:String x:Key="LOCPlayniteToolkit_CopyDiff_SkuDemoReason">Metadane SKU potwierdziły demo ({0})</sys:String>
