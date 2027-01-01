@@ -180,10 +180,13 @@ namespace PlayniteToolkit.Tests
 
                     Loc.Initialize(pluginRoot, "zh_CN");
                     Assert.Equal("跨平台合并管理", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));
-                    Assert.Equal("神话成就", Loc.Get("LOCPlayniteToolkit_Theme_MythicBadge", "Mythic"));
+                    Assert.Equal("神话", Loc.Get("LOCPlayniteToolkit_Theme_MythicBadge", "Mythic"));
+                    Assert.Equal("白金", Loc.Get("LOCPlayniteToolkit_Theme_EpicPlatinumBadge", "Platinum"));
 
                     Loc.Initialize(pluginRoot, "zh_TW");
                     Assert.NotEqual("Cross-Platform Merge", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));
+                    Assert.Equal("神話", Loc.Get("LOCPlayniteToolkit_Theme_MythicBadge", "Mythic"));
+                    Assert.Equal("白金", Loc.Get("LOCPlayniteToolkit_Theme_EpicPlatinumBadge", "Platinum"));
 
                     Loc.Initialize(pluginRoot, "ja_JP");
                     Assert.NotEqual("Cross-Platform Merge", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));

@@ -596,9 +596,9 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_AchProgressTip">成就完成度</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGame">完美游戏</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam 完美游戏 (100% 全成就)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">神话成就</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">神话</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">全成就达成（神话成就）</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">白金成就</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">白金</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games 白金成就（100% 全成就）</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
