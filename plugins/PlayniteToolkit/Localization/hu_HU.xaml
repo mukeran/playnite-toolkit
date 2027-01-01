@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam tökéletes játék (100% teljesítmény)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mitikus</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Minden teljesítmény feloldva (Mitikus)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platina</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Platina</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games platina teljesítmény (100% teljesítmény)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

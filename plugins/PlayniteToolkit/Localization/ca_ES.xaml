@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Joc perfecte de Steam (100% dels assoliments)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mític</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Tots els assoliments completats (Mític)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platí</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Platí</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Assoliment de platí d'Epic Games (100% dels assoliments)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

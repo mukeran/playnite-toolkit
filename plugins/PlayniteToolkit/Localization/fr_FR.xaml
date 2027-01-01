@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Jeu parfait Steam (100 % des succès)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mythique</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Tous les succès complétés (Mythique)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platine</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Platine</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Succès Platine Epic Games (100 % des succès)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Game Sempurna Steam (100% Pencapaian)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mitik</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Semua Pencapaian Selesai (Mitik)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platinum</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Platinum</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Pencapaian Platinum Epic Games (100% pencapaian)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

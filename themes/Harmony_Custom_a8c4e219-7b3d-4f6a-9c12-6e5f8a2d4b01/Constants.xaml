@@ -297,7 +297,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Geometry x:Key="AchSteamRibbonGeometry">F0 M12,2 A6.5,6.5 0 1,0 12,15 A6.5,6.5 0 1,0 12,2 Z M12,5.3 A3.2,3.2 0 1,0 12,11.7 A3.2,3.2 0 1,0 12,5.3 Z M7.2,14.2 L5.2,22.5 L9.2,20.2 L11.4,22.5 L11.4,15.6 Z M16.8,14.2 L18.8,22.5 L14.8,20.2 L12.6,22.5 L12.6,15.6 Z</Geometry>
+    <BitmapImage x:Key="SteamCompletedImage" UriSource="{ThemeFile 'Images/Trophies/steam_completed.png'}" CacheOption="OnLoad" RenderOptions.BitmapScalingMode="HighQuality" popt:Freeze="True" />
     <Geometry x:Key="AchEpicPlatinumFlameGeometry">M12,1 C14.5,4.2 16.5,5.8 16.8,8.5 C17.9,7.6 18.8,6.2 19,4.8 C21.2,7.8 22,11 21.5,14.2 C20.8,18.5 17.2,22 12,22 C6.8,22 3.2,18.5 2.5,14.2 C2,11 3.1,7.8 5.2,5.3 C5.3,6.8 6,8 7.1,8.8 C6.8,6 8.8,3.6 12,1 Z</Geometry>
     <LinearGradientBrush x:Key="AchEpicPlatinumFlameBrush" StartPoint="0.5,0" EndPoint="0.5,1" popt:Freeze="True">
         <GradientStop Offset="0.0" Color="#FF9AE8FF" />

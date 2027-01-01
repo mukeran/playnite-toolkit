@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Jogo perfeito do Steam (100% das conquistas)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mítico</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Todas as conquistas concluídas (Mítico)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platina</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Platina</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Conquista de platina da Epic Games (100% das conquistas)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

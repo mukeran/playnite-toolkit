@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam परफेक्ट गेम (100% अचिव्हमेंट्स)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">मिथिक</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">सर्व अचिव्हमेंट्स पूर्ण (मिथिक)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">प्लॅटिनम</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">प्लॅटिनम</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games प्लॅटिनम यश (100% यशे पूर्ण)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

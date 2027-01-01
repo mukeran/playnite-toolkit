@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam パーフェクトゲーム（実績 100%）</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">ミシック</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">全実績達成（ミシック）</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">プラチナ</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">プラチナ</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games プラチナ実績（実績100%達成）</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

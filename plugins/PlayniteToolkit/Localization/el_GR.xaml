@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Τέλειο παιχνίδι Steam (100% επιτεύγματα)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Μυθικό</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Όλα τα επιτεύγματα ολοκληρώθηκαν (Μυθικό)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Πλατίνα</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Πλατίνα</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Πλατινένιο επίτευγμα Epic Games (100% των επιτευγμάτων)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

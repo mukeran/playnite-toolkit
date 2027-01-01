@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam савршена игра (100% достигнућа)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Митски</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Сва достигнућа завршена (Митски)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Платина</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Платина</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Платинасто достигнуће у Epic Games (100% достигнућа)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

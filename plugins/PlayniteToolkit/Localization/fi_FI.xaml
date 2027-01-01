@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam-täydellinen peli (100% saavutuksista)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Myyttinen</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Kaikki saavutukset suoritettu (Myyttinen)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platina</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Platina</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games -platinasaavutus (100 % saavutuksista)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

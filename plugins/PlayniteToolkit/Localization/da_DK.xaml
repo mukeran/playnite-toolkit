@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam perfekt spil (100% præstationer)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mytisk</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Alle præstationer fuldført (Mytisk)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platin</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Platin</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games-platinpræstation (100 % af præstationerne)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

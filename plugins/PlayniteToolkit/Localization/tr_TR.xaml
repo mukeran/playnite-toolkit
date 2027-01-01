@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam Mükemmel Oyun (%100 Başarım)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Efsanevi</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Tüm Başarımlar Tamamlandı (Efsanevi)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platin</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Platin</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games Platin başarımı (%100 başarım)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

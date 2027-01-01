@@ -181,12 +181,14 @@ namespace PlayniteToolkit.Tests
                     Loc.Initialize(pluginRoot, "zh_CN");
                     Assert.Equal("跨平台合并管理", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));
                     Assert.Equal("神话", Loc.Get("LOCPlayniteToolkit_Theme_MythicBadge", "Mythic"));
-                    Assert.Equal("白金", Loc.Get("LOCPlayniteToolkit_Theme_EpicPlatinumBadge", "Platinum"));
+                    Assert.Equal("白金", Loc.Get("LOCPlayniteToolkit_Theme_PlatinumBadge", "Platinum"));
+                    Assert.Equal("完成", Loc.Get("LOCPlayniteToolkit_Theme_PerfectGame", "Completed"));
 
                     Loc.Initialize(pluginRoot, "zh_TW");
                     Assert.NotEqual("Cross-Platform Merge", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));
                     Assert.Equal("神話", Loc.Get("LOCPlayniteToolkit_Theme_MythicBadge", "Mythic"));
-                    Assert.Equal("白金", Loc.Get("LOCPlayniteToolkit_Theme_EpicPlatinumBadge", "Platinum"));
+                    Assert.Equal("白金", Loc.Get("LOCPlayniteToolkit_Theme_PlatinumBadge", "Platinum"));
+                    Assert.Equal("完成", Loc.Get("LOCPlayniteToolkit_Theme_PerfectGame", "Completed"));
 
                     Loc.Initialize(pluginRoot, "ja_JP");
                     Assert.NotEqual("Cross-Platform Merge", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Cross-Platform Merge"));
@@ -194,6 +196,7 @@ namespace PlayniteToolkit.Tests
                     Loc.Initialize(pluginRoot, "en_US");
                     Assert.Equal("Cross-Platform Merge", Loc.Get("LOCPlayniteToolkit_Sidebar_MergeTitle", "Fallback"));
                     Assert.Equal("Mythic", Loc.Get("LOCPlayniteToolkit_Theme_MythicBadge", "Fallback"));
+                    Assert.Equal("Completed", Loc.Get("LOCPlayniteToolkit_Theme_PerfectGame", "Fallback"));
                 }
                 finally
                 {

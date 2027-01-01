@@ -598,7 +598,7 @@
     <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Trò chơi hoàn hảo trên Steam (100% thành tựu)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Thần thoại</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">Hoàn thành tất cả thành tựu (Thần thoại)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Bạch kim</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Bạch kim</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Thành tựu Bạch kim Epic Games (100% thành tựu)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->

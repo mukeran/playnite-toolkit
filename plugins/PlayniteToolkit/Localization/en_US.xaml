@@ -594,11 +594,11 @@
 
     <!-- Theme Achievement Badges & Tooltips (Harmony Enhanced) -->
     <sys:String x:Key="LOCPlayniteToolkit_Theme_AchProgressTip">Achievement Progress</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGame">Perfect Game</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam Perfect Game (100% Achievements)</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGame">Completed</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PerfectGameTip">Steam Completed Game (100% Achievements)</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicBadge">Mythic</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_MythicTip">All Achievements Completed (Mythic)</sys:String>
-    <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumBadge">Platinum</sys:String>
+    <sys:String x:Key="LOCPlayniteToolkit_Theme_PlatinumBadge">Platinum</sys:String>
     <sys:String x:Key="LOCPlayniteToolkit_Theme_EpicPlatinumTip">Epic Games Platinum Achievement (100% Achievements)</sys:String>
 
     <!-- Copy Diff, PS Plus, Demo & Patchers -->
