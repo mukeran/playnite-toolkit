@@ -1095,7 +1095,7 @@ namespace PlayniteToolkit
                     ignored,
                     threshold);
 
-                int mergedCount = 0;
+                var requests = new List<MergeGroupRequest>();
                 for (int i = 0; i < candidates.Count; i++)
                 {
                     MergeCandidateGroup cand = candidates[i];
@@ -1103,12 +1103,23 @@ namespace PlayniteToolkit
 
                     var ids = new List<Guid>(cand.Games.Count);
                     for (int k = 0; k < cand.Games.Count; k++) ids.Add(cand.Games[k].Id);
+                    requests.Add(new MergeGroupRequest(cand.ProposedName, ids));
+                }
 
-                    string err;
-                    if (_dhBridge.MergeGames(cand.ProposedName, ids, out err))
+                if (requests.Count == 0)
+                {
+                    return 0;
+                }
+
+                int mergedCount;
+                string err;
+                if (!_dhBridge.MergeGameGroups(requests, out mergedCount, out err))
+                {
+                    if (!string.IsNullOrEmpty(err))
                     {
-                        mergedCount++;
+                        Logger.Warn("[PlayniteToolkit] High-confidence auto-merge failed: " + err);
                     }
+                    return 0;
                 }
                 return mergedCount;
             }

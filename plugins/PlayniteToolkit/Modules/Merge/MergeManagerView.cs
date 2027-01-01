@@ -1061,27 +1061,29 @@ namespace PlayniteToolkit
         {
             if (_plugin == null || _plugin.DhBridge == null || !_plugin.DhBridge.IsAvailable) return;
             int autoThreshold = _plugin.MergeState != null ? _plugin.MergeState.AutoMergeThreshold : 95;
-            int mergedGroups = 0;
-            string lastErr = null;
+            var requests = new List<MergeGroupRequest>();
+            var allIds = new List<Guid>();
 
             for (int i = 0; i < _cachedRawCandidates.Count; i++)
             {
                 MergeCandidateGroup cand = _cachedRawCandidates[i];
                 if (cand.BestScore < autoThreshold || cand.Games.Count < 2) continue;
                 var ids = new List<Guid>(cand.Games.Count);
-                for (int k = 0; k < cand.Games.Count; k++) ids.Add(cand.Games[k].Id);
-
-                string err;
-                if (_plugin.DhBridge.MergeGames(cand.ProposedName, ids, out err))
+                for (int k = 0; k < cand.Games.Count; k++)
                 {
-                    if (_plugin.MergeState != null) _plugin.MergeState.UndismissGames(ids);
-                    mergedGroups++;
+                    ids.Add(cand.Games[k].Id);
+                    allIds.Add(cand.Games[k].Id);
                 }
-                else lastErr = err;
+                requests.Add(new MergeGroupRequest(cand.ProposedName, ids));
             }
 
-            if (mergedGroups > 0)
+            if (requests.Count == 0) return;
+
+            int mergedGroups;
+            string lastErr;
+            if (_plugin.DhBridge.MergeGameGroups(requests, out mergedGroups, out lastErr) && mergedGroups > 0)
             {
+                if (_plugin.MergeState != null) _plugin.MergeState.UndismissGames(allIds);
                 SetStatus(Loc.Format("LOCPlayniteToolkit_Merge_StatusMergedHigh", "Merged {0} high-confidence group(s).", mergedGroups));
                 ScheduleRefreshOnUiThread();
             }

@@ -9,6 +9,23 @@ using Playnite.SDK.Plugins;
 
 namespace PlayniteToolkit
 {
+    public class MergeGroupRequest
+    {
+        public string GroupName { get; set; }
+        public IList<Guid> GameIds { get; set; }
+
+        public MergeGroupRequest()
+        {
+            GameIds = new List<Guid>();
+        }
+
+        public MergeGroupRequest(string groupName, IList<Guid> gameIds)
+        {
+            GroupName = groupName;
+            GameIds = gameIds ?? new List<Guid>();
+        }
+    }
+
     public class MergedGroupSnapshot
     {
         public string GroupKey { get; set; }
@@ -273,8 +290,20 @@ namespace PlayniteToolkit
 
         public bool MergeGames(string groupName, IList<Guid> requestedGameIds, out string errorMessage)
         {
+            int mergedCount;
+            return MergeGameGroups(new List<MergeGroupRequest> { new MergeGroupRequest(groupName, requestedGameIds) }, out mergedCount, out errorMessage);
+        }
+
+        /// <summary>
+        /// Applies multiple merge requests in a single copy-on-write batch and triggers
+        /// DuplicateHider's async re-index exactly once to avoid concurrent List&lt;CustomGroup&gt;
+        /// modification inside DuplicateHider.GetFilteredName().
+        /// </summary>
+        public bool MergeGameGroups(IList<MergeGroupRequest> requests, out int mergedCount, out string errorMessage)
+        {
+            mergedCount = 0;
             errorMessage = null;
-            if (requestedGameIds == null || requestedGameIds.Count < 2)
+            if (requests == null || requests.Count == 0)
             {
                 errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNeedTwo", "At least 2 games are required to merge.");
                 return false;
@@ -288,6 +317,7 @@ namespace PlayniteToolkit
             }
 
             bool ok = false;
+            int localMergedCount = 0;
             string err = null;
             RunOnUiThread(delegate
             {
@@ -300,79 +330,6 @@ namespace PlayniteToolkit
                         return;
                     }
 
-                    // Expand with existing active group siblings so merging Xbox into PS5 keeps PS4 too
-                    List<MergedGroupSnapshot> activeGroups = GetActiveGroups();
-                    Dictionary<Guid, MergedGroupSnapshot> activeMap = BuildGameToGroupMap(activeGroups);
-
-                    var mergedIds = new List<Guid>();
-                    var idSet = new HashSet<Guid>();
-                    for (int i = 0; i < requestedGameIds.Count; i++)
-                    {
-                        Guid gid = requestedGameIds[i];
-                        if (idSet.Add(gid))
-                        {
-                            mergedIds.Add(gid);
-                        }
-                        MergedGroupSnapshot existingGroup;
-                        if (activeMap.TryGetValue(gid, out existingGroup) && existingGroup != null)
-                        {
-                            for (int k = 0; k < existingGroup.GameIds.Count; k++)
-                            {
-                                if (idSet.Add(existingGroup.GameIds[k]))
-                                {
-                                    mergedIds.Add(existingGroup.GameIds[k]);
-                                }
-                            }
-                        }
-                    }
-
-                    if (mergedIds.Count < 2)
-                    {
-                        err = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoValidTwo", "Fewer than 2 valid games selected.");
-                        return;
-                    }
-
-                    // 1. Remove merged game IDs from IgnoredGames (in case previously unmerged)
-                    RemoveFromIgnoredGames(settings, idSet);
-
-                    // 2. Consolidate overlapping CustomGroups
-                    Type settingsType = settings.GetType();
-                    PropertyInfo cgProp = settingsType.GetProperty("CustomGroups", BindingFlags.Public | BindingFlags.Instance);
-                    IList cgList = cgProp != null ? cgProp.GetValue(settings, null) as IList : null;
-                    if (cgList == null)
-                    {
-                        err = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoCustomGroups", "DuplicateHider CustomGroups list is unavailable.");
-                        return;
-                    }
-
-                    for (int i = cgList.Count - 1; i >= 0; i--)
-                    {
-                        object existingCg = cgList[i];
-                        if (existingCg == null) continue;
-                        CustomGroupInfo info = ReadCustomGroupInfo(existingCg);
-                        bool overlaps = false;
-                        for (int k = 0; k < info.Games.Count; k++)
-                        {
-                            if (idSet.Contains(info.Games[k]))
-                            {
-                                overlaps = true;
-                                break;
-                            }
-                        }
-                        if (overlaps)
-                        {
-                            for (int k = 0; k < info.Games.Count; k++)
-                            {
-                                if (idSet.Add(info.Games[k]))
-                                {
-                                    mergedIds.Add(info.Games[k]);
-                                }
-                            }
-                            cgList.RemoveAt(i);
-                        }
-                    }
-
-                    // 3. Create new DuplicateHider.Data.CustomGroup instance
                     Type cgType = dh.GetType().Assembly.GetType("DuplicateHider.Data.CustomGroup");
                     if (cgType == null)
                     {
@@ -380,41 +337,166 @@ namespace PlayniteToolkit
                         return;
                     }
 
-                    object newCg = Activator.CreateInstance(cgType);
-                    SetProp(newCg, "Id", Guid.NewGuid());
-                    string finalName = !string.IsNullOrWhiteSpace(groupName) ? groupName.Trim() : ResolveFallbackGroupTitle(mergedIds);
-                    SetProp(newCg, "Name", finalName);
-                    SetProp(newCg, "ScoreByOrder", false);
+                    // Expand with existing active group siblings so merging Xbox into PS5 keeps PS4 too
+                    List<MergedGroupSnapshot> activeGroups = GetActiveGroups();
+                    Dictionary<Guid, MergedGroupSnapshot> activeMap = BuildGameToGroupMap(activeGroups);
 
-                    IList newGamesList = GetProp(newCg, "Games") as IList;
-                    if (newGamesList != null)
+                    string batchErr;
+                    if (!ApplyBatchMergeCopyOnWrite(settings, cgType, activeMap, requests, ResolveFallbackGroupTitle, out localMergedCount, out batchErr))
                     {
-                        newGamesList.Clear();
-                        for (int i = 0; i < mergedIds.Count; i++)
-                        {
-                            newGamesList.Add(mergedIds[i]);
-                        }
-                    }
-                    else
-                    {
-                        SetProp(newCg, "Games", new List<Guid>(mergedIds));
+                        err = batchErr;
+                        return;
                     }
 
-                    cgList.Add(newCg);
-
-                    // 4. Persist & trigger live DuplicateHider re-index + UI refresh
+                    // Persist & trigger live DuplicateHider re-index + UI refresh EXACTLY ONCE for the whole batch
                     SaveAndRefreshDuplicateHider(dh, settings);
                     ok = true;
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error(ex, "MultilingualNames: DuplicateHiderBridge.MergeGames failed");
+                    Logger.Error(ex, "MultilingualNames: DuplicateHiderBridge.MergeGameGroups failed");
                     err = ex.Message;
                 }
             });
 
+            mergedCount = localMergedCount;
             errorMessage = err;
             return ok;
+        }
+
+        public static bool ApplyBatchMergeCopyOnWrite(
+            object settings,
+            Type cgType,
+            Dictionary<Guid, MergedGroupSnapshot> activeMap,
+            IList<MergeGroupRequest> requests,
+            Func<IList<Guid>, string> fallbackTitleResolver,
+            out int mergedCount,
+            out string errorMessage)
+        {
+            mergedCount = 0;
+            errorMessage = null;
+
+            if (settings == null)
+            {
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoSettings", "Unable to read DuplicateHider settings.");
+                return false;
+            }
+            if (cgType == null)
+            {
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoType", "DuplicateHider.Data.CustomGroup type not found.");
+                return false;
+            }
+            if (requests == null || requests.Count == 0)
+            {
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNeedTwo", "At least 2 games are required to merge.");
+                return false;
+            }
+
+            PropertyInfo cgProp;
+            List<object> workingGroups = SnapshotCustomGroups(settings, out cgProp);
+            if (workingGroups == null)
+            {
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoCustomGroups", "DuplicateHider CustomGroups list is unavailable.");
+                return false;
+            }
+
+            var allMergedIds = new HashSet<Guid>();
+            var createdObjects = new HashSet<object>();
+            int appliedRequests = 0;
+
+            for (int r = 0; r < requests.Count; r++)
+            {
+                MergeGroupRequest req = requests[r];
+                if (req == null || req.GameIds == null || req.GameIds.Count < 2)
+                {
+                    continue;
+                }
+
+                var mergedIds = new List<Guid>();
+                var idSet = new HashSet<Guid>();
+                for (int i = 0; i < req.GameIds.Count; i++)
+                {
+                    Guid gid = req.GameIds[i];
+                    if (idSet.Add(gid))
+                    {
+                        mergedIds.Add(gid);
+                    }
+                    MergedGroupSnapshot existingGroup;
+                    if (activeMap != null && activeMap.TryGetValue(gid, out existingGroup) && existingGroup != null)
+                    {
+                        for (int k = 0; k < existingGroup.GameIds.Count; k++)
+                        {
+                            if (idSet.Add(existingGroup.GameIds[k]))
+                            {
+                                mergedIds.Add(existingGroup.GameIds[k]);
+                            }
+                        }
+                    }
+                }
+
+                if (mergedIds.Count < 2)
+                {
+                    continue;
+                }
+
+                // Consolidate overlapping entries inside the copy-on-write snapshot (never mutates old List<CustomGroup>)
+                for (int i = workingGroups.Count - 1; i >= 0; i--)
+                {
+                    object existingCg = workingGroups[i];
+                    if (existingCg == null) continue;
+                    CustomGroupInfo info = ReadCustomGroupInfo(existingCg);
+                    bool overlaps = false;
+                    for (int k = 0; k < info.Games.Count; k++)
+                    {
+                        if (idSet.Contains(info.Games[k]))
+                        {
+                            overlaps = true;
+                            break;
+                        }
+                    }
+                    if (overlaps)
+                    {
+                        for (int k = 0; k < info.Games.Count; k++)
+                        {
+                            if (idSet.Add(info.Games[k]))
+                            {
+                                mergedIds.Add(info.Games[k]);
+                            }
+                        }
+                        createdObjects.Remove(existingCg);
+                        workingGroups.RemoveAt(i);
+                    }
+                }
+
+                string finalName = !string.IsNullOrWhiteSpace(req.GroupName)
+                    ? req.GroupName.Trim()
+                    : (fallbackTitleResolver != null ? fallbackTitleResolver(mergedIds) : "Merged Group");
+
+                object newCg = CreateCustomGroup(cgType, Guid.NewGuid(), finalName, false, mergedIds);
+                workingGroups.Add(newCg);
+                createdObjects.Add(newCg);
+                appliedRequests++;
+
+                for (int i = 0; i < mergedIds.Count; i++)
+                {
+                    allMergedIds.Add(mergedIds[i]);
+                }
+            }
+
+            if (appliedRequests == 0)
+            {
+                errorMessage = Loc.Get("LOCPlayniteToolkit_Merge_BridgeNoValidTwo", "Fewer than 2 valid games selected.");
+                return false;
+            }
+
+            // 1. Copy-on-write removal from IgnoredGames (in case previously unmerged)
+            UpdateIgnoredGamesCopyOnWrite(settings, allMergedIds, null);
+
+            // 2. Atomically swap CustomGroups list reference so concurrent DuplicateHider enumerators never throw
+            ReplaceCustomGroups(settings, cgProp, cgType, workingGroups);
+
+            mergedCount = createdObjects.Count;
+            return true;
         }
 
         public bool UnmergeGroup(IList<Guid> groupGameIds, out string errorMessage)
@@ -448,15 +530,16 @@ namespace PlayniteToolkit
 
                     var targetSet = new HashSet<Guid>(groupGameIds);
 
-                    // 1. Remove any CustomGroups covering these games
-                    RemoveGamesFromCustomGroups(settings, targetSet, true);
+                    // 1. Copy-on-write removal of any CustomGroups covering these games
+                    Type cgType = dh.GetType().Assembly.GetType("DuplicateHider.Data.CustomGroup");
+                    RemoveGamesFromCustomGroupsCopyOnWrite(settings, cgType, targetSet, true);
 
                     // 2. Check if any pair in this group still has identical auto-normalized names
                     //    (if so, add them to IgnoredGames so DuplicateHider won't immediately re-merge them!)
                     HashSet<Guid> wouldStillAutoMerge = FindGamesThatStillAutoMerge(dh, groupGameIds);
                     if (wouldStillAutoMerge.Count > 0)
                     {
-                        AddToIgnoredGames(settings, wouldStillAutoMerge);
+                        UpdateIgnoredGamesCopyOnWrite(settings, null, wouldStillAutoMerge);
                     }
 
                     // 3. Persist & trigger live DuplicateHider refresh (automatically unhides & removes [DH] Hidden!)
@@ -498,13 +581,14 @@ namespace PlayniteToolkit
                     }
 
                     var singleSet = new HashSet<Guid> { gameId };
-                    RemoveGamesFromCustomGroups(settings, singleSet, false);
+                    Type cgType = dh.GetType().Assembly.GetType("DuplicateHider.Data.CustomGroup");
+                    RemoveGamesFromCustomGroupsCopyOnWrite(settings, cgType, singleSet, false);
 
                     // If this game still collides by auto-name with any remaining game in the group, add only this game to IgnoredGames
                     HashSet<Guid> wouldCollide = FindGamesThatStillAutoMerge(dh, allGroupGameIds);
                     if (wouldCollide.Contains(gameId))
                     {
-                        AddToIgnoredGames(settings, singleSet);
+                        UpdateIgnoredGamesCopyOnWrite(settings, null, singleSet);
                     }
 
                     SaveAndRefreshDuplicateHider(dh, settings);
@@ -544,7 +628,7 @@ namespace PlayniteToolkit
                         return;
                     }
 
-                    RemoveFromIgnoredGames(settings, new HashSet<Guid> { gameId });
+                    UpdateIgnoredGamesCopyOnWrite(settings, new HashSet<Guid> { gameId }, null);
                     SaveAndRefreshDuplicateHider(dh, settings);
                     ok = true;
                 }
@@ -634,67 +718,215 @@ namespace PlayniteToolkit
             return result;
         }
 
-        private static void RemoveGamesFromCustomGroups(object settings, HashSet<Guid> gameIds, bool disbandEntireMatchingGroup)
+        public static bool RemoveGamesFromCustomGroupsCopyOnWrite(object settings, Type cgType, HashSet<Guid> gameIds, bool disbandEntireMatchingGroup)
         {
-            PropertyInfo cgProp = settings.GetType().GetProperty("CustomGroups", BindingFlags.Public | BindingFlags.Instance);
-            IList cgList = cgProp != null ? cgProp.GetValue(settings, null) as IList : null;
-            if (cgList == null) return;
-
-            for (int i = cgList.Count - 1; i >= 0; i--)
+            PropertyInfo cgProp;
+            List<object> workingGroups = SnapshotCustomGroups(settings, out cgProp);
+            if (workingGroups == null || gameIds == null || gameIds.Count == 0)
             {
-                object cg = cgList[i];
-                if (cg == null) continue;
-                IList gamesList = GetProp(cg, "Games") as IList;
-                if (gamesList == null) continue;
+                return false;
+            }
 
+            bool changed = false;
+            for (int i = workingGroups.Count - 1; i >= 0; i--)
+            {
+                object cg = workingGroups[i];
+                if (cg == null) continue;
+                CustomGroupInfo info = ReadCustomGroupInfo(cg);
+                if (info.Games.Count == 0) continue;
+
+                var remaining = new List<Guid>(info.Games.Count);
                 bool hit = false;
-                for (int k = gamesList.Count - 1; k >= 0; k--)
+                for (int k = 0; k < info.Games.Count; k++)
                 {
-                    if (gamesList[k] is Guid && gameIds.Contains((Guid)gamesList[k]))
+                    Guid gid = info.Games[k];
+                    if (gameIds.Contains(gid))
                     {
                         hit = true;
-                        if (!disbandEntireMatchingGroup)
-                        {
-                            gamesList.RemoveAt(k);
-                        }
+                    }
+                    else
+                    {
+                        remaining.Add(gid);
                     }
                 }
 
-                if ((disbandEntireMatchingGroup && hit) || gamesList.Count < 2)
+                if (!hit)
                 {
-                    cgList.RemoveAt(i);
+                    continue;
+                }
+
+                changed = true;
+                if (disbandEntireMatchingGroup || remaining.Count < 2)
+                {
+                    workingGroups.RemoveAt(i);
+                }
+                else
+                {
+                    // Clone into a new CustomGroup instance so existing CustomGroup.Games is never mutated in place
+                    Type itemType = cgType ?? cg.GetType();
+                    workingGroups[i] = CreateCustomGroup(itemType, info.Id, info.Name, info.ScoreByOrder, remaining);
+                }
+            }
+
+            if (changed)
+            {
+                ReplaceCustomGroups(settings, cgProp, cgType, workingGroups);
+            }
+            return changed;
+        }
+
+        private static List<object> SnapshotCustomGroups(object settings, out PropertyInfo cgProp)
+        {
+            cgProp = settings.GetType().GetProperty("CustomGroups", BindingFlags.Public | BindingFlags.Instance);
+            IList cgList = cgProp != null ? cgProp.GetValue(settings, null) as IList : null;
+            if (cgList == null)
+            {
+                return null;
+            }
+
+            var snapshot = new List<object>(cgList.Count);
+            for (int i = 0; i < cgList.Count; i++)
+            {
+                snapshot.Add(cgList[i]);
+            }
+            return snapshot;
+        }
+
+        private static void ReplaceCustomGroups(object settings, PropertyInfo cgProp, Type cgType, IList<object> items)
+        {
+            if (settings == null || cgProp == null || items == null) return;
+
+            Type elemType = cgType;
+            if (elemType == null && cgProp.PropertyType.IsGenericType)
+            {
+                Type[] args = cgProp.PropertyType.GetGenericArguments();
+                if (args != null && args.Length == 1) elemType = args[0];
+            }
+
+            if (cgProp.CanWrite && elemType != null)
+            {
+                Type listType = typeof(List<>).MakeGenericType(elemType);
+                if (cgProp.PropertyType.IsAssignableFrom(listType))
+                {
+                    IList replacement = Activator.CreateInstance(listType) as IList;
+                    if (replacement != null)
+                    {
+                        for (int i = 0; i < items.Count; i++)
+                        {
+                            replacement.Add(items[i]);
+                        }
+                        cgProp.SetValue(settings, replacement, null);
+                        return;
+                    }
+                }
+            }
+
+            // Fallback only if a future DuplicateHider version removes the public setter
+            IList existing = cgProp.GetValue(settings, null) as IList;
+            if (existing != null)
+            {
+                existing.Clear();
+                for (int i = 0; i < items.Count; i++)
+                {
+                    existing.Add(items[i]);
                 }
             }
         }
 
-        private static void AddToIgnoredGames(object settings, IEnumerable<Guid> gameIds)
+        private static object CreateCustomGroup(Type cgType, Guid id, string name, bool scoreByOrder, IList<Guid> games)
         {
-            PropertyInfo prop = settings.GetType().GetProperty("IgnoredGames", BindingFlags.Public | BindingFlags.Instance);
-            object ignored = prop != null ? prop.GetValue(settings, null) : null;
-            if (ignored == null) return;
+            object newCg = Activator.CreateInstance(cgType);
+            SetProp(newCg, "Id", id);
+            SetProp(newCg, "Name", name);
+            SetProp(newCg, "ScoreByOrder", scoreByOrder);
 
-            MethodInfo addMethod = ignored.GetType().GetMethod("Add", new Type[] { typeof(Guid) });
-            if (addMethod == null) return;
-
-            foreach (Guid gid in gameIds)
+            IList newGamesList = GetProp(newCg, "Games") as IList;
+            if (newGamesList != null)
             {
-                addMethod.Invoke(ignored, new object[] { gid });
+                newGamesList.Clear();
+                for (int i = 0; i < games.Count; i++)
+                {
+                    newGamesList.Add(games[i]);
+                }
             }
+            else
+            {
+                SetProp(newCg, "Games", new List<Guid>(games));
+            }
+            return newCg;
         }
 
-        private static void RemoveFromIgnoredGames(object settings, IEnumerable<Guid> gameIds)
+        public static bool UpdateIgnoredGamesCopyOnWrite(object settings, IEnumerable<Guid> toRemove, IEnumerable<Guid> toAdd)
         {
+            if (settings == null) return false;
             PropertyInfo prop = settings.GetType().GetProperty("IgnoredGames", BindingFlags.Public | BindingFlags.Instance);
-            object ignored = prop != null ? prop.GetValue(settings, null) : null;
-            if (ignored == null) return;
+            if (prop == null) return false;
 
-            MethodInfo remMethod = ignored.GetType().GetMethod("Remove", new Type[] { typeof(Guid) });
-            if (remMethod == null) return;
+            object current = prop.GetValue(settings, null);
+            if (current == null) return false;
 
-            foreach (Guid gid in gameIds)
+            if (prop.CanWrite && prop.PropertyType.IsAssignableFrom(typeof(HashSet<Guid>)))
             {
-                remMethod.Invoke(ignored, new object[] { gid });
+                var nextSet = new HashSet<Guid>();
+                var currentEnum = current as IEnumerable;
+                if (currentEnum != null)
+                {
+                    foreach (object item in currentEnum)
+                    {
+                        if (item is Guid) nextSet.Add((Guid)item);
+                    }
+                }
+
+                bool changed = false;
+                if (toRemove != null)
+                {
+                    foreach (Guid gid in toRemove)
+                    {
+                        if (nextSet.Remove(gid)) changed = true;
+                    }
+                }
+                if (toAdd != null)
+                {
+                    foreach (Guid gid in toAdd)
+                    {
+                        if (nextSet.Add(gid)) changed = true;
+                    }
+                }
+
+                if (changed)
+                {
+                    prop.SetValue(settings, nextSet, null);
+                }
+                return changed;
             }
+
+            // Fallback only if setter is absent in a future version
+            bool fallbackChanged = false;
+            if (toRemove != null)
+            {
+                MethodInfo remMethod = current.GetType().GetMethod("Remove", new Type[] { typeof(Guid) });
+                if (remMethod != null)
+                {
+                    foreach (Guid gid in toRemove)
+                    {
+                        object res = remMethod.Invoke(current, new object[] { gid });
+                        if (res is bool && (bool)res) fallbackChanged = true;
+                    }
+                }
+            }
+            if (toAdd != null)
+            {
+                MethodInfo addMethod = current.GetType().GetMethod("Add", new Type[] { typeof(Guid) });
+                if (addMethod != null)
+                {
+                    foreach (Guid gid in toAdd)
+                    {
+                        object res = addMethod.Invoke(current, new object[] { gid });
+                        if (res is bool && (bool)res) fallbackChanged = true;
+                    }
+                }
+            }
+            return fallbackChanged;
         }
 
         private static void SaveAndRefreshDuplicateHider(Plugin dh, object settings)
@@ -743,6 +975,7 @@ namespace PlayniteToolkit
         {
             public Guid Id;
             public string Name;
+            public bool ScoreByOrder;
             public List<Guid> Games = new List<Guid>();
         }
 
@@ -752,6 +985,8 @@ namespace PlayniteToolkit
             object idObj = GetProp(cg, "Id");
             if (idObj is Guid) info.Id = (Guid)idObj;
             info.Name = GetProp(cg, "Name") as string;
+            object sboObj = GetProp(cg, "ScoreByOrder");
+            if (sboObj is bool) info.ScoreByOrder = (bool)sboObj;
             IEnumerable gamesEnum = GetProp(cg, "Games") as IEnumerable;
             if (gamesEnum != null)
             {

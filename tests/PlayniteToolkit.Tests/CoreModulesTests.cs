@@ -323,5 +323,96 @@ namespace PlayniteToolkit.Tests
             List<Game> outB = DuplicateHiderIconOrderPatcher.ClusterByPlatformFamily(new List<Game> { gSteam, gPs5, gXboxS, gPs4, gXboxPc });
             Assert.Equal(new[] { gSteam.Id, gPs5.Id, gPs4.Id, gXboxS.Id, gXboxPc.Id }, outB.Select(g => g.Id).ToArray());
         }
+
+        private sealed class FakeCustomGroup
+        {
+            public Guid Id { get; set; }
+            public string Name { get; set; }
+            public bool ScoreByOrder { get; set; }
+            public List<Guid> Games { get; } = new List<Guid>();
+        }
+
+        private sealed class FakeDhSettings
+        {
+            public List<FakeCustomGroup> CustomGroups { get; set; } = new List<FakeCustomGroup>();
+            public HashSet<Guid> IgnoredGames { get; set; } = new HashSet<Guid>();
+        }
+
+        [Fact]
+        public void DuplicateHiderBridge_CopyOnWriteBatchMerge_NeverMutatesEnumeratedCollections()
+        {
+            Guid g1 = Guid.NewGuid();
+            Guid g2 = Guid.NewGuid();
+            Guid g3 = Guid.NewGuid();
+            Guid g4 = Guid.NewGuid();
+            Guid g5 = Guid.NewGuid();
+            Guid g6 = Guid.NewGuid();
+            Guid g7 = Guid.NewGuid();
+
+            var existingGroup = new FakeCustomGroup { Id = Guid.NewGuid(), Name = "Existing", ScoreByOrder = true };
+            existingGroup.Games.AddRange(new[] { g1, g2, g3 });
+
+            var settings = new FakeDhSettings();
+            settings.CustomGroups.Add(existingGroup);
+            settings.IgnoredGames.Add(g4);
+
+            // Simulate DuplicateHider.GetFilteredName holding an enumerator on the previous list/set references
+            List<FakeCustomGroup> oldListRef = settings.CustomGroups;
+            List<Guid> oldGroupGamesRef = existingGroup.Games;
+            HashSet<Guid> oldIgnoredRef = settings.IgnoredGames;
+
+            using (var listEnum = oldListRef.GetEnumerator())
+            using (var gamesEnum = oldGroupGamesRef.GetEnumerator())
+            using (var ignoredEnum = oldIgnoredRef.GetEnumerator())
+            {
+                Assert.True(listEnum.MoveNext());
+                Assert.True(gamesEnum.MoveNext());
+                Assert.True(ignoredEnum.MoveNext());
+
+                int mergedCount;
+                string err;
+                var requests = new List<MergeGroupRequest>
+                {
+                    new MergeGroupRequest("Batch Group 1", new[] { g4, g5 }),
+                    new MergeGroupRequest("Batch Group 2", new[] { g2, g4 }), // overlaps existing + request 1
+                    new MergeGroupRequest("Batch Group 3", new[] { g6, g7 })  // independent second group
+                };
+                bool ok = DuplicateHiderBridge.ApplyBatchMergeCopyOnWrite(
+                    settings,
+                    typeof(FakeCustomGroup),
+                    new Dictionary<Guid, MergedGroupSnapshot>(),
+                    requests,
+                    ids => "Fallback",
+                    out mergedCount,
+                    out err);
+
+                Assert.True(ok, err);
+                Assert.Equal(2, mergedCount);
+                Assert.NotSame(oldListRef, settings.CustomGroups);
+                Assert.NotSame(oldIgnoredRef, settings.IgnoredGames);
+                Assert.Equal(2, settings.CustomGroups.Count);
+                Assert.Equal(5, settings.CustomGroups[0].Games.Count);
+                Assert.Equal(2, settings.CustomGroups[1].Games.Count);
+                Assert.DoesNotContain(g4, settings.IgnoredGames);
+
+                // Verify enumerating old references never throws InvalidOperationException
+                Assert.False(listEnum.MoveNext());
+                Assert.True(gamesEnum.MoveNext());
+                Assert.False(ignoredEnum.MoveNext());
+            }
+
+            // Verify detach clones CustomGroup instead of mutating old CustomGroup.Games in place
+            var s2 = new FakeDhSettings();
+            var grp2 = new FakeCustomGroup { Id = Guid.NewGuid(), Name = "KeepOrder", ScoreByOrder = true };
+            grp2.Games.AddRange(new[] { g1, g2, g3 });
+            s2.CustomGroups.Add(grp2);
+            List<Guid> oldGrp2Games = grp2.Games;
+            bool changed = DuplicateHiderBridge.RemoveGamesFromCustomGroupsCopyOnWrite(s2, typeof(FakeCustomGroup), new HashSet<Guid> { g2 }, false);
+            Assert.True(changed);
+            Assert.Equal(3, oldGrp2Games.Count);
+            Assert.Single(s2.CustomGroups);
+            Assert.True(s2.CustomGroups[0].ScoreByOrder);
+            Assert.Equal(new[] { g1, g3 }, s2.CustomGroups[0].Games);
+        }
     }
 }
