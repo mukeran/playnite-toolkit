@@ -688,6 +688,33 @@
                                                                     <!-- PSN 奖杯分项（白金 / 金 / 银 / 铜） -->
                                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0"
                                                                                 Visibility="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.HasTrophyTypes, FallbackValue=Collapsed, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                                        <!-- Optional highlighted PSN Platinum badge (hidden by default) -->
+                                                                        <Border Background="#2E5B9CCB" BorderBrush="#8899B8D8" BorderThickness="1" CornerRadius="4"
+                                                                                Padding="5,1" Margin="0,0,9,0" VerticalAlignment="Center" ToolTip="{DynamicResource LOCPlayAch_Trophy_Platinum}">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{DynamicResource HighlightPlayStationPlatinum}" Value="False">
+                                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyPlatinumCount, FallbackValue=0, TargetNullValue=0}" Value="0">
+                                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyPlatinumCount, FallbackValue=0, TargetNullValue=0}" Value="">
+                                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                                <Image Source="{DynamicResource Ps5TrophyPlatinumImage}" Style="{DynamicResource Ps5TrophyImageStyle}" />
+                                                                                <Image Source="{DynamicResource Ps4TrophyPlatinumImage}" Style="{DynamicResource Ps4TrophyImageStyle}" />
+                                                                                <TextBlock Text="{DynamicResource LOCPlayAch_Trophy_Platinum}" Foreground="#FFDCE8FF" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                            </StackPanel>
+                                                                        </Border>
+
+                                                                        <!-- PSN Platinum count (hidden when the highlighted badge is enabled) -->
                                                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="{DynamicResource LOCPlayAch_Trophy_Platinum}">
                                                                             <StackPanel.Style>
                                                                                 <Style TargetType="StackPanel">
@@ -699,10 +726,14 @@
                                                                                         <DataTrigger Binding="{Binding ElementName=PA_PlatTotal, Path=Text}" Value="">
                                                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                                                         </DataTrigger>
+                                                                                        <DataTrigger Binding="{DynamicResource HighlightPlayStationPlatinum}" Value="True">
+                                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        </DataTrigger>
                                                                                     </Style.Triggers>
                                                                                 </Style>
                                                                             </StackPanel.Style>
-                                                                            <Path Width="13" Height="13" Stretch="Uniform" Fill="#FF86C8FF" Data="{DynamicResource AchTrophyCupGeometry}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                                            <Image Source="{DynamicResource Ps5TrophyPlatinumImage}" Style="{DynamicResource Ps5TrophyImageStyle}" />
+                                                                            <Image Source="{DynamicResource Ps4TrophyPlatinumImage}" Style="{DynamicResource Ps4TrophyImageStyle}" />
                                                                             <TextBlock Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyPlatinumCount, FallbackValue=0, TargetNullValue=0}" Foreground="#FFC8E6FF" FontWeight="Medium" VerticalAlignment="Center" />
                                                                             <TextBlock Text="/" Foreground="#88C8E6FF" FontWeight="Medium" VerticalAlignment="Center" />
                                                                             <TextBlock x:Name="PA_PlatTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyPlatinumTotal, FallbackValue=0, TargetNullValue=0}" Foreground="#FFC8E6FF" FontWeight="Medium" VerticalAlignment="Center" />
@@ -722,7 +753,8 @@
                                                                                     </Style.Triggers>
                                                                                 </Style>
                                                                             </StackPanel.Style>
-                                                                            <Path Width="13" Height="13" Stretch="Uniform" Fill="#FFF2C14E" Data="{DynamicResource AchTrophyCupGeometry}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                                            <Image Source="{DynamicResource Ps5TrophyGoldImage}" Style="{DynamicResource Ps5TrophyImageStyle}" />
+                                                                            <Image Source="{DynamicResource Ps4TrophyGoldImage}" Style="{DynamicResource Ps4TrophyImageStyle}" />
                                                                             <TextBlock Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyGoldCount, FallbackValue=0, TargetNullValue=0}" Foreground="#FFF8DF98" FontWeight="Medium" VerticalAlignment="Center" />
                                                                             <TextBlock Text="/" Foreground="#88F8DF98" FontWeight="Medium" VerticalAlignment="Center" />
                                                                             <TextBlock x:Name="PA_GoldTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyGoldTotal, FallbackValue=0, TargetNullValue=0}" Foreground="#FFF8DF98" FontWeight="Medium" VerticalAlignment="Center" />
@@ -742,7 +774,8 @@
                                                                                     </Style.Triggers>
                                                                                 </Style>
                                                                             </StackPanel.Style>
-                                                                            <Path Width="13" Height="13" Stretch="Uniform" Fill="#FFCFD8E3" Data="{DynamicResource AchTrophyCupGeometry}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                                            <Image Source="{DynamicResource Ps5TrophySilverImage}" Style="{DynamicResource Ps5TrophyImageStyle}" />
+                                                                            <Image Source="{DynamicResource Ps4TrophySilverImage}" Style="{DynamicResource Ps4TrophyImageStyle}" />
                                                                             <TextBlock Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophySilverCount, FallbackValue=0, TargetNullValue=0}" Foreground="#FFDCE3EC" FontWeight="Medium" VerticalAlignment="Center" />
                                                                             <TextBlock Text="/" Foreground="#88DCE3EC" FontWeight="Medium" VerticalAlignment="Center" />
                                                                             <TextBlock x:Name="PA_SilverTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophySilverTotal, FallbackValue=0, TargetNullValue=0}" Foreground="#FFDCE3EC" FontWeight="Medium" VerticalAlignment="Center" />
@@ -762,7 +795,8 @@
                                                                                     </Style.Triggers>
                                                                                 </Style>
                                                                             </StackPanel.Style>
-                                                                            <Path Width="13" Height="13" Stretch="Uniform" Fill="#FFD48450" Data="{DynamicResource AchTrophyCupGeometry}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                                            <Image Source="{DynamicResource Ps5TrophyBronzeImage}" Style="{DynamicResource Ps5TrophyImageStyle}" />
+                                                                            <Image Source="{DynamicResource Ps4TrophyBronzeImage}" Style="{DynamicResource Ps4TrophyImageStyle}" />
                                                                             <TextBlock Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyBronzeCount, FallbackValue=0, TargetNullValue=0}" Foreground="#FFE4AE88" FontWeight="Medium" VerticalAlignment="Center" />
                                                                             <TextBlock Text="/" Foreground="#88E4AE88" FontWeight="Medium" VerticalAlignment="Center" />
                                                                             <TextBlock x:Name="PA_BronzeTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.TrophyBronzeTotal, FallbackValue=0, TargetNullValue=0}" Foreground="#FFE4AE88" FontWeight="Medium" VerticalAlignment="Center" />

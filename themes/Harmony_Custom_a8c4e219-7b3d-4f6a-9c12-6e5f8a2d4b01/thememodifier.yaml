@@ -24,6 +24,7 @@
     - DetailsViewDetailsDisplayIcons: 'Display icons in details'
     - DetailsViewAllowUseOfLogos: 'Allow use of logos (Requires Extra Metadata Loader extension)'
     - DetailsViewLibraryGameShowFavorite: 'Show favorites icon in game list'
+    - HighlightPlayStationPlatinum: 'Highlight PlayStation platinum trophy (show badge instead of 1/1)'
     - WebExplorerControlHeight(400,1800): 'Web view component height (Requires Web Explorer extension)'
     - "Details View order of Panels"
     - DetailsViewVideoPanelPosition(0,2): 'Video and Screenshots'

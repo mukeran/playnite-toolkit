@@ -20,6 +20,7 @@
     <sys:Boolean x:Key="DetailsViewAllowUseOfLogos">true</sys:Boolean>
     <sys:Boolean x:Key="GridViewAllowUseOfLogos">true</sys:Boolean>
     <sys:Boolean x:Key="DetailsViewLibraryGameShowFavorite">true</sys:Boolean>
+    <sys:Boolean x:Key="HighlightPlayStationPlatinum">False</sys:Boolean>
     <sys:Boolean x:Key="GridViewLibraryGameShowFavorite">true</sys:Boolean>
     <sys:Boolean x:Key="GridViewShowHltbDataGrid">True</sys:Boolean>
     <sys:Boolean x:Key="GridViewEnableCoverShineAnimation">True</sys:Boolean>
@@ -259,6 +260,43 @@
     <Geometry x:Key="PsPlusOfficialGeometry">F0 M35.887 9.71a1.464 1.464 0 0 1 1.649 1.242l1.603 11.711 11.794-1.614a1.461 1.461 0 0 1 1.648 1.242l1.405 10.27a1.423 1.423 0 0 1-.285 1.076l-2.832 3.71a1.471 1.471 0 0 1-.97.563l-8.514 1.165 1.157 8.45a1.445 1.445 0 0 1-.286 1.076c-.068.09-.164.152-.252.224l.176-.141.076-.082-2.833 3.71a1.464 1.464 0 0 1-.968.562L28.113 54.29a1.467 1.467 0 0 1-1.085-.282 1.444 1.444 0 0 1-.564-.96l-1.603-11.71-11.794 1.613a1.465 1.465 0 0 1-1.083-.28 1.446 1.446 0 0 1-.565-.962l-1.406-10.27c-.054-.397.059-.78.286-1.076l2.832-3.71.09-.107a1.47 1.47 0 0 1 .878-.456l8.515-1.165-1.156-8.45c-.054-.398.059-.78.286-1.077l2.832-3.71a1.463 1.463 0 0 1 .969-.562zm1.909 28.908l-2.73 3.594-3.592-2.728-.932 1.227 3.593 2.728-2.727 3.594 1.227.932 2.729-3.594 3.593 2.728.932-1.227-3.593-2.728 2.728-3.594-1.228-.932zM23.736 27.25l-8.283 1.134 1.134 8.284 8.285-1.133-1.135-8.285zm-1.317 1.736l.715 5.23-5.23.716-.715-5.23 5.23-.716zm28.597-1.25a4.594 4.594 0 1 0-9.104 1.248 4.594 4.594 0 0 0 9.104-1.248zm-4.965-2.4a3.057 3.057 0 0 1 3.438 2.61 3.055 3.055 0 0 1-2.61 3.436 3.056 3.056 0 0 1-3.438-2.609 3.057 3.057 0 0 1 2.61-3.438zm-15.186-12.97l-3.756 9.438 10.142-1.389-6.386-8.049zm.448 3.044l3.05 3.845-4.845.663 1.794-4.508z</Geometry>
     <!-- Achievement summary bar icons (Trophy cup, Steam blue ribbon, 4-tier rarity glyphs) -->
     <Geometry x:Key="AchTrophyCupGeometry">M82.5,54.6C82.68,54.61 82.87,54.63 83.05,54.63 118.35,54.63 128.05,7.13 128.05,7.13L102.45,7.13C102.49,6.37,102.54,5.62,102.54,4.93L25.54,4.93C25.54,5.62,25.58,6.38,25.63,7.13L0.03,7.13C0.03,7.13 9.73,54.63 45.03,54.63 45.22,54.63 45.4,54.62 45.59,54.6 47.59,56.84 49.72,58.83 51.94,60.39 50.38,60.43 49.12,61.68 49.12,63.23 49.12,64.82 50.4,66.1 51.99,66.1L55.75,66.1 47.12,111.47 44.51,111.47 44.51,123.04 85.6,123.04 85.6,111.47 82.99,111.47 74.35,66.1 78.14,66.1C79.71,66.1 81,64.82 81,63.23 81,61.66 79.72,60.38 78.14,60.38L76.19,60.38C78.4,58.81,80.5,56.84,82.53,54.6z M101.87,12.26L121.34,12.26C117.7,23.56 107.74,46.7 86.83,49.23 94.56,38.33 100.07,23.69 101.87,12.26z M6.72,12.26L26.19,12.26C27.98,23.72 33.49,38.36 41.23,49.23 20.3,46.7 10.34,23.54 6.72,12.26z</Geometry>
+    <!-- Official-style PlayStation trophy grade assets: PS5 current / PS4 legacy -->
+    <BitmapImage x:Key="Ps5TrophyPlatinumImage" UriSource="{ThemeFile 'Images/Trophies/ps5_platinum.png'}" CacheOption="OnLoad" RenderOptions.BitmapScalingMode="HighQuality" popt:Freeze="True" />
+    <BitmapImage x:Key="Ps5TrophyGoldImage" UriSource="{ThemeFile 'Images/Trophies/ps5_gold.png'}" CacheOption="OnLoad" RenderOptions.BitmapScalingMode="HighQuality" popt:Freeze="True" />
+    <BitmapImage x:Key="Ps5TrophySilverImage" UriSource="{ThemeFile 'Images/Trophies/ps5_silver.png'}" CacheOption="OnLoad" RenderOptions.BitmapScalingMode="HighQuality" popt:Freeze="True" />
+    <BitmapImage x:Key="Ps5TrophyBronzeImage" UriSource="{ThemeFile 'Images/Trophies/ps5_bronze.png'}" CacheOption="OnLoad" RenderOptions.BitmapScalingMode="HighQuality" popt:Freeze="True" />
+    <BitmapImage x:Key="Ps4TrophyPlatinumImage" UriSource="{ThemeFile 'Images/Trophies/ps4_platinum.png'}" CacheOption="OnLoad" RenderOptions.BitmapScalingMode="HighQuality" popt:Freeze="True" />
+    <BitmapImage x:Key="Ps4TrophyGoldImage" UriSource="{ThemeFile 'Images/Trophies/ps4_gold.png'}" CacheOption="OnLoad" RenderOptions.BitmapScalingMode="HighQuality" popt:Freeze="True" />
+    <BitmapImage x:Key="Ps4TrophySilverImage" UriSource="{ThemeFile 'Images/Trophies/ps4_silver.png'}" CacheOption="OnLoad" RenderOptions.BitmapScalingMode="HighQuality" popt:Freeze="True" />
+    <BitmapImage x:Key="Ps4TrophyBronzeImage" UriSource="{ThemeFile 'Images/Trophies/ps4_bronze.png'}" CacheOption="OnLoad" RenderOptions.BitmapScalingMode="HighQuality" popt:Freeze="True" />
+    <Style x:Key="Ps5TrophyImageStyle" TargetType="Image">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Game.Platforms[0].Name, FallbackValue='', TargetNullValue=''}" Value="Sony PlayStation 5">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="Ps4TrophyImageStyle" TargetType="Image">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+        <Setter Property="Visibility" Value="Visible" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Game.Platforms[0].Name, FallbackValue='', TargetNullValue=''}" Value="Sony PlayStation 5">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
     <Geometry x:Key="AchSteamRibbonGeometry">F0 M12,2 A6.5,6.5 0 1,0 12,15 A6.5,6.5 0 1,0 12,2 Z M12,5.3 A3.2,3.2 0 1,0 12,11.7 A3.2,3.2 0 1,0 12,5.3 Z M7.2,14.2 L5.2,22.5 L9.2,20.2 L11.4,22.5 L11.4,15.6 Z M16.8,14.2 L18.8,22.5 L14.8,20.2 L12.6,22.5 L12.6,15.6 Z</Geometry>
     <Geometry x:Key="AchEpicPlatinumFlameGeometry">M12,1 C14.5,4.2 16.5,5.8 16.8,8.5 C17.9,7.6 18.8,6.2 19,4.8 C21.2,7.8 22,11 21.5,14.2 C20.8,18.5 17.2,22 12,22 C6.8,22 3.2,18.5 2.5,14.2 C2,11 3.1,7.8 5.2,5.3 C5.3,6.8 6,8 7.1,8.8 C6.8,6 8.8,3.6 12,1 Z</Geometry>
     <LinearGradientBrush x:Key="AchEpicPlatinumFlameBrush" StartPoint="0.5,0" EndPoint="0.5,1" popt:Freeze="True">
