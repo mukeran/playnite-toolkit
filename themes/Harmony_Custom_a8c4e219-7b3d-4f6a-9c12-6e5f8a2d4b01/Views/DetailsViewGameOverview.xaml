@@ -769,11 +769,12 @@
                                                                         </StackPanel>
                                                                     </StackPanel>
 
-                                                                    <!-- Xbox / Platform Points (Gamerscore) -->
-                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="{DynamicResource LOCPlayAch_Score_Gamerscore}">
+                                                                    <!-- Xbox Gamerscore / Epic XP Platform Points -->
+                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                                                                         <StackPanel.Style>
                                                                             <Style TargetType="StackPanel">
                                                                                 <Setter Property="Visibility" Value="Visible" />
+                                                                                <Setter Property="ToolTip" Value="{DynamicResource LOCPlayAch_Score_Gamerscore}" />
                                                                                 <Style.Triggers>
                                                                                     <DataTrigger Binding="{Binding ElementName=PA_PtsTotal, Path=Text}" Value="0">
                                                                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -781,15 +782,78 @@
                                                                                     <DataTrigger Binding="{Binding ElementName=PA_PtsTotal, Path=Text}" Value="">
                                                                                         <Setter Property="Visibility" Value="Collapsed" />
                                                                                     </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding Game.Source.Name, FallbackValue='', TargetNullValue=''}" Value="Epic">
+                                                                                        <Setter Property="ToolTip" Value="{DynamicResource LOCPlayAch_Score_EpicXp}" />
+                                                                                    </DataTrigger>
                                                                                 </Style.Triggers>
                                                                             </Style>
                                                                         </StackPanel.Style>
+                                                                        <!-- Xbox green G circle (hidden on Epic) -->
                                                                         <Border Width="14" Height="14" CornerRadius="7" Background="#FF2EB85C" Margin="0,0,4,0" VerticalAlignment="Center" SnapsToDevicePixels="True">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding Game.Source.Name, FallbackValue='', TargetNullValue=''}" Value="Epic">
+                                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
                                                                             <TextBlock Text="G" Foreground="#FFFFFFFF" FontSize="9.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-0.5,0,0" />
                                                                         </Border>
-                                                                        <TextBlock Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.PlatformScorePoints, FallbackValue=0, TargetNullValue=0}" Foreground="#FFB6F0C8" FontWeight="Medium" VerticalAlignment="Center" />
-                                                                        <TextBlock Text="/" Foreground="#88B6F0C8" FontWeight="Medium" VerticalAlignment="Center" />
-                                                                        <TextBlock x:Name="PA_PtsTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.PlatformScorePointsTotal, FallbackValue=0, TargetNullValue=0}" Foreground="#FFB6F0C8" FontWeight="Medium" VerticalAlignment="Center" />
+                                                                        <!-- Epic XP badge (shown only on Epic) -->
+                                                                        <Border CornerRadius="3" Background="#FF3A3F47" BorderBrush="#88A6B1BF" BorderThickness="0.8" Padding="3,0.5" Margin="0,0,4,0" VerticalAlignment="Center" SnapsToDevicePixels="True">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding Game.Source.Name, FallbackValue='', TargetNullValue=''}" Value="Epic">
+                                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <TextBlock Text="XP" Foreground="#FFE8EEF5" FontSize="8.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                        </Border>
+                                                                        <TextBlock Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.PlatformScorePoints, FallbackValue=0, TargetNullValue=0}" VerticalAlignment="Center">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Foreground" Value="#FFB6F0C8" />
+                                                                                    <Setter Property="FontWeight" Value="Medium" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding Game.Source.Name, FallbackValue='', TargetNullValue=''}" Value="Epic">
+                                                                                            <Setter Property="Foreground" Value="#FFDCE3EC" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                        <TextBlock Text="/" FontWeight="Medium" VerticalAlignment="Center">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Foreground" Value="#88B6F0C8" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding Game.Source.Name, FallbackValue='', TargetNullValue=''}" Value="Epic">
+                                                                                            <Setter Property="Foreground" Value="#88DCE3EC" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                        <TextBlock x:Name="PA_PtsTotal" Text="{PluginSettings Plugin=PlayniteAchievements, Path=ModernTheme.SelectedGameSummary.PlatformScorePointsTotal, FallbackValue=0, TargetNullValue=0}" VerticalAlignment="Center">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Foreground" Value="#FFB6F0C8" />
+                                                                                    <Setter Property="FontWeight" Value="Medium" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding Game.Source.Name, FallbackValue='', TargetNullValue=''}" Value="Epic">
+                                                                                            <Setter Property="Foreground" Value="#FFDCE3EC" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
                                                                     </StackPanel>
 
                                                                     <!-- 非 PSN 游戏（Steam / Xbox 等）：全成就徽章 + 4 档稀有度统计（极其稀有 / 稀有 / 罕见 / 普通） -->

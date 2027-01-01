@@ -252,9 +252,15 @@ namespace PlayniteToolkit.Tests
                 Assert.True(DemoExclusionEngine.IsDemoOrBonusContent("FINAL FANTASY XVI DEMO", "PPSA13804_00", out reason));
                 Assert.True(DemoExclusionEngine.IsDemoOrBonusContent("Horizon Forbidden West Digital Deluxe Content", "PPSA03780_00", out reason));
                 Assert.True(DemoExclusionEngine.IsDemoOrBonusContent("Wo Long: Fallen Dynasty Complete Edition Demo", "946B6A6E.WoLongFallenDynastyFinalDemo_dkffhzhmh6pmy", out reason));
+                Assert.True(DemoExclusionEngine.IsDemoOrBonusContent("Twinmotion 2023.1.2", "472b1a7ee8714d839bde7816a454db1d", out reason));
+                Assert.True(DemoExclusionEngine.IsDemoOrBonusContent("KillingFloor2Beta", "3223ccf6ac9b4189bd4e144c047d33fb", out reason));
+                Assert.True(DemoExclusionEngine.IsDemoOrBonusContent("Unreal Engine 5", "ue5", out reason));
                 Assert.False(DemoExclusionEngine.IsDemoOrBonusContent("Demon's Souls", "PPSA01340_00", out reason));
                 Assert.False(DemoExclusionEngine.IsDemoOrBonusContent("The Outlast Trials", "PPSA19187_00", out reason));
                 Assert.False(DemoExclusionEngine.IsDemoOrBonusContent("SpellForce 2 - Demons of the Past", "245050", out reason));
+                Assert.False(DemoExclusionEngine.IsDemoOrBonusContent("Unreal Tournament", "ut99", out reason));
+                Assert.False(DemoExclusionEngine.IsDemoOrBonusContent("Alphabet", "alpha", out reason));
+                Assert.False(DemoExclusionEngine.IsDemoOrBonusContent("Betrayal at Krondor", "betrayal", out reason));
 
                 var mHfw = CopyDiffService.ParsePsnPatchHtml("PPSA17903", "<h1>Horizon Forbidden West</h1><span>EP9000-PPSA17903_00-HFWCE00000000000</span>");
                 Assert.Equal("EU", mHfw.RegionCode);

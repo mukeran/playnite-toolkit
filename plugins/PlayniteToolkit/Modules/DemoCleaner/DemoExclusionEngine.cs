@@ -24,11 +24,16 @@ namespace PlayniteToolkit
     {
         private static readonly ILogger Logger = LogManager.GetLogger();
 
-        // Strict word-boundary patterns for Demo / Trial / Beta / Bonus / Companion apps.
-        // Carefully avoids false positives on real full games like "Demon's Souls", "The Outlast Trials", "Sniper Elite".
+        // Strict word-boundary patterns for Demo / Trial / Beta / Bonus / Companion / non-game creative tools.
+        // Carefully avoids false positives on real full games like "Demon's Souls", "The Outlast Trials", "Unreal Tournament", "Betrayal".
         private static readonly Regex TitleDemoBonusRx = new Regex(
-            @"(?:(?<![A-Za-z0-9])(?:demo|playable\s+teaser|playtest|open\s+beta|closed\s+beta|network\s+test|technical\s+test|public\s+test\s+server|test\s+server|dedicated\s+server|free\s+trial|game\s+trial|time\s+trial|prologue\s+demo|digital\s+deluxe\s+content|deluxe\s+edition\s+content|bonus\s+content|digital\s+art\s*book|original\s+soundtrack|mini\s+soundtrack|companion\s+app)(?![A-Za-z0-9]))|(?:体验版|试玩版|免费体验|数字豪华版内容|数字画集|原声带)",
+            @"(?:(?<![A-Za-z0-9])(?:demo|playable\s+teaser|playtest|beta|open\s+beta|closed\s+beta|network\s+test|technical\s+test|public\s+test\s+server|test\s+server|dedicated\s+server|free\s+trial|game\s+trial|time\s+trial|prologue\s+demo|digital\s+deluxe\s+content|deluxe\s+edition\s+content|bonus\s+content|digital\s+art\s*book|original\s+soundtrack|mini\s+soundtrack|companion\s+app|twinmotion|unreal\s+engine|reality\s*capture)(?![A-Za-z0-9]))|(?:体验版|试玩版|免费体验|数字豪华版内容|数字画集|原声带)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // Matches CamelCase/digit-joined Beta suffixes such as "KillingFloor2Beta" without matching words like "Betrayal" or "Alphabet".
+        private static readonly Regex TitleCamelBetaRx = new Regex(
+            @"(?<=[a-z0-9])Beta(?![A-Za-z])",
+            RegexOptions.Compiled);
 
         private static readonly Regex GameIdDemoRx = new Regex(
             @"(?:FinalDemo_|Demo_|_Demo$)",
@@ -69,6 +74,12 @@ namespace PlayniteToolkit
                 if (m.Success)
                 {
                     matchedReason = Loc.Format("LOCPlayniteToolkit_Demo_ReasonTitle", "Title match: {0}", m.Value.Trim());
+                    return true;
+                }
+                Match cb = TitleCamelBetaRx.Match(name);
+                if (cb.Success)
+                {
+                    matchedReason = Loc.Format("LOCPlayniteToolkit_Demo_ReasonTitle", "Title match: {0}", cb.Value.Trim());
                     return true;
                 }
             }
